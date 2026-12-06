@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wordler</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="logo">Wordler</h1>
+    <div class="stats" aria-live="polite">
+      <div class="stat"><span id="stat-played" class="stat-value">0</span><span class="stat-label" data-i18n="played">Played</span></div>
+      <div class="stat"><span id="stat-winpct" class="stat-value">0</span><span class="stat-label" data-i18n="winPct">Win %</span></div>
+      <div class="stat"><span id="stat-maxstreak" class="stat-value">0</span><span class="stat-label" data-i18n="maxStreak">Max streak</span></div>
+    </div>
+    <div class="actions">
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" data-lang="en">EN</button>
+        <button type="button" data-lang="de">DE</button>
+      </div>
+      <button type="button" id="btn-reset" class="icon-btn" data-i18n-title="resetStats" title="Reset statistics">↺</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="message" class="message" role="status"></div>
+    <div id="board" class="board" aria-label="Game board"></div>
+    <button type="button" id="btn-new" class="primary hidden" data-i18n="newGame">New game</button>
+    <div id="keyboard" class="keyboard"></div>
+    <p id="source-info" class="source-info"></p>
+  </main>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/words.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
