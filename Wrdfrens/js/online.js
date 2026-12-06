@@ -50,13 +50,13 @@ const Online = (() => {
     return { player, stats: rows[0] };
   }
 
-  async function myStats(id) {
-    const rows = await rpc('my_stats', { p_player: id });
+  async function myStats(id, lang) {
+    const rows = await rpc('my_stats', { p_player: id, p_lang: lang });
     return rows && rows[0] ? rows[0] : null;
   }
 
-  const leaderboard = (limit = 20) => rpc('leaderboard', { p_limit: limit });
-  const resetPlayer = id => rpc('reset_player', { p_player: id });
+  const leaderboard = (lang, limit = 20) => rpc('leaderboard', { p_lang: lang, p_limit: limit });
+  const resetPlayer = (id, lang) => rpc('reset_player', { p_player: id, p_lang: lang });
 
   // ---------- Ergebnisse mit Warteschlange (falls offline oder zu schnell) ----------
   const readPending = () => {
@@ -97,8 +97,9 @@ const Online = (() => {
     return flush();
   }
 
-  /** Löscht offene Ergebnisse eines Spielers (beim Zurücksetzen der Statistik). */
-  const dropPending = playerId => writePending(readPending().filter(g => g.player !== playerId));
+  /** Löscht offene Ergebnisse eines Spielers in einer Sprache (beim Zurücksetzen). */
+  const dropPending = (playerId, lang) =>
+    writePending(readPending().filter(g => g.player !== playerId || g.lang !== lang));
 
   return {
     getPlayer, clearPlayer, register, login, myStats, leaderboard, resetPlayer,

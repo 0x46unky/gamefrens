@@ -1,13 +1,14 @@
 // Statistik: gespielte Spiele, Siege, aktuelle und längste Siegesfolge.
-// Getrennt je Spieler (Gast oder angemeldeter Spieler).
+// Getrennt je Spieler (Gast oder angemeldeter Spieler) und je Sprache.
 const Stats = (() => {
   const BASE_KEY = 'wordler.stats.v1';
   const EMPTY = { played: 0, wins: 0, currentStreak: 0, maxStreak: 0 };
   let key = BASE_KEY;
 
-  /** playerId === null: Gast. */
-  function setScope(playerId) {
-    key = playerId ? `${BASE_KEY}.p.${playerId}` : BASE_KEY;
+  /** playerId === null: Gast. Gast-Englisch nutzt den ursprünglichen Schlüssel weiter. */
+  function setScope(playerId, lang) {
+    if (playerId) key = `${BASE_KEY}.p.${playerId}.${lang}`;
+    else key = lang === 'en' ? BASE_KEY : `${BASE_KEY}.${lang}`;
   }
 
   function get() {

@@ -19,7 +19,7 @@
 
   let lang = localStorage.getItem(LANG_KEY) === 'de' ? 'de' : 'en';
   let player = Online.getPlayer(); // { id, name } oder null (Gast)
-  Stats.setScope(player && player.id);
+  Stats.setScope(player && player.id, lang);
   let words = null;   // { solutions, valid, source }
   let game = null;
   let busy = false;   // während des Ladens keine Eingaben
@@ -39,10 +39,11 @@
   async function syncStats() {
     if (!player) return;
     const id = player.id;
+    const forLang = lang;
     try {
       if (!(await Online.flush())) return;
-      const row = await Online.myStats(id);
-      if (row && player && player.id === id) {
+      const row = await Online.myStats(id, forLang);
+      if (row && player && player.id === id && lang === forLang) {
         Stats.setFromServer(row);
         renderStats();
       }
@@ -254,6 +255,9 @@
       if (busy || btn.dataset.lang === lang || !abandonIfRunning()) return;
       lang = btn.dataset.lang;
       localStorage.setItem(LANG_KEY, lang);
+      Stats.setScope(player && player.id, lang);
+      renderStats();
+      syncStats();
       loadLanguage();
     });
   });
@@ -262,8 +266,8 @@
     if (!confirm(t(player ? 'confirmResetOnline' : 'confirmReset'))) return;
     if (player) {
       try {
-        Online.dropPending(player.id);
-        await Online.resetPlayer(player.id);
+        Online.dropPending(player.id, lang);
+        await Online.resetPlayer(player.id, lang);
       } catch (err) {
         console.warn('Wordler: reset failed', err);
         showMessage(t('errNetwork'));
@@ -297,7 +301,7 @@
     if (!abandonIfRunning()) return false;
     player = newPlayer;
     if (!player) Online.clearPlayer();
-    Stats.setScope(player && player.id);
+    Stats.setScope(player && player.id, lang);
     applyTexts();
     renderStats();
     if (words && (!game || game.status !== 'playing')) startGame();
@@ -338,10 +342,8 @@
     if (!abandonIfRunning()) return;
     setBusy(form, true);
     try {
-      const { player: p, stats } = await Online.login(code);
+      const { player: p } = await Online.login(code);
       switchPlayer(p);
-      Stats.setFromServer(stats);
-      renderStats();
       dlgPlayer.close();
       showMessage(t('welcome') + p.name + '!');
     } catch (err) {
@@ -384,7 +386,7 @@
     dlgBoard.showModal();
     try {
       await Online.flush();
-      const rows = await Online.leaderboard(20);
+      const rows = await Online.leaderboard(lang, 20);
       body.innerHTML = '';
       rows.forEach((r, i) => {
         const tr = document.createElement('tr');
