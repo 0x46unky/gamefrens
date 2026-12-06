@@ -83,7 +83,7 @@ main {
   user-select: none;
 }
 .tile.filled { border-color: var(--muted); }
-.tile.correct, .tile.present, .tile.absent { border-color: transparent; animation: flip .35s ease both; }
+.tile.correct, .tile.present, .tile.absent { border-color: transparent; animation: flip .7s ease both; }
 .tile.correct { background: var(--correct); }
 .tile.present { background: var(--present); }
 .tile.absent  { background: var(--absent); }

@@ -8,6 +8,9 @@
     de: ['qwertzuiopü', 'asdfghjklöä', '+yxcvbnm-'],
   };
   const RANK = { absent: 1, present: 2, correct: 3 };
+  // Dauer des Umdrehens: 0,7 s je Feld, jeweils 0,16 s versetzt (siehe style.css)
+  const FLIP_STEP = 0.16;
+  const REVEAL_MS = Math.round(((WORD_LENGTH - 1) * FLIP_STEP + 0.7) * 1000);
 
   const $ = id => document.getElementById(id);
   const boardEl = $('board');
@@ -52,9 +55,9 @@
     }
   }
 
-  function recordResult(won, guesses) {
+  function recordResult(won, guesses, showNow = true) {
     if (won) Stats.recordWin(); else Stats.recordLoss();
-    renderStats();
+    if (showNow) renderStats();
     if (player) {
       Online.recordGame(player.id, lang, won, Math.min(Math.max(guesses, 1), MAX_GUESSES))
         .then(ok => { if (ok) syncStats(); })
@@ -104,7 +107,7 @@
         const ch = text[c] || '';
         tile.textContent = ch;
         tile.className = 'tile' + (ch ? ' filled' : '') + (guess ? ' ' + guess.result[c] : '');
-        tile.style.animationDelay = guess ? `${c * 0.08}s` : '';
+        tile.style.animationDelay = guess ? `${c * FLIP_STEP}s` : '';
       }
     }
   }
@@ -184,13 +187,14 @@
     return true;
   }
 
-  function finishGame() {
+  /** Zeigt das Spielende an (das Ergebnis ist da schon gespeichert). */
+  function showGameEnd() {
     if (game.status === 'won') {
       showMessage(t('win')[game.guesses.length - 1], true);
     } else {
       showMessage(t('lose') + game.solution.toUpperCase(), true);
     }
-    recordResult(game.status === 'won', game.guesses.length);
+    renderStats();
     newBtn.classList.remove('hidden');
     newBtn.focus();
   }
@@ -210,9 +214,18 @@
         if (res.error) { showMessage(t(res.error)); shakeCurrentRow(); }
         return;
       }
-      render();
+      renderBoard();
       saveGame();
-      if (game.status !== 'playing') finishGame();
+      const ended = game.status !== 'playing';
+      // Ergebnis sofort speichern, damit es auch bei schnellem Sprachwechsel zählt
+      if (ended) recordResult(game.status === 'won', game.guesses.length, false);
+      // Tastaturfarben und Spielende erst zeigen, wenn alle Felder umgedreht sind
+      const current = game;
+      setTimeout(() => {
+        if (game !== current) return;
+        renderKeyboard();
+        if (ended) showGameEnd();
+      }, REVEAL_MS);
     } else if (key === 'Backspace') {
       game.removeLetter();
       renderBoard();
