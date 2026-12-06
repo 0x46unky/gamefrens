@@ -12,6 +12,7 @@
   // Dauer des Umdrehens: 0,7 s je Feld, jeweils 0,16 s versetzt (siehe style.css)
   const FLIP_STEP = 0.16;
   const REVEAL_MS = Math.round(((WORD_LENGTH - 1) * FLIP_STEP + 0.7) * 1000);
+  const APP_VERSION = 5; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const POLL_MS = 15000; // Abgleich mit anderen Geräten, solange die Seite sichtbar ist
 
   const $ = id => document.getElementById(id);
@@ -190,6 +191,13 @@
   }
 
   // ---------- Abgleich mit dem Server (nur für angemeldete Spieler) ----------
+  function setSyncInfo(ok, detail = '') {
+    const el = $('sync-info');
+    if (!player) { el.textContent = ''; return; }
+    const time = new Date().toLocaleTimeString(lang === 'de' ? 'de-DE' : 'en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    el.textContent = ok ? `☁ ${t('syncOk')} ${time}` : `⚠ ${t('syncFail')}: ${detail}`;
+  }
+
   let syncRunning = false;
   let syncAgain = false;
 
@@ -206,12 +214,14 @@
           res = await Online.syncGame(sent.playerId, sent.lang, sent.id, game.solution, sent.guesses);
         } catch (err) {
           console.warn('Wordler: game sync failed', err);
+          setSyncInfo(false, err.message);
           return; // offline: beim nächsten Anlass erneut
         }
         // Inzwischen Spieler oder Sprache gewechselt? Dann ist die Antwort veraltet.
         if (!res || !player || player.id !== sent.playerId || lang !== sent.lang) continue;
         // Lokal schon ein neues Spiel begonnen? Dann zuerst dieses abgleichen.
         if (game.id !== sent.id) { syncAgain = true; continue; }
+        setSyncInfo(true);
         applyServerGame(res, sent);
       } while (syncAgain);
     } finally {
@@ -291,7 +301,7 @@
     showMessage(t('loading'), true);
     words = await Words.load(lang);
     const info = { online: 'sourceOnline', cache: 'sourceCache', fallback: 'sourceFallback' }[words.source];
-    $('source-info').textContent = `${t(info)} · ${words.solutions.length}`;
+    $('source-info').textContent = `Wordler v${APP_VERSION} · ${t(info)} · ${words.solutions.length}`;
     busy = false;
     startGame(true);
   }
@@ -374,6 +384,8 @@
   /** Wechselt den Spieler (null = Gast). Jeder Spieler hat seine eigenen Spiele. */
   function switchPlayer(newPlayer) {
     player = newPlayer;
+    setSyncInfo(true);
+    if (!player) $('sync-info').textContent = '';
     if (!player) Online.clearPlayer();
     Stats.setScope(player && player.id, lang);
     applyTexts();
