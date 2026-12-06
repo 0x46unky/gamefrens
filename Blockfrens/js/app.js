@@ -1,6 +1,6 @@
 // Oberfläche: verbindet Spiel, Zeichnen, Eingabe, Bestenliste und VS-Modus.
 (() => {
-  const APP_VERSION = 1; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 2; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const LANG_KEY = 'fren.lang';
   const GUEST_NAME_KEY = 'fren.guestName';
   const LOCAL_KEY = 'fren.local';       // + .<spieler|guest>: { best, games }
@@ -423,7 +423,7 @@
   Input.setHandlers({
     move: dx => { const ok = game && game.move(dx); if (ok) Sound.play.move(); return ok; },
     rotate: d => { if (game && game.rotate(d)) Sound.play.rotate(); },
-    soft: on => { if (game) game.softDrop = on; },
+    soft: on => { if (game) game.setSoftDrop(on); },
     hard: () => { if (game && game.status === 'playing') { Sound.play.hard(); game.hardDrop(); } },
     hold: () => { if (game && game.status === 'playing' && !game.holdUsed) { Sound.play.hold(); game.holdPiece(); } },
     pause: () => togglePause(),

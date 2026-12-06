@@ -6,7 +6,7 @@ const TOTAL_ROWS = ROWS + HIDDEN;
 
 const LOCK_DELAY = 500;        // ms Liegezeit, bevor ein Stein festsitzt
 const MAX_LOCK_RESETS = 15;    // so oft verlängert Bewegen die Liegezeit
-const SOFT_DROP_MS = 30;
+const SOFT_DROP_MS = 65;       // ms je Reihe bei gedrückter Taste (höchstens so schnell)
 
 // Formen als Raster; '#' = belegt. Alle Drehungen werden daraus berechnet.
 const SHAPES = {
@@ -83,7 +83,8 @@ class Game {
     this.time = 0;              // gespielte Zeit in ms
     this.status = 'playing';    // playing | over
     this.pendingGarbage = [];   // [{ lines, hole }]
-    this.softDrop = false;
+    this.softDrop = false;      // Taste gedrückt
+    this.softBlocked = false;   // neuer Stein: erst nach Loslassen wieder schnell
     this.fallTimer = 0;
     this.lockTimer = 0;
     this.lockResets = 0;
@@ -170,6 +171,12 @@ class Game {
     return false;
   }
 
+  /** Taste für schnelleres Fallen gedrückt/losgelassen. */
+  setSoftDrop(on) {
+    this.softDrop = on;
+    if (!on) this.softBlocked = false;
+  }
+
   hardDrop() {
     if (this.status !== 'playing') return;
     const y = this.ghostY();
@@ -197,13 +204,16 @@ class Game {
       return;
     }
     this.lockTimer = 0;
-    this.fallTimer += dt;
-    const step = this.softDrop ? Math.min(SOFT_DROP_MS, gravityMs(this.level)) : gravityMs(this.level);
+    const fast = this.softDrop && !this.softBlocked;
+    const step = fast ? Math.min(SOFT_DROP_MS, gravityMs(this.level)) : gravityMs(this.level);
+    // Angesammelte Zeit aus dem langsamen Tempo nicht im schnellen Tempo nachholen
+    // (sonst springt der Stein beim Drücken von ↓ mehrere Reihen auf einmal)
+    this.fallTimer = Math.min(this.fallTimer, step) + dt;
     while (this.fallTimer >= step && this.status === 'playing') {
       this.fallTimer -= step;
       if (this.onGround()) break;
       this.active.y++;
-      if (this.softDrop) this.score += 1;
+      if (fast) this.score += 1;
     }
   }
 
@@ -249,6 +259,8 @@ class Game {
     if (this.status !== 'playing') return;
     // Stein komplett im verdeckten Bereich festgesetzt: Spielende
     if (!n && cells.every(([, y]) => y < HIDDEN)) { this.gameOver(); return; }
+    // Gedrückte Taste wirkt nicht auf den nächsten Stein weiter
+    if (this.softDrop) this.softBlocked = true;
     this.spawn();
   }
 
