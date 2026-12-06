@@ -1,4 +1,4 @@
--- Wordler – Update 002: Statistik und Bestenliste getrennt nach Sprache.
+-- Wordler – Update für v3: Statistik und Bestenliste getrennt nach Sprache.
 -- Einmal im Supabase-Dashboard unter "SQL Editor" einfügen und "Run" klicken.
 -- Bestehende Spiele bleiben erhalten (die Sprache war schon gespeichert).
 

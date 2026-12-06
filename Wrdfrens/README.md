@@ -13,3 +13,7 @@ Die Statistik (Spiele, Siegquote, längste Siegesfolge) wird lokal im Browser ge
 ## Wortquellen
 - Englisch: [Wordle-Lösungen und erlaubte Wörter](https://gist.github.com/cfreshman)
 - Deutsch: [enz/german-wordlist](https://github.com/enz/german-wordlist) und [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords)
+
+## Versionen
+Jede Version heißt **vN** (unten auf der Seite, als Git-Tag und im Namen der SQL-Updates).
+Was neu ist und wie veröffentlicht wird: [CHANGELOG.md](CHANGELOG.md).

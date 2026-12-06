@@ -1,4 +1,4 @@
--- Wordler – Update 004: Wortlänge 5 oder 6 Buchstaben.
+-- Wordler – Update für v7: Wortlänge 5 oder 6 Buchstaben.
 -- Statistik, Bestenliste und laufendes Spiel getrennt nach Sprache UND Wortlänge.
 -- Einmal im Supabase-Dashboard unter "SQL Editor" einfügen und "Run" klicken.
 -- Bisherige Spiele zählen als 5-Buchstaben-Spiele. Es werden keine Spieldaten gelöscht.

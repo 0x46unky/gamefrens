@@ -1,5 +1,5 @@
--- Wordler: Bestenliste in Supabase (vollständiger Stand, inkl. Updates 002 bis 005)
--- Für ein NEUES Projekt. Bestehendes Projekt: nur die Update-Dateien (002_…) ausführen.
+-- Wordler: Datenbank in Supabase – vollständiger Stand für v8 (Grundlage v2 + alle Updates)
+-- Für ein NEUES Projekt. Bestehendes Projekt: nur die noch fehlenden Update-Dateien (vN_…) ausführen.
 -- Einmal im Supabase-Dashboard unter "SQL Editor" einfügen und "Run" klicken.
 --
 -- Sicherheitskonzept: Die Tabellen sind für den Browser komplett gesperrt.
@@ -131,7 +131,7 @@ grant execute on function public.reset_player(uuid, text) to anon;
 grant execute on function public.leaderboard(text, int)   to anon;
 grant execute on function public.my_stats(uuid, text)     to anon;
 
--- ---------- Update 003: laufendes Spiel geräteübergreifend ----------
+-- ---------- Update v5: laufendes Spiel geräteübergreifend ----------
 -- Spiele bekommen eine eindeutige ID, damit kein Spiel doppelt zählt.
 alter table public.games add column if not exists game_id uuid;
 create unique index if not exists games_game_id_unique on public.games (game_id) where game_id is not null;
@@ -233,7 +233,7 @@ as $$
 $$;
 grant execute on function public.delete_player(uuid) to anon;
 
--- ---------- Update 004: Wortlänge 5 oder 6 ----------
+-- ---------- Update v7: Wortlänge 5 oder 6 ----------
 -- ---------- Tabellen ----------
 alter table public.games add column if not exists len smallint not null default 5;
 alter table public.games drop constraint if exists games_len_check;
@@ -399,7 +399,7 @@ grant execute on function public.leaderboard(text, int, int)                    
 grant execute on function public.my_stats(uuid, text, int)                       to anon;
 grant execute on function public.sync_game(uuid, text, int, uuid, text, text[])  to anon;
 
--- ---------- Update 005: durchschnittliche Versuche ----------
+-- ---------- Update v8: durchschnittliche Versuche ----------
 drop function if exists public.leaderboard(text, int, int);
 drop function if exists public.my_stats(uuid, text, int);
 drop function if exists public.player_summary(text, int);

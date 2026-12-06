@@ -1,4 +1,4 @@
--- Wordler – Update 003: laufendes Spiel geräteübergreifend (je Spieler und Sprache).
+-- Wordler – Update für v5: laufendes Spiel geräteübergreifend (je Spieler und Sprache).
 -- Einmal im Supabase-Dashboard unter "SQL Editor" einfügen und "Run" klicken.
 --
 -- Der Server speichert das aktuelle Spiel und wertet es selbst aus:

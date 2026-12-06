@@ -1,4 +1,4 @@
--- Wordler – Update 005: durchschnittlich gebrauchte Versuche (nur gewonnene Spiele).
+-- Wordler – Update für v8: durchschnittlich gebrauchte Versuche (nur gewonnene Spiele).
 -- Einmal im Supabase-Dashboard unter "SQL Editor" einfügen und "Run" klicken.
 -- Es werden keine Daten verändert, nur Funktionen ersetzt.
 
