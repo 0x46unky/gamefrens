@@ -1,6 +1,7 @@
 // Oberfläche: verbindet Wortlisten, Spiellogik, Statistik und Server-Abgleich.
 (() => {
   const LANG_KEY = 'wordler.lang';
+  const LEN_KEY = 'wordler.len';
   const GAME_KEY = 'wordler.game.v2';   // + .<spieler|guest>.<sprache>
   const GUEST_KEY = 'wordler.guestChosen';
 
@@ -11,8 +12,8 @@
   const RANK = { absent: 1, present: 2, correct: 3 };
   // Dauer des Umdrehens: 0,7 s je Feld, jeweils 0,16 s versetzt (siehe style.css)
   const FLIP_STEP = 0.16;
-  const REVEAL_MS = Math.round(((WORD_LENGTH - 1) * FLIP_STEP + 0.7) * 1000);
-  const APP_VERSION = 6; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const revealMs = () => Math.round(((len - 1) * FLIP_STEP + 0.7) * 1000);
+  const APP_VERSION = 7; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const POLL_MS = 15000; // Abgleich mit anderen Geräten, solange die Seite sichtbar ist
 
   const $ = id => document.getElementById(id);
@@ -22,14 +23,17 @@
   const newBtn = $('btn-new');
 
   let lang = localStorage.getItem(LANG_KEY) === 'de' ? 'de' : 'en';
+  let len = localStorage.getItem(LEN_KEY) === '6' ? 6 : 5;
   let player = Online.getPlayer(); // { id, name } oder null (Gast)
-  Stats.setScope(player && player.id, lang);
+  Stats.setScope(player && player.id, lang, len);
   let words = null;   // { solutions, valid, source }
   let game = null;    // Game mit zusätzlicher Eigenschaft id
   let busy = false;   // während des Ladens keine Eingaben
   let messageTimer = null;
 
   const t = key => I18N[lang][key];
+  /** Text mit Platzhalter {mode}, z. B. "Deutsch, 6 Buchstaben". */
+  const tm = key => t(key).replaceAll('{mode}', `${t('langName')}, ${len} ${t('letters')}`);
 
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID()
     : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c =>
@@ -48,10 +52,11 @@
     if (!player) return;
     const id = player.id;
     const forLang = lang;
+    const forLen = len;
     try {
       await Online.flush(); // ältere, noch nicht übertragene Ergebnisse
-      const row = await Online.myStats(id, forLang);
-      if (row && player && player.id === id && lang === forLang) {
+      const row = await Online.myStats(id, forLang, forLen);
+      if (row && player && player.id === id && lang === forLang && len === forLen) {
         Stats.setFromServer(row);
         renderStats();
       }
@@ -68,6 +73,9 @@
     document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
     $('player-name').textContent = player ? player.name : t('guest');
     document.querySelectorAll('.lang-switch button').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+    document.querySelectorAll('.len-switch button').forEach(b => b.classList.toggle('active', Number(b.dataset.len) === len));
+    $('btn-reset').title = tm('resetStats');
+    $('board-title').textContent = tm('leaderboardMode');
   }
 
   function showMessage(text, sticky = false) {
@@ -79,10 +87,12 @@
   // ---------- Spielfeld ----------
   function buildBoard() {
     boardEl.innerHTML = '';
+    boardEl.dataset.len = len;
     for (let r = 0; r < MAX_GUESSES; r++) {
       const row = document.createElement('div');
       row.className = 'row';
-      for (let c = 0; c < WORD_LENGTH; c++) {
+      row.style.gridTemplateColumns = `repeat(${len}, 1fr)`;
+      for (let c = 0; c < len; c++) {
         const tile = document.createElement('div');
         tile.className = 'tile';
         row.appendChild(tile);
@@ -97,7 +107,7 @@
       const tiles = rows[r].children;
       const guess = game.guesses[r];
       const text = guess ? guess.word : (r === game.guesses.length ? game.current : '');
-      for (let c = 0; c < WORD_LENGTH; c++) {
+      for (let c = 0; c < len; c++) {
         const tile = tiles[c];
         const ch = text[c] || '';
         tile.textContent = ch;
@@ -141,7 +151,7 @@
   }
 
   // ---------- Spielstand (lokal je Spieler und Sprache) ----------
-  const gameKey = () => `${GAME_KEY}.${player ? player.id : 'guest'}.${lang}`;
+  const gameKey = () => `${GAME_KEY}.${player ? player.id : 'guest'}.${lang}${len === 5 ? '' : '.' + len}`;
   const guessWords = g => g.guesses.map(x => x.word);
 
   function buildGame(id, solution, guesses) {
@@ -161,7 +171,7 @@
   function loadLocal() {
     try {
       const s = JSON.parse(localStorage.getItem(gameKey()));
-      if (s && s.id && s.solution) return buildGame(s.id, s.solution, s.guesses || []);
+      if (s && s.id && s.solution && s.solution.length === len) return buildGame(s.id, s.solution, s.guesses || []);
     } catch (_) { /* defekter Spielstand wird ignoriert */ }
     return null;
   }
@@ -208,17 +218,17 @@
     try {
       do {
         syncAgain = false;
-        const sent = { playerId: player.id, lang, id: game.id, guesses: guessWords(game) };
+        const sent = { playerId: player.id, lang, len, id: game.id, guesses: guessWords(game) };
         let res;
         try {
-          res = await Online.syncGame(sent.playerId, sent.lang, sent.id, game.solution, sent.guesses);
+          res = await Online.syncGame(sent.playerId, sent.lang, sent.len, sent.id, game.solution, sent.guesses);
         } catch (err) {
           console.warn('Wordler: game sync failed', err);
           setSyncInfo(false, err.message);
           return; // offline: beim nächsten Anlass erneut
         }
         // Inzwischen Spieler oder Sprache gewechselt? Dann ist die Antwort veraltet.
-        if (!res || !player || player.id !== sent.playerId || lang !== sent.lang) continue;
+        if (!res || !player || player.id !== sent.playerId || lang !== sent.lang || len !== sent.len) continue;
         // Lokal schon ein neues Spiel begonnen? Dann zuerst dieses abgleichen.
         if (game.id !== sent.id) { syncAgain = true; continue; }
         setSyncInfo(true);
@@ -284,7 +294,7 @@
         if (game !== current) return;
         renderKeyboard();
         if (ended) showGameEnd();
-      }, REVEAL_MS);
+      }, revealMs());
     } else if (key === 'Backspace') {
       game.removeLetter();
       renderBoard();
@@ -297,9 +307,13 @@
   async function loadLanguage() {
     busy = true;
     applyTexts();
+    buildBoard();
     buildKeyboard();
     showMessage(t('loading'), true);
-    words = await Words.load(lang);
+    const forLang = lang, forLen = len;
+    const loaded = await Words.load(lang, len);
+    if (lang !== forLang || len !== forLen) return; // inzwischen erneut umgeschaltet
+    words = loaded;
     const info = { online: 'sourceOnline', cache: 'sourceCache', fallback: 'sourceFallback' }[words.source];
     $('source-info').textContent = `Wordler v${APP_VERSION} · ${t(info)} · ${words.solutions.length}`;
     busy = false;
@@ -333,19 +347,33 @@
       if (busy || btn.dataset.lang === lang) return;
       lang = btn.dataset.lang;
       localStorage.setItem(LANG_KEY, lang);
-      Stats.setScope(player && player.id, lang);
-      renderStats();
-      syncStats();
-      loadLanguage();
+      changeMode();
     });
   });
 
+  // Wortlänge: jede Länge hat ihr eigenes Spiel und ihre eigene Statistik
+  document.querySelectorAll('.len-switch button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (busy || Number(btn.dataset.len) === len) return;
+      len = Number(btn.dataset.len);
+      localStorage.setItem(LEN_KEY, String(len));
+      changeMode();
+    });
+  });
+
+  function changeMode() {
+    Stats.setScope(player && player.id, lang, len);
+    renderStats();
+    syncStats();
+    loadLanguage();
+  }
+
   $('btn-reset').addEventListener('click', async () => {
-    if (!confirm(t(player ? 'confirmResetOnline' : 'confirmReset'))) return;
+    if (!confirm(tm(player ? 'confirmResetOnline' : 'confirmReset'))) return;
     if (player) {
       try {
-        Online.dropPending(player.id, lang);
-        await Online.resetPlayer(player.id, lang);
+        if (len === 5) Online.dropPending(player.id, lang);
+        await Online.resetPlayer(player.id, lang, len);
       } catch (err) {
         console.warn('Wordler: reset failed', err);
         showMessage(t('errNetwork'));
@@ -392,7 +420,7 @@
     setSyncInfo(true);
     if (!player) $('sync-info').textContent = '';
     if (!player) Online.clearPlayer();
-    Stats.setScope(player && player.id, lang);
+    Stats.setScope(player && player.id, lang, len);
     applyTexts();
     renderStats();
     if (words) startGame(true);
@@ -475,7 +503,7 @@
     dlgBoard.showModal();
     try {
       await Online.flush();
-      const rows = await Online.leaderboard(lang, 20);
+      const rows = await Online.leaderboard(lang, len, 20);
       body.innerHTML = '';
       rows.forEach((r, i) => {
         const tr = document.createElement('tr');
@@ -509,7 +537,6 @@
     localStorage.removeItem('wordler.game.v1');
   } catch (_) { /* egal */ }
 
-  buildBoard();
   renderStats();
   loadLanguage().then(() => {
     syncStats();

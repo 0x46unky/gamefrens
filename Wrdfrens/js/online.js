@@ -50,17 +50,17 @@ const Online = (() => {
     return { player, stats: rows[0] };
   }
 
-  async function myStats(id, lang) {
-    const rows = await rpc('my_stats', { p_player: id, p_lang: lang });
+  async function myStats(id, lang, len) {
+    const rows = await rpc('my_stats', { p_player: id, p_lang: lang, p_len: len });
     return rows && rows[0] ? rows[0] : null;
   }
 
-  const leaderboard = (lang, limit = 20) => rpc('leaderboard', { p_lang: lang, p_limit: limit });
-  const resetPlayer = (id, lang) => rpc('reset_player', { p_player: id, p_lang: lang });
+  const leaderboard = (lang, len, limit = 20) => rpc('leaderboard', { p_lang: lang, p_len: len, p_limit: limit });
+  const resetPlayer = (id, lang, len) => rpc('reset_player', { p_player: id, p_lang: lang, p_len: len });
 
   /** Gleicht das laufende Spiel ab; Antwort: { game_id, solution, guesses, status }. */
-  const syncGame = (id, lang, gameId, solution, guesses) => rpc('sync_game', {
-    p_player: id, p_lang: lang, p_game_id: gameId, p_solution: solution, p_guesses: guesses,
+  const syncGame = (id, lang, len, gameId, solution, guesses) => rpc('sync_game', {
+    p_player: id, p_lang: lang, p_len: len, p_game_id: gameId, p_solution: solution, p_guesses: guesses,
   });
 
   // ---------- Ergebnisse mit Warteschlange (falls offline oder zu schnell) ----------

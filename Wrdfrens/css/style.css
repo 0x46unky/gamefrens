@@ -47,18 +47,18 @@ body {
 .stat-label { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
 
 .actions { display: flex; align-items: center; gap: .6rem; }
-.lang-switch { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
-.lang-switch button {
+.lang-switch, .len-switch { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.lang-switch button, .len-switch button {
   background: transparent; color: var(--muted); border: 0;
   padding: .35rem .7rem; font-weight: 600; cursor: pointer;
 }
-.lang-switch button.active { background: var(--accent); color: #fff; }
+.lang-switch button.active, .len-switch button.active { background: var(--accent); color: #fff; }
 .icon-btn {
   background: transparent; color: var(--text);
   border: 1px solid var(--border); border-radius: 6px;
   font-size: 1.2rem; width: 2.2rem; height: 2.2rem; cursor: pointer;
 }
-.icon-btn:hover, .lang-switch button:hover:not(.active) { background: var(--border); }
+.icon-btn:hover, .lang-switch button:hover:not(.active), .len-switch button:hover:not(.active) { background: var(--border); }
 
 /* ---------- Spielfeld ---------- */
 main {

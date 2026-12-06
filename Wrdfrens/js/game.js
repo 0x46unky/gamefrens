@@ -1,5 +1,4 @@
-// Reine Spiellogik, ohne Zugriff auf die Oberfläche.
-const WORD_LENGTH = 5;
+// Reine Spiellogik, ohne Zugriff auf die Oberfläche. Wortlänge = Länge der Lösung.
 const MAX_GUESSES = 6;
 
 /**
@@ -8,17 +7,18 @@ const MAX_GUESSES = 6;
  * Vorkommen der Lösung als 'present' verteilen.
  */
 function evaluateGuess(guess, solution) {
-  const result = Array(WORD_LENGTH).fill('absent');
+  const len = solution.length;
+  const result = Array(len).fill('absent');
   const remaining = {};
 
-  for (let i = 0; i < WORD_LENGTH; i++) {
+  for (let i = 0; i < len; i++) {
     if (guess[i] === solution[i]) {
       result[i] = 'correct';
     } else {
       remaining[solution[i]] = (remaining[solution[i]] || 0) + 1;
     }
   }
-  for (let i = 0; i < WORD_LENGTH; i++) {
+  for (let i = 0; i < len; i++) {
     if (result[i] === 'correct') continue;
     const ch = guess[i];
     if (remaining[ch] > 0) {
@@ -32,6 +32,7 @@ function evaluateGuess(guess, solution) {
 class Game {
   constructor(solution) {
     this.solution = solution;
+    this.length = solution.length;
     this.guesses = [];      // [{ word, result }]
     this.current = '';
     this.status = 'playing'; // 'playing' | 'won' | 'lost'
@@ -40,7 +41,7 @@ class Game {
   get started() { return this.guesses.length > 0; }
 
   addLetter(ch) {
-    if (this.status === 'playing' && this.current.length < WORD_LENGTH) this.current += ch;
+    if (this.status === 'playing' && this.current.length < this.length) this.current += ch;
   }
 
   removeLetter() {
@@ -50,7 +51,7 @@ class Game {
   /** Gibt { ok, error?, result? } zurück. validSet === null schaltet die Prüfung ab. */
   submit(validSet) {
     if (this.status !== 'playing') return { ok: false };
-    if (this.current.length < WORD_LENGTH) return { ok: false, error: 'notEnough' };
+    if (this.current.length < this.length) return { ok: false, error: 'notEnough' };
     if (validSet && !validSet.has(this.current) && this.current !== this.solution) {
       return { ok: false, error: 'notInList' };
     }
