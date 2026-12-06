@@ -1,6 +1,6 @@
 // Spiellogik ohne DOM: Spielfeld, Steine, Punkte, Müllreihen.
-const COLS = 10;
-const ROWS = 20;
+const COLS = 12;
+const ROWS = 22;
 const HIDDEN = 2;              // verdeckte Zeilen oberhalb des sichtbaren Felds
 const TOTAL_ROWS = ROWS + HIDDEN;
 
@@ -299,7 +299,7 @@ class Game {
     this.onEvent({ type: 'over' });
   }
 
-  /** Sichtbares Feld als Text (20×10, '.' = leer), mit aktivem Stein – für die Gegneranzeige. */
+  /** Sichtbares Feld als Text (ROWS×COLS, '.' = leer), mit aktivem Stein – für die Gegneranzeige. */
   snapshot() {
     const grid = this.board.slice(HIDDEN).map(row => row.map(c => c || '.'));
     if (this.active && this.status === 'playing') {

@@ -113,7 +113,7 @@ const Render = (() => {
     types.forEach((t, i) => piece(ctx, t, w / 2, box * i + box / 2, i === 0 ? s : s * 0.8, dim ? 0.35 : 1));
   }
 
-  /** Mini-Feld eines Gegners aus dem Text-Schnappschuss (200 Zeichen). */
+  /** Mini-Feld eines Gegners aus dem Text-Schnappschuss (COLS × ROWS Zeichen). */
   function mini(canvas, snap, s, dead = false) {
     const w = COLS * s, h = ROWS * s;
     if (canvas._s !== s) { canvas._ctx = setup(canvas, w, h); canvas._s = s; }

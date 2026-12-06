@@ -16,7 +16,7 @@ ohne Fremdbibliotheken, Supabase als Backend (nur über RPC-Funktionen), Deutsch
 
 ## Phasen
 ### Phase 1 – Solo-Spiel ✅
-- Spielfeld 10×20 (+2 verdeckte Zeilen), 7 Steine, 7er-Beutel-Zufall mit Seed
+- Spielfeld 12×22 (+2 verdeckte Zeilen; bewusst nicht 10×20), 7 Steine, 7er-Beutel-Zufall mit Seed
 - Drehen mit Wandverschiebung, Halten, Vorschau (3), Geisterstein, Sperrverzögerung
 - Punkte: 1/2/3/4 Reihen = 100/300/500/800 × Level, Kombo-Bonus, Fallpunkte
 - Level steigt alle 10 Reihen, Fallgeschwindigkeit steigt

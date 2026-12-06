@@ -1,6 +1,6 @@
 // Oberfläche: verbindet Spiel, Zeichnen, Eingabe, Bestenliste und VS-Modus.
 (() => {
-  const APP_VERSION = 2; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 3; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const LANG_KEY = 'fren.lang';
   const GUEST_NAME_KEY = 'fren.guestName';
   const LOCAL_KEY = 'fren.local';       // + .<spieler|guest>: { best, games }
