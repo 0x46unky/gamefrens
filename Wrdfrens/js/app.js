@@ -15,7 +15,11 @@
   const messageEl = $('message');
   const newBtn = $('btn-new');
 
+  const GUEST_KEY = 'wordler.guestChosen';
+
   let lang = localStorage.getItem(LANG_KEY) === 'de' ? 'de' : 'en';
+  let player = Online.getPlayer(); // { id, name } oder null (Gast)
+  Stats.setScope(player && player.id);
   let words = null;   // { solutions, valid, source }
   let game = null;
   let busy = false;   // während des Ladens keine Eingaben
@@ -31,11 +35,39 @@
     $('stat-maxstreak').textContent = s.maxStreak;
   }
 
+  /** Überträgt offene Ergebnisse und übernimmt die Statistik vom Server. */
+  async function syncStats() {
+    if (!player) return;
+    const id = player.id;
+    try {
+      if (!(await Online.flush())) return;
+      const row = await Online.myStats(id);
+      if (row && player && player.id === id) {
+        Stats.setFromServer(row);
+        renderStats();
+      }
+    } catch (err) {
+      console.warn('Wordler: sync failed', err);
+    }
+  }
+
+  function recordResult(won, guesses) {
+    if (won) Stats.recordWin(); else Stats.recordLoss();
+    renderStats();
+    if (player) {
+      Online.recordGame(player.id, lang, won, Math.min(Math.max(guesses, 1), MAX_GUESSES))
+        .then(ok => { if (ok) syncStats(); })
+        .catch(err => console.warn('Wordler: record failed', err));
+    }
+  }
+
   // ---------- Texte ----------
   function applyTexts() {
     document.documentElement.lang = lang;
     document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+    $('player-name').textContent = player ? player.name : t('guest');
     document.querySelectorAll('.lang-switch button').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
   }
 
@@ -145,21 +177,19 @@
   function abandonIfRunning() {
     if (!game || game.status !== 'playing' || !game.started) return true;
     if (!confirm(t('confirmAbandon'))) return false;
-    Stats.recordLoss();
-    renderStats();
+    recordResult(false, game.guesses.length);
+    game.status = 'lost';
     localStorage.removeItem(GAME_KEY);
     return true;
   }
 
   function finishGame() {
     if (game.status === 'won') {
-      Stats.recordWin();
       showMessage(t('win')[game.guesses.length - 1], true);
     } else {
-      Stats.recordLoss();
       showMessage(t('lose') + game.solution.toUpperCase(), true);
     }
-    renderStats();
+    recordResult(game.status === 'won', game.guesses.length);
     newBtn.classList.remove('hidden');
     newBtn.focus();
   }
@@ -206,6 +236,7 @@
   // ---------- Ereignisse ----------
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.querySelector('dialog[open]') || e.target.matches('input, textarea')) return;
     if (e.key === 'Enter' && document.activeElement === newBtn) return; // Knopf selbst auslösen lassen
     if (e.key === 'Enter' || e.key === 'Backspace') { e.preventDefault(); handleKey(e.key); }
     else if (e.key.length === 1) handleKey(e.key.toLowerCase());
@@ -227,15 +258,158 @@
     });
   });
 
-  $('btn-reset').addEventListener('click', () => {
-    if (!confirm(t('confirmReset'))) return;
+  $('btn-reset').addEventListener('click', async () => {
+    if (!confirm(t(player ? 'confirmResetOnline' : 'confirmReset'))) return;
+    if (player) {
+      try {
+        Online.dropPending(player.id);
+        await Online.resetPlayer(player.id);
+      } catch (err) {
+        console.warn('Wordler: reset failed', err);
+        showMessage(t('errNetwork'));
+        return;
+      }
+    }
     Stats.reset();
     renderStats();
     showMessage(t('statsReset'));
   });
 
+  // ---------- Spieler ----------
+  const dlgPlayer = $('dlg-player');
+  const playerError = $('player-error');
+
+  function openPlayerDialog() {
+    playerError.textContent = '';
+    $('input-name').value = '';
+    $('input-code').value = '';
+    $('player-current').classList.toggle('hidden', !player);
+    if (player) {
+      $('player-current-name').textContent = player.name;
+      $('player-code').value = player.id;
+    }
+    dlgPlayer.showModal();
+    if (!player) $('input-name').focus();
+  }
+
+  /** Wechselt den Spieler (null = Gast). false, wenn der Nutzer abbricht. */
+  function switchPlayer(newPlayer) {
+    if (!abandonIfRunning()) return false;
+    player = newPlayer;
+    if (!player) Online.clearPlayer();
+    Stats.setScope(player && player.id);
+    applyTexts();
+    renderStats();
+    if (words && (!game || game.status !== 'playing')) startGame();
+    syncStats();
+    return true;
+  }
+
+  function setBusy(form, on) {
+    form.querySelectorAll('button, input').forEach(el => { el.disabled = on; });
+  }
+
+  $('btn-player').addEventListener('click', openPlayerDialog);
+
+  $('form-register').addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = $('input-name').value.trim().replace(/\s+/g, ' ');
+    if (name.length < 2 || name.length > 20) { playerError.textContent = t('errName'); return; }
+    const form = e.currentTarget;
+    if (!abandonIfRunning()) return;
+    setBusy(form, true);
+    try {
+      const created = await Online.register(name);
+      switchPlayer(created);
+      dlgPlayer.close();
+      showMessage(t('welcome') + created.name + '!');
+    } catch (err) {
+      playerError.textContent = err.message === 'name_taken' ? t('errTaken') : t('errNetwork');
+    } finally {
+      setBusy(form, false);
+    }
+  });
+
+  $('form-login').addEventListener('submit', async e => {
+    e.preventDefault();
+    const code = $('input-code').value.trim().toLowerCase();
+    if (!/^[0-9a-f-]{36}$/.test(code)) { playerError.textContent = t('errCode'); return; }
+    const form = e.currentTarget;
+    if (!abandonIfRunning()) return;
+    setBusy(form, true);
+    try {
+      const { player: p, stats } = await Online.login(code);
+      switchPlayer(p);
+      Stats.setFromServer(stats);
+      renderStats();
+      dlgPlayer.close();
+      showMessage(t('welcome') + p.name + '!');
+    } catch (err) {
+      playerError.textContent = /unknown_code|invalid input/i.test(err.message) ? t('errCode') : t('errNetwork');
+    } finally {
+      setBusy(form, false);
+    }
+  });
+
+  $('btn-logout').addEventListener('click', () => {
+    if (switchPlayer(null)) dlgPlayer.close();
+  });
+
+  $('btn-copy-code').addEventListener('click', async e => {
+    const input = $('player-code');
+    try {
+      await navigator.clipboard.writeText(input.value);
+    } catch (_) {
+      input.select();
+      document.execCommand('copy');
+    }
+    const btn = e.currentTarget;
+    btn.textContent = t('copied');
+    setTimeout(() => { btn.textContent = t('copy'); }, 1500);
+  });
+
+  // Dialog geschlossen ohne Spieler => Gast-Modus merken, nicht erneut fragen
+  dlgPlayer.addEventListener('close', () => {
+    if (!player) localStorage.setItem(GUEST_KEY, '1');
+  });
+
+  // ---------- Bestenliste ----------
+  const dlgBoard = $('dlg-board');
+
+  async function openBoard() {
+    const body = $('board-body');
+    const status = $('board-status');
+    body.innerHTML = '';
+    status.textContent = t('boardLoading');
+    dlgBoard.showModal();
+    try {
+      await Online.flush();
+      const rows = await Online.leaderboard(20);
+      body.innerHTML = '';
+      rows.forEach((r, i) => {
+        const tr = document.createElement('tr');
+        if (player && r.name.toLowerCase() === player.name.toLowerCase()) tr.className = 'me';
+        for (const v of [i + 1, r.name, r.played, r.wins, r.win_pct, r.max_streak]) {
+          const td = document.createElement('td');
+          td.textContent = v;
+          tr.appendChild(td);
+        }
+        body.appendChild(tr);
+      });
+      status.textContent = !rows.length ? t('boardEmpty') : (player ? '' : t('boardGuest'));
+    } catch (err) {
+      console.warn('Wordler: leaderboard failed', err);
+      status.textContent = t('errNetwork');
+    }
+  }
+
+  $('btn-board').addEventListener('click', openBoard);
+
   // ---------- Start ----------
   buildBoard();
   renderStats();
-  loadLanguage(true);
+  loadLanguage(true).then(() => {
+    syncStats();
+    if (!player && !localStorage.getItem(GUEST_KEY)) openPlayerDialog();
+  });
 })();

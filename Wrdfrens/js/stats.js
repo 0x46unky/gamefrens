@@ -1,19 +1,34 @@
 // Statistik: gespielte Spiele, Siege, aktuelle und längste Siegesfolge.
+// Getrennt je Spieler (Gast oder angemeldeter Spieler).
 const Stats = (() => {
-  const KEY = 'wordler.stats.v1';
+  const BASE_KEY = 'wordler.stats.v1';
   const EMPTY = { played: 0, wins: 0, currentStreak: 0, maxStreak: 0 };
+  let key = BASE_KEY;
+
+  /** playerId === null: Gast. */
+  function setScope(playerId) {
+    key = playerId ? `${BASE_KEY}.p.${playerId}` : BASE_KEY;
+  }
 
   function get() {
     try {
-      return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY)) };
+      return { ...EMPTY, ...JSON.parse(localStorage.getItem(key)) };
     } catch (_) {
       return { ...EMPTY };
     }
   }
 
   function save(s) {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    localStorage.setItem(key, JSON.stringify(s));
     return s;
+  }
+
+  /** Übernimmt die Werte vom Server (Antwort von my_stats). */
+  function setFromServer(row) {
+    return save({
+      played: Number(row.played), wins: Number(row.wins),
+      currentStreak: Number(row.current_streak), maxStreak: Number(row.max_streak),
+    });
   }
 
   function recordWin() {
@@ -36,5 +51,5 @@ const Stats = (() => {
 
   const winPct = s => (s.played ? Math.round((s.wins / s.played) * 100) : 0);
 
-  return { get, recordWin, recordLoss, reset, winPct };
+  return { setScope, get, setFromServer, recordWin, recordLoss, reset, winPct };
 })();
