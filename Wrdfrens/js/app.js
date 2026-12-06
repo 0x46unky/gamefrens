@@ -12,7 +12,7 @@
   // Dauer des Umdrehens: 0,7 s je Feld, jeweils 0,16 s versetzt (siehe style.css)
   const FLIP_STEP = 0.16;
   const REVEAL_MS = Math.round(((WORD_LENGTH - 1) * FLIP_STEP + 0.7) * 1000);
-  const APP_VERSION = 5; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 6; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const POLL_MS = 15000; // Abgleich mit anderen Geräten, solange die Seite sichtbar ist
 
   const $ = id => document.getElementById(id);
@@ -320,7 +320,12 @@
     if (btn) { handleKey(btn.dataset.key); btn.blur(); }
   });
 
-  newBtn.addEventListener('click', () => { if (!busy) startGame(); });
+  newBtn.addEventListener('click', () => {
+    if (busy) return;
+    startGame();
+    renderStats();
+    syncStats(); // Kopfzeile mit dem Server-Stand aktualisieren
+  });
 
   // Sprachwechsel: jedes Spiel bleibt in seiner Sprache erhalten
   document.querySelectorAll('.lang-switch button').forEach(btn => {
