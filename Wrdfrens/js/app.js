@@ -1,7 +1,8 @@
-// Oberfläche: verbindet Wortlisten, Spiellogik und Statistik.
+// Oberfläche: verbindet Wortlisten, Spiellogik, Statistik und Server-Abgleich.
 (() => {
   const LANG_KEY = 'wordler.lang';
-  const GAME_KEY = 'wordler.game.v1';
+  const GAME_KEY = 'wordler.game.v2';   // + .<spieler|guest>.<sprache>
+  const GUEST_KEY = 'wordler.guestChosen';
 
   const LAYOUTS = {
     en: ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'],
@@ -11,6 +12,7 @@
   // Dauer des Umdrehens: 0,7 s je Feld, jeweils 0,16 s versetzt (siehe style.css)
   const FLIP_STEP = 0.16;
   const REVEAL_MS = Math.round(((WORD_LENGTH - 1) * FLIP_STEP + 0.7) * 1000);
+  const POLL_MS = 15000; // Abgleich mit anderen Geräten, solange die Seite sichtbar ist
 
   const $ = id => document.getElementById(id);
   const boardEl = $('board');
@@ -18,17 +20,19 @@
   const messageEl = $('message');
   const newBtn = $('btn-new');
 
-  const GUEST_KEY = 'wordler.guestChosen';
-
   let lang = localStorage.getItem(LANG_KEY) === 'de' ? 'de' : 'en';
   let player = Online.getPlayer(); // { id, name } oder null (Gast)
   Stats.setScope(player && player.id, lang);
   let words = null;   // { solutions, valid, source }
-  let game = null;
+  let game = null;    // Game mit zusätzlicher Eigenschaft id
   let busy = false;   // während des Ladens keine Eingaben
   let messageTimer = null;
 
   const t = key => I18N[lang][key];
+
+  const uuid = () => (crypto.randomUUID ? crypto.randomUUID()
+    : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c =>
+      (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
 
   // ---------- Statistik ----------
   function renderStats() {
@@ -38,30 +42,20 @@
     $('stat-maxstreak').textContent = s.maxStreak;
   }
 
-  /** Überträgt offene Ergebnisse und übernimmt die Statistik vom Server. */
+  /** Übernimmt die Statistik des Spielers vom Server. */
   async function syncStats() {
     if (!player) return;
     const id = player.id;
     const forLang = lang;
     try {
-      if (!(await Online.flush())) return;
+      await Online.flush(); // ältere, noch nicht übertragene Ergebnisse
       const row = await Online.myStats(id, forLang);
       if (row && player && player.id === id && lang === forLang) {
         Stats.setFromServer(row);
         renderStats();
       }
     } catch (err) {
-      console.warn('Wordler: sync failed', err);
-    }
-  }
-
-  function recordResult(won, guesses, showNow = true) {
-    if (won) Stats.recordWin(); else Stats.recordLoss();
-    if (showNow) renderStats();
-    if (player) {
-      Online.recordGame(player.id, lang, won, Math.min(Math.max(guesses, 1), MAX_GUESSES))
-        .then(ok => { if (ok) syncStats(); })
-        .catch(err => console.warn('Wordler: record failed', err));
+      console.warn('Wordler: stats sync failed', err);
     }
   }
 
@@ -145,46 +139,42 @@
     });
   }
 
-  const render = () => { renderBoard(); renderKeyboard(); };
+  // ---------- Spielstand (lokal je Spieler und Sprache) ----------
+  const gameKey = () => `${GAME_KEY}.${player ? player.id : 'guest'}.${lang}`;
+  const guessWords = g => g.guesses.map(x => x.word);
 
-  // ---------- Spielstand speichern (Neuladen setzt das Spiel fort) ----------
-  function saveGame() {
+  function buildGame(id, solution, guesses) {
+    const g = new Game(solution);
+    g.id = id;
+    for (const w of guesses) { g.current = w; g.submit(null); }
+    return g;
+  }
+
+  function saveLocal() {
     if (!game) return;
-    if (game.status !== 'playing') { localStorage.removeItem(GAME_KEY); return; }
-    localStorage.setItem(GAME_KEY, JSON.stringify({
-      lang, solution: game.solution, guesses: game.guesses.map(g => g.word),
+    localStorage.setItem(gameKey(), JSON.stringify({
+      id: game.id, solution: game.solution, guesses: guessWords(game),
     }));
   }
 
-  function restoreGame() {
+  function loadLocal() {
     try {
-      const saved = JSON.parse(localStorage.getItem(GAME_KEY));
-      if (!saved || saved.lang !== lang || !saved.solution) return null;
-      const g = new Game(saved.solution);
-      for (const w of saved.guesses) { g.current = w; g.submit(null); }
-      return g.status === 'playing' ? g : null;
-    } catch (_) {
-      return null;
+      const s = JSON.parse(localStorage.getItem(gameKey()));
+      if (s && s.id && s.solution) return buildGame(s.id, s.solution, s.guesses || []);
+    } catch (_) { /* defekter Spielstand wird ignoriert */ }
+    return null;
+  }
+
+  /** Zeigt den Spielstand ohne Animation-Verzögerung vollständig an. */
+  function showGame() {
+    renderBoard();
+    renderKeyboard();
+    if (game.status === 'playing') {
+      newBtn.classList.add('hidden');
+      messageEl.textContent = '';
+    } else {
+      showGameEnd();
     }
-  }
-
-  // ---------- Spielablauf ----------
-  function startGame(resume = false) {
-    game = (resume && restoreGame()) || new Game(Words.random(words.solutions));
-    newBtn.classList.add('hidden');
-    messageEl.textContent = '';
-    saveGame();
-    render();
-  }
-
-  /** Bricht ein begonnenes Spiel ab (zählt als verloren). false, wenn der Nutzer abbricht. */
-  function abandonIfRunning() {
-    if (!game || game.status !== 'playing' || !game.started) return true;
-    if (!confirm(t('confirmAbandon'))) return false;
-    recordResult(false, game.guesses.length);
-    game.status = 'lost';
-    localStorage.removeItem(GAME_KEY);
-    return true;
   }
 
   /** Zeigt das Spielende an (das Ergebnis ist da schon gespeichert). */
@@ -196,7 +186,65 @@
     }
     renderStats();
     newBtn.classList.remove('hidden');
-    newBtn.focus();
+    if (!document.querySelector('dialog[open]')) newBtn.focus();
+  }
+
+  // ---------- Abgleich mit dem Server (nur für angemeldete Spieler) ----------
+  let syncRunning = false;
+  let syncAgain = false;
+
+  async function syncGame() {
+    if (!player || !game) return;
+    if (syncRunning) { syncAgain = true; return; }
+    syncRunning = true;
+    try {
+      do {
+        syncAgain = false;
+        const sent = { playerId: player.id, lang, id: game.id, guesses: guessWords(game) };
+        let res;
+        try {
+          res = await Online.syncGame(sent.playerId, sent.lang, sent.id, game.solution, sent.guesses);
+        } catch (err) {
+          console.warn('Wordler: game sync failed', err);
+          return; // offline: beim nächsten Anlass erneut
+        }
+        // Inzwischen Spieler oder Sprache gewechselt? Dann ist die Antwort veraltet.
+        if (!res || !player || player.id !== sent.playerId || lang !== sent.lang) continue;
+        // Lokal schon ein neues Spiel begonnen? Dann zuerst dieses abgleichen.
+        if (game.id !== sent.id) { syncAgain = true; continue; }
+        applyServerGame(res, sent);
+      } while (syncAgain);
+    } finally {
+      syncRunning = false;
+    }
+  }
+
+  function applyServerGame(res, sent) {
+    const local = guessWords(game);
+    const sameGame = res.game_id === game.id;
+    const isPrefix = sameGame && res.guesses.every((w, i) => local[i] === w);
+
+    if (sameGame && isPrefix) {
+      if (local.length > res.guesses.length) syncAgain = true; // lokal schon weiter
+      else if (game.status !== 'playing' && sent.guesses.length === local.length) syncStats(); // Ergebnis gebucht
+      return;
+    }
+    // Anderer Stand auf dem Server (z. B. vom Handy): übernehmen
+    const wasPlaying = game.status === 'playing';
+    game = buildGame(res.game_id, res.solution, res.guesses);
+    saveLocal();
+    showGame();
+    if (game.status === 'playing' && wasPlaying) showMessage(t('gameSynced'));
+    syncStats();
+  }
+
+  // ---------- Spielablauf ----------
+  function startGame(resume = false) {
+    if (document.activeElement === newBtn) newBtn.blur(); // sonst löst Enter erneut aus
+    game = (resume && loadLocal()) || buildGame(uuid(), Words.random(words.solutions), []);
+    saveLocal();
+    showGame();
+    syncGame();
   }
 
   function shakeCurrentRow() {
@@ -215,10 +263,11 @@
         return;
       }
       renderBoard();
-      saveGame();
+      saveLocal();
       const ended = game.status !== 'playing';
-      // Ergebnis sofort speichern, damit es auch bei schnellem Sprachwechsel zählt
-      if (ended) recordResult(game.status === 'won', game.guesses.length, false);
+      // Lokale Statistik sofort buchen; bei Spielern bestätigt der Server sie danach
+      if (ended) { if (game.status === 'won') Stats.recordWin(); else Stats.recordLoss(); }
+      syncGame();
       // Tastaturfarben und Spielende erst zeigen, wenn alle Felder umgedreht sind
       const current = game;
       setTimeout(() => {
@@ -235,7 +284,7 @@
     }
   }
 
-  async function loadLanguage(resume = false) {
+  async function loadLanguage() {
     busy = true;
     applyTexts();
     buildKeyboard();
@@ -244,7 +293,7 @@
     const info = { online: 'sourceOnline', cache: 'sourceCache', fallback: 'sourceFallback' }[words.source];
     $('source-info').textContent = `${t(info)} · ${words.solutions.length}`;
     busy = false;
-    startGame(resume);
+    startGame(true);
   }
 
   // ---------- Ereignisse ----------
@@ -263,9 +312,10 @@
 
   newBtn.addEventListener('click', () => { if (!busy) startGame(); });
 
+  // Sprachwechsel: jedes Spiel bleibt in seiner Sprache erhalten
   document.querySelectorAll('.lang-switch button').forEach(btn => {
     btn.addEventListener('click', () => {
-      if (busy || btn.dataset.lang === lang || !abandonIfRunning()) return;
+      if (busy || btn.dataset.lang === lang) return;
       lang = btn.dataset.lang;
       localStorage.setItem(LANG_KEY, lang);
       Stats.setScope(player && player.id, lang);
@@ -292,6 +342,18 @@
     showMessage(t('statsReset'));
   });
 
+  // Zurück auf die Seite (z. B. vom Handy zum PC): Stand abgleichen
+  function refreshFromServer() {
+    if (document.visibilityState !== 'visible' || !player || busy) return;
+    syncGame();
+    syncStats();
+  }
+  document.addEventListener('visibilitychange', refreshFromServer);
+  window.addEventListener('focus', refreshFromServer);
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && player && !busy) syncGame();
+  }, POLL_MS);
+
   // ---------- Spieler ----------
   const dlgPlayer = $('dlg-player');
   const playerError = $('player-error');
@@ -309,17 +371,15 @@
     if (!player) $('input-name').focus();
   }
 
-  /** Wechselt den Spieler (null = Gast). false, wenn der Nutzer abbricht. */
+  /** Wechselt den Spieler (null = Gast). Jeder Spieler hat seine eigenen Spiele. */
   function switchPlayer(newPlayer) {
-    if (!abandonIfRunning()) return false;
     player = newPlayer;
     if (!player) Online.clearPlayer();
     Stats.setScope(player && player.id, lang);
     applyTexts();
     renderStats();
-    if (words && (!game || game.status !== 'playing')) startGame();
+    if (words) startGame(true);
     syncStats();
-    return true;
   }
 
   function setBusy(form, on) {
@@ -333,7 +393,6 @@
     const name = $('input-name').value.trim().replace(/\s+/g, ' ');
     if (name.length < 2 || name.length > 20) { playerError.textContent = t('errName'); return; }
     const form = e.currentTarget;
-    if (!abandonIfRunning()) return;
     setBusy(form, true);
     try {
       const created = await Online.register(name);
@@ -352,7 +411,6 @@
     const code = $('input-code').value.trim().toLowerCase();
     if (!/^[0-9a-f-]{36}$/.test(code)) { playerError.textContent = t('errCode'); return; }
     const form = e.currentTarget;
-    if (!abandonIfRunning()) return;
     setBusy(form, true);
     try {
       const { player: p } = await Online.login(code);
@@ -367,7 +425,8 @@
   });
 
   $('btn-logout').addEventListener('click', () => {
-    if (switchPlayer(null)) dlgPlayer.close();
+    switchPlayer(null);
+    dlgPlayer.close();
   });
 
   $('btn-copy-code').addEventListener('click', async e => {
@@ -421,9 +480,21 @@
   $('btn-board').addEventListener('click', openBoard);
 
   // ---------- Start ----------
+  // Spielstand der Vorversion (ein gemeinsamer Speicherplatz) einmalig übernehmen
+  try {
+    const old = JSON.parse(localStorage.getItem('wordler.game.v1'));
+    if (old && old.solution && old.lang) {
+      const key = `${GAME_KEY}.${player ? player.id : 'guest'}.${old.lang}`;
+      if (!localStorage.getItem(key)) {
+        localStorage.setItem(key, JSON.stringify({ id: uuid(), solution: old.solution, guesses: old.guesses || [] }));
+      }
+    }
+    localStorage.removeItem('wordler.game.v1');
+  } catch (_) { /* egal */ }
+
   buildBoard();
   renderStats();
-  loadLanguage(true).then(() => {
+  loadLanguage().then(() => {
     syncStats();
     if (!player && !localStorage.getItem(GUEST_KEY)) openPlayerDialog();
   });

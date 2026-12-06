@@ -58,6 +58,11 @@ const Online = (() => {
   const leaderboard = (lang, limit = 20) => rpc('leaderboard', { p_lang: lang, p_limit: limit });
   const resetPlayer = (id, lang) => rpc('reset_player', { p_player: id, p_lang: lang });
 
+  /** Gleicht das laufende Spiel ab; Antwort: { game_id, solution, guesses, status }. */
+  const syncGame = (id, lang, gameId, solution, guesses) => rpc('sync_game', {
+    p_player: id, p_lang: lang, p_game_id: gameId, p_solution: solution, p_guesses: guesses,
+  });
+
   // ---------- Ergebnisse mit Warteschlange (falls offline oder zu schnell) ----------
   const readPending = () => {
     try { return JSON.parse(localStorage.getItem(PENDING_KEY)) || []; } catch (_) { return []; }
@@ -102,7 +107,7 @@ const Online = (() => {
     writePending(readPending().filter(g => g.player !== playerId || g.lang !== lang));
 
   return {
-    getPlayer, clearPlayer, register, login, myStats, leaderboard, resetPlayer,
+    getPlayer, clearPlayer, register, login, myStats, leaderboard, resetPlayer, syncGame,
     recordGame, flush, dropPending,
   };
 })();
