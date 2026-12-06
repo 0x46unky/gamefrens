@@ -1,8 +1,10 @@
-// Statistik: gespielte Spiele, Siege, aktuelle und längste Siegesfolge.
+// Statistik: gespielte Spiele, Siege, aktuelle und längste Siegesfolge,
+// durchschnittliche Versuche (nur gewonnene Spiele).
 // Getrennt je Spieler (Gast oder angemeldeter Spieler), Sprache und Wortlänge.
 const Stats = (() => {
   const BASE_KEY = 'wordler.stats.v1';
-  const EMPTY = { played: 0, wins: 0, currentStreak: 0, maxStreak: 0 };
+  // guessWins/guessSum: Siege mit bekannter Versuchszahl (ältere lokale Siege haben keine)
+  const EMPTY = { played: 0, wins: 0, currentStreak: 0, maxStreak: 0, guessWins: 0, guessSum: 0 };
   let key = BASE_KEY;
 
   /** playerId === null: Gast. 5 Buchstaben behalten die bisherigen Schlüssel. */
@@ -30,13 +32,16 @@ const Stats = (() => {
     return save({
       played: Number(row.played), wins: Number(row.wins),
       currentStreak: Number(row.current_streak), maxStreak: Number(row.max_streak),
+      guessWins: Number(row.wins), guessSum: Number(row.win_guesses || 0),
     });
   }
 
-  function recordWin() {
+  function recordWin(guesses) {
     const s = get();
     s.played++;
     s.wins++;
+    s.guessWins++;
+    s.guessSum += guesses;
     s.currentStreak++;
     s.maxStreak = Math.max(s.maxStreak, s.currentStreak);
     return save(s);
@@ -53,5 +58,8 @@ const Stats = (() => {
 
   const winPct = s => (s.played ? Math.round((s.wins / s.played) * 100) : 0);
 
-  return { setScope, get, setFromServer, recordWin, recordLoss, reset, winPct };
+  /** Durchschnittliche Versuche je Sieg oder null, wenn es noch keinen gibt. */
+  const avgGuesses = s => (s.guessWins ? s.guessSum / s.guessWins : null);
+
+  return { setScope, get, setFromServer, recordWin, recordLoss, reset, winPct, avgGuesses };
 })();

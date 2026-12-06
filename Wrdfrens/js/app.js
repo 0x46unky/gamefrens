@@ -13,7 +13,7 @@
   // Dauer des Umdrehens: 0,7 s je Feld, jeweils 0,16 s versetzt (siehe style.css)
   const FLIP_STEP = 0.16;
   const revealMs = () => Math.round(((len - 1) * FLIP_STEP + 0.7) * 1000);
-  const APP_VERSION = 7; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 8; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const POLL_MS = 15000; // Abgleich mit anderen Geräten, solange die Seite sichtbar ist
 
   const $ = id => document.getElementById(id);
@@ -45,6 +45,14 @@
     $('stat-played').textContent = s.played;
     $('stat-winpct').textContent = Stats.winPct(s);
     $('stat-maxstreak').textContent = s.maxStreak;
+    $('stat-avg').textContent = formatAvg(Stats.avgGuesses(s));
+  }
+
+  /** Durchschnitt mit einer Nachkommastelle (Deutsch mit Komma), "–" ohne Wert. */
+  function formatAvg(v) {
+    if (v === null || v === undefined || Number.isNaN(Number(v))) return '–';
+    return Number(v).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB',
+      { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   }
 
   /** Übernimmt die Statistik des Spielers vom Server. */
@@ -286,7 +294,7 @@
       saveLocal();
       const ended = game.status !== 'playing';
       // Lokale Statistik sofort buchen; bei Spielern bestätigt der Server sie danach
-      if (ended) { if (game.status === 'won') Stats.recordWin(); else Stats.recordLoss(); }
+      if (ended) { if (game.status === 'won') Stats.recordWin(game.guesses.length); else Stats.recordLoss(); }
       syncGame();
       // Tastaturfarben und Spielende erst zeigen, wenn alle Felder umgedreht sind
       const current = game;
@@ -508,7 +516,7 @@
       rows.forEach((r, i) => {
         const tr = document.createElement('tr');
         if (player && r.name.toLowerCase() === player.name.toLowerCase()) tr.className = 'me';
-        for (const v of [i + 1, r.name, r.played, r.wins, r.win_pct, r.max_streak]) {
+        for (const v of [i + 1, r.name, r.played, r.wins, r.win_pct, formatAvg(r.avg_guesses), r.max_streak]) {
           const td = document.createElement('td');
           td.textContent = v;
           tr.appendChild(td);
