@@ -5,6 +5,7 @@ und im Namen zugehöriger SQL-Dateien (`supabase/vN_….sql`).
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v5** | Touch-Tasten neu angeordnet: oben ↺ ↻ ⇄ ❚❚, unten ◀ ▼ ▶ ⤓ | – |
 | **v4** | Spielfeld etwas kleiner: 11 × 21 statt 12 × 22 | – |
 | **v3** | Größeres Spielfeld: 12 × 22 statt 10 × 20 | – |
 | **v2** | Stein springt beim Drücken von ↓ nicht mehr mehrere Reihen; gedrückte ↓-Taste wirkt nicht auf den nächsten Stein; schnelles Fallen langsamer | – |
