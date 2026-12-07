@@ -13,7 +13,7 @@ ohne Fremdbibliotheken, später Supabase als Backend (nur über RPC-Funktionen),
 | Blick | Kamera mittig über der Öffnung, senkrecht nach unten | „in den Turm hineinschauen“ |
 | Würfel | teildurchsichtig, kräftige hellere Kanten; fallender Stein auch mit Rückseiten | Drehung und Form gut erkennbar |
 | Farben | fallender Stein in Steinfarbe, liegende Würfel nach Ebene | Höhe im Stapel von oben lesbar |
-| Schacht | 5 × 5 × 12 (`COLS`, `ROWS`, `DEPTH` in `js/engine.js`) | gut spielbar, leicht änderbar |
+| Schacht | 6 × 6 × 14 (`COLS`, `ROWS`, `DEPTH` in `js/engine.js`) | gut spielbar, leicht änderbar |
 | Steine | 10 eigene: 7 flache (I3, V, I, O, T, S, L) + 3 räumliche (A, B, Y), 10er-Beutel-Zufall mit Seed | Seed für späteren VS-Modus |
 | Spieler/Bestenliste | später dieselbe `players`-Tabelle wie Ratne/Blockfrens, eigene Tabellen mit Präfix `fren3d_` | ein Konto für alle Spiele |
 
@@ -25,7 +25,7 @@ ohne Fremdbibliotheken, später Supabase als Backend (nur über RPC-Funktionen),
 - Geisterstein (Kanten an der Landeposition), Band an den Wänden auf Höhe des Steins
 - Halten, Vorschau (3, schräg von oben), Tiefenanzeige mit Füllstand je Ebene
 - Punkte: 1/2/3/4 Ebenen = 250/700/1400/2500 × Level, Kombo-Bonus, leerer Schacht +2000 × Level, Fallpunkte
-- Level steigt alle 5 Ebenen
+- Level steigt alle 5 Ebenen; Fallzeit je Ebene 2 s auf Level 1, je Level × 0,85 (mind. 0,14 s)
 - Tastatur und Touch-Tasten, Pause, automatische Pause beim Tab-Wechsel, Töne (von Blockfrens)
 
 ### Phase 2 – Bestenliste ✅ (SQL ausgeführt, Funktionen antworten; Eintragen mit echtem Spieler noch testen)

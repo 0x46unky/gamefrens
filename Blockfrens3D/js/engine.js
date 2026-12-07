@@ -1,8 +1,8 @@
 // Spiellogik ohne DOM: Schacht, 3D-Steine, Drehen um drei Achsen, Ebenen, Punkte.
 // Koordinaten: x nach rechts, y nach unten (Bildschirm), z in die Tiefe (0 = Öffnung oben).
-const COLS = 5;      // Breite (x)
-const ROWS = 5;      // Höhe (y)
-const DEPTH = 12;    // Tiefe (z)
+const COLS = 6;      // Breite (x)
+const ROWS = 6;      // Höhe (y)
+const DEPTH = 14;    // Tiefe (z)
 const LAYER_SIZE = COLS * ROWS;
 
 const LOCK_DELAY = 500;        // ms Liegezeit, bevor ein Stein festsitzt
@@ -60,7 +60,7 @@ function makeRng(seed) {
 }
 
 /** Fallzeit je Ebene in ms für ein Level. */
-const gravityMs = level => Math.max(70, Math.round(1000 * Math.pow(0.85, level - 1)));
+const gravityMs = level => Math.max(140, Math.round(2000 * Math.pow(0.85, level - 1)));
 
 const emptyLayer = () => Array.from({ length: ROWS }, () => Array(COLS).fill(null));
 

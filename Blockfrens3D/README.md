@@ -19,8 +19,8 @@ Leertaste fallen lassen · Shift schneller · C halten · P/Esc Pause.
 Auf Touch-Geräten erscheinen Tasten unter dem Feld.
 
 ## Darstellung
-Eigene Perspektive auf Canvas 2D (kein WebGL): Der Schacht ist 5 × 5 Felder breit und
-12 Ebenen tief. Würfel sind teildurchsichtig mit kräftigen Kanten; der fallende Stein zeigt
+Eigene Perspektive auf Canvas 2D (kein WebGL): Der Schacht ist 6 × 6 Felder breit und
+14 Ebenen tief. Würfel sind teildurchsichtig mit kräftigen Kanten; der fallende Stein zeigt
 auch seine Rückseiten und dreht sich sichtbar in die neue Lage. Liegende Würfel sind nach
 Ebene gefärbt, ein Band an den Wänden und die Tiefenanzeige rechts zeigen, wo der Stein gerade ist.
 
