@@ -1,6 +1,6 @@
 // Spiellogik ohne DOM: Spielfeld, Steine, Punkte, Müllreihen.
-const COLS = 12;
-const ROWS = 22;
+const COLS = 11;
+const ROWS = 21;
 const HIDDEN = 2;              // verdeckte Zeilen oberhalb des sichtbaren Felds
 const TOTAL_ROWS = ROWS + HIDDEN;
 
