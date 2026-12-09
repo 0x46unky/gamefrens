@@ -1,0 +1,316 @@
+// Spiellogik ohne DOM. Läuft solo im Browser des Spielers und im Mehrspieler nur beim Gastgeber.
+// Die anderen bekommen die neuen Punkte paketweise (takeOutbox → applyState) und spielen sie gleichmäßig ab.
+const CURVE_COLORS = ['#ff6b6b', '#4fd1c5', '#ffd166', '#7aa2ff', '#c792ea', '#8ce36a', '#ff9f5a', '#f4efe6'];
+const MAX_PLAYERS = 8;
+const STEP_MS = 20;        // ein Rechenschritt (50 je Sekunde)
+const BATCH_STEPS = 5;     // so viele Schritte gehen in einem Paket an die Mitspieler (10 Pakete/s)
+
+// Feldgröße (Einheiten) je Spielerzahl. Linienbreite 4, Wenderadius 25.
+const FIELD_SIZES = [null, [400, 400], [480, 360], [540, 400], [600, 440], [640, 480], [680, 500], [720, 530], [760, 560]];
+const fieldSize = n => FIELD_SIZES[Math.max(1, Math.min(MAX_PLAYERS, n | 0))];
+
+const RULES = {
+  speed: 70,               // Einheiten je Sekunde
+  turn: 2.8,               // Bogenmaß je Sekunde → Wenderadius speed / turn = 25
+  line: 4,                 // Linienbreite
+  gapEvery: [1.6, 3.4],    // Sekunden zwischen zwei Lücken (zufällig)
+  gapLength: 18,           // Länge einer Lücke in Einheiten
+  speedUp: 0.05,           // +5 % Tempo …
+  speedEveryMs: { solo: 15000, multi: 20000 }, // … in diesem Abstand
+  maxSpeed: 1.6,           // höchstens 160 %
+  margin: 0.15,            // Startpunkte nicht näher als 15 % am Rand
+  minStartDist: 70,        // Abstand der Startpunkte untereinander
+};
+
+/** Zufallszahlen mit Seed (mulberry32). */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const q10 = v => Math.round(v * 10);
+
+class Game {
+  /**
+   * @param {{players: {id: string, name?: string}[], seed: number, onEvent?: Function, remote?: boolean}} opts
+   * remote: Mitspieler/Zuschauer – rechnet nicht selbst, sondern spielt die Pakete des Gastgebers ab.
+   */
+  constructor({ players, seed = 1, onEvent = null, remote = false }) {
+    this.players = players.slice(0, MAX_PLAYERS);
+    this.solo = this.players.length === 1;
+    this.remote = remote;
+    [this.w, this.h] = fieldSize(this.players.length);
+    this.rng = mulberry32(seed);
+    this.onEvent = onEvent || (() => {});
+    this.status = 'playing';   // playing | over (Vorschau: idle)
+    this.tick = 0;
+    this.acc = 0;
+    this.places = null;        // { id: Platz } am Ende
+    this.events = [];
+    // Gastgeber: Schritte, die noch an die Mitspieler gehen
+    this.outbox = [];
+    this.seq = 0;
+    // Mitspieler: empfangene, noch nicht abgespielte Schritte
+    this.queue = [];
+    this.lastSeq = 0;
+    this.buffering = true;
+    this.pendingPlaces = null;
+
+    this.snakes = [];
+    this.players.forEach((p, i) => this.snakes.push(this.spawn(p, i)));
+    if (!remote) {
+      // Belegung des Feldes je Einheit: Schritt, in dem sie gemalt wurde, und von wem
+      this.stamp = new Int32Array(this.w * this.h);
+      this.owner = new Uint8Array(this.w * this.h);
+    }
+  }
+
+  spawn(p, i) {
+    const { w, h } = this;
+    const m = RULES.margin;
+    let x = w / 2, y = h / 2;
+    for (let tries = 0; tries < 60; tries++) {
+      x = w * (m + this.rng() * (1 - 2 * m));
+      y = h * (m + this.rng() * (1 - 2 * m));
+      if (this.snakes.every(o => Math.hypot(o.x - x, o.y - y) >= RULES.minStartDist)) break;
+    }
+    // grob Richtung Mitte (±60°), damit niemand direkt in die Wand startet
+    const a = Math.atan2(h / 2 - y, w / 2 - x) + (this.rng() - 0.5) * (Math.PI * 2 / 3);
+    return {
+      id: p.id, name: p.name || '', color: i,
+      x, y, a, steer: 0, alive: true, diedTick: null, dist: 0,
+      gap: 0, nextGap: this.gapDelay(),
+      px: [x], py: [y], pg: [1],   // Spur: Punkte und ob die Strecke zum Punkt eine Lücke ist
+    };
+  }
+
+  gapDelay() {
+    const [a, b] = RULES.gapEvery;
+    return Math.round((a + this.rng() * (b - a)) * 1000 / STEP_MS);
+  }
+
+  emit(e) { this.events.push(e); }
+  flush() {
+    const list = this.events;
+    this.events = [];
+    for (const e of list) this.onEvent(e);
+  }
+
+  /** Gespielte Zeit in ms. */
+  get time() { return this.tick * STEP_MS; }
+
+  /** Tempo-Faktor (1 … maxSpeed), steigt mit der Zeit. */
+  get speedFactor() {
+    const every = this.solo ? RULES.speedEveryMs.solo : RULES.speedEveryMs.multi;
+    return Math.min(RULES.maxSpeed, 1 + RULES.speedUp * Math.floor(this.time / every));
+  }
+
+  snake(id) { return this.snakes.find(s => s.id === id); }
+
+  /** Lenken: -1 links, 0 geradeaus, 1 rechts (gilt, bis sich etwas ändert). */
+  setSteer(id, v) {
+    const s = this.snake(id);
+    if (s) s.steer = v < 0 ? -1 : v > 0 ? 1 : 0;
+  }
+
+  /** Spieler entfernen (z. B. Verbindung weg). Nur Gastgeber. */
+  kill(id) {
+    const s = this.snake(id);
+    if (!s || !s.alive || this.status !== 'playing' || this.remote) return;
+    const rec = this.snakes.map(o => (o === s ? `${q10(s.x)}:${q10(s.y)}:gd` : ''));
+    s.px.push(s.x); s.py.push(s.y); s.pg.push(1);
+    this.die(s);
+    this.outbox.push(rec.join(','));
+    this.checkEnd();
+    this.emit({ type: 'step' });
+    if (this.status === 'over') this.emit({ type: 'over' });
+    this.flush();
+  }
+
+  die(s) {
+    s.alive = false;
+    s.steer = 0;
+    s.diedTick = this.tick;
+    this.emit({ type: 'die', id: s.id });
+  }
+
+  update(dt) {
+    if (this.status !== 'playing') return;
+    if (this.remote) { this.playback(dt); return; }
+    this.acc += dt;
+    if (this.acc > STEP_MS * 15) this.acc = STEP_MS; // nach Hängern nicht alles nachholen
+    while (this.status === 'playing' && this.acc >= STEP_MS) {
+      this.acc -= STEP_MS;
+      this.step();
+    }
+  }
+
+  advanceTick() {
+    const before = this.speedFactor;
+    this.tick++;
+    const after = this.speedFactor;
+    if (after > before) this.emit({ type: 'speed', factor: after });
+  }
+
+  step() {
+    this.advanceTick();
+    const f = this.speedFactor;
+    const d = RULES.speed * f * STEP_MS / 1000;
+    const turn = RULES.turn * f * STEP_MS / 1000;
+    const r = RULES.line / 2;
+    const alive = this.snakes.filter(s => s.alive);
+
+    // 1. Bewegen, Lücken weiterzählen
+    for (const s of alive) {
+      s.a += s.steer * turn;
+      s.x += Math.cos(s.a) * d;
+      s.y += Math.sin(s.a) * d;
+      s.dist += d;
+      if (s.gap > 0) s.gap--;
+      else if (--s.nextGap <= 0) {
+        s.gap = Math.ceil(RULES.gapLength / d);
+        s.nextGap = this.gapDelay();
+      }
+    }
+
+    // 2. Zusammenstöße gegen alles, was bis zum letzten Schritt gemalt wurde.
+    //    Die eigene Spur der letzten Schritte zählt nicht (darauf sitzt der Kopf gerade).
+    const ignore = Math.ceil((RULES.line * 2.5) / d) + 1;
+    const dead = new Set(alive.filter(s => this.hits(s, r, ignore)));
+
+    // 3. Spuren eintragen und für die Mitspieler festhalten
+    const rec = this.snakes.map(() => '');
+    for (const s of alive) {
+      const gap = s.gap > 0;
+      if (!gap && !dead.has(s)) this.paint(s, r);
+      s.px.push(s.x); s.py.push(s.y); s.pg.push(gap ? 1 : 0);
+      const flags = (gap ? 'g' : '') + (dead.has(s) ? 'd' : '');
+      rec[s.color] = `${q10(s.x)}:${q10(s.y)}` + (flags ? ':' + flags : '');
+    }
+    for (const s of dead) this.die(s);
+    this.outbox.push(rec.join(','));
+
+    this.checkEnd();
+    this.emit({ type: 'step' });
+    if (this.status === 'over') this.emit({ type: 'over' });
+    this.flush();
+  }
+
+  /** Stößt der Kopf an (Wand oder Spur)? Geprüft werden drei Punkte am vorderen Kopfrand. */
+  hits(s, r, ignore) {
+    for (const da of [0, -0.7, 0.7]) {
+      const x = s.x + Math.cos(s.a + da) * r;
+      const y = s.y + Math.sin(s.a + da) * r;
+      if (x < 0 || y < 0 || x >= this.w || y >= this.h) return true;
+      const k = (y | 0) * this.w + (x | 0);
+      const st = this.stamp[k];
+      if (!st) continue;
+      if (this.owner[k] === s.color && st > this.tick - ignore) continue;
+      return true;
+    }
+    return false;
+  }
+
+  /** Kreis um den Kopf in die Belegung eintragen. */
+  paint(s, r) {
+    const { w, h } = this;
+    const x0 = Math.max(0, Math.floor(s.x - r)), x1 = Math.min(w - 1, Math.floor(s.x + r));
+    const y0 = Math.max(0, Math.floor(s.y - r)), y1 = Math.min(h - 1, Math.floor(s.y + r));
+    const rr = r * r;
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const dx = x + 0.5 - s.x, dy = y + 0.5 - s.y;
+        if (dx * dx + dy * dy > rr) continue;
+        const k = y * w + x;
+        this.stamp[k] = this.tick;
+        this.owner[k] = s.color;
+      }
+    }
+  }
+
+  checkEnd() {
+    if (this.status !== 'playing') return;
+    const alive = this.snakes.filter(s => s.alive).length;
+    if (alive > (this.solo ? 0 : 1)) return;
+    this.status = 'over';
+    // Platz: Überlebende vorn, dann wer später ausschied, dann wer weiter gefahren ist
+    const order = [...this.snakes].sort((a, b) =>
+      (Number(b.alive) - Number(a.alive))
+      || ((b.diedTick ?? Infinity) - (a.diedTick ?? Infinity))
+      || (b.dist - a.dist));
+    this.places = {};
+    order.forEach((s, i) => { this.places[s.id] = i + 1; });
+  }
+
+  // ---------- Übertragung (Mehrspieler) ----------
+  /**
+   * Gastgeber: alle seit dem letzten Paket gerechneten Schritte.
+   * s = Schritte durch ";" getrennt, darin je Spieler "x:y[:Flags]" (Zehntel-Einheiten), leer = nichts.
+   * Flags: g = Lücke, d = ausgeschieden.
+   */
+  takeOutbox() {
+    const msg = { q: ++this.seq, t: this.tick, s: this.outbox.join(';') };
+    this.outbox = [];
+    if (this.status === 'over') msg.p = this.snakes.map(s => this.places[s.id]);
+    return msg;
+  }
+
+  /** Mitspieler: Paket vom Gastgeber übernehmen (wird in playback() abgespielt). */
+  applyState(st) {
+    if (!st || typeof st.s !== 'string' || this.status !== 'playing') return;
+    const q = Number(st.q) || 0;
+    if (q <= this.lastSeq) return; // doppelt oder veraltet
+    this.lastSeq = q;
+    if (st.s) this.queue.push(...st.s.split(';').slice(0, 500));
+    if (Array.isArray(st.p)) this.pendingPlaces = st.p;
+  }
+
+  playback(dt) {
+    if (this.buffering) {
+      // erst etwas sammeln, damit das Abspielen trotz schwankender Laufzeit gleichmäßig bleibt
+      if (this.queue.length < BATCH_STEPS && !this.pendingPlaces) return;
+      this.buffering = false;
+    }
+    this.acc += dt;
+    let n = Math.floor(this.acc / STEP_MS);
+    this.acc -= n * STEP_MS;
+    if (this.queue.length - n > BATCH_STEPS * 3) n = this.queue.length - BATCH_STEPS; // aufholen
+    while (n-- > 0 && this.queue.length) this.consume(this.queue.shift());
+    if (!this.queue.length) {
+      this.acc = Math.min(this.acc, STEP_MS);
+      if (this.pendingPlaces) this.finish(this.pendingPlaces);
+    }
+    this.flush();
+  }
+
+  consume(rec) {
+    this.advanceTick();
+    const parts = rec.split(',');
+    const maxX = this.w * 10, maxY = this.h * 10;
+    const int = (v, hi) => Math.max(0, Math.min(hi, parseInt(v, 10) || 0));
+    this.snakes.forEach((s, i) => {
+      const str = parts[i];
+      if (!str || !s.alive) return;
+      const [xs, ys, fl = ''] = str.split(':');
+      const x = int(xs, maxX) / 10, y = int(ys, maxY) / 10;
+      if (x !== s.x || y !== s.y) s.a = Math.atan2(y - s.y, x - s.x);
+      s.dist += Math.hypot(x - s.x, y - s.y);
+      s.x = x; s.y = y;
+      s.px.push(x); s.py.push(y); s.pg.push(fl.includes('g') ? 1 : 0);
+      if (fl.includes('d')) this.die(s);
+    });
+  }
+
+  finish(places) {
+    this.status = 'over';
+    this.places = {};
+    const n = this.snakes.length;
+    this.snakes.forEach((s, i) => { this.places[s.id] = Math.max(1, Math.min(n, parseInt(places[i], 10) || n)); });
+    this.emit({ type: 'over' });
+  }
+}
