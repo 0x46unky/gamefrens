@@ -5,6 +5,7 @@ und im Namen zugehöriger SQL-Dateien (`supabase/vN_….sql`).
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v2** | Farbschema wie Snekfrens (Lila/Grün), auch Spielfeld und Linienfarben | – |
 | **v1** | Solo mit Zeitmessung (Überlebenszeit), Bestenliste Solo/Mehrspieler, Mehrspieler-Räume für 2–8 Spieler auf einem gemeinsamen Feld (Gastgeber rechnet), Lücken in den Linien, steigendes Tempo, mitwachsendes Feld, Revanche, Zuschauer, eigene Töne | `schema.sql` (Grundlage) |
 
 ## Neue Version veröffentlichen

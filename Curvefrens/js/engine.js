@@ -1,6 +1,6 @@
 // Spiellogik ohne DOM. Läuft solo im Browser des Spielers und im Mehrspieler nur beim Gastgeber.
 // Die anderen bekommen die neuen Punkte paketweise (takeOutbox → applyState) und spielen sie gleichmäßig ab.
-const CURVE_COLORS = ['#ff6b6b', '#4fd1c5', '#ffd166', '#7aa2ff', '#c792ea', '#8ce36a', '#ff9f5a', '#f4efe6'];
+const CURVE_COLORS = ['#7bd389', '#e8577e', '#f4b942', '#4d8ef0', '#a77bf3', '#f08a4b', '#2ec4b6', '#e6dcf7'];
 const MAX_PLAYERS = 8;
 const STEP_MS = 20;        // ein Rechenschritt (50 je Sekunde)
 const BATCH_STEPS = 5;     // so viele Schritte gehen in einem Paket an die Mitspieler (10 Pakete/s)

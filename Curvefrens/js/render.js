@@ -20,12 +20,12 @@ const Render = (() => {
   }
 
   function background(ctx, w, h, s) {
-    ctx.fillStyle = '#0d1424';
+    ctx.fillStyle = '#150d26';
     ctx.fillRect(0, 0, w, h);
     // feines Punkteraster alle 25 Einheiten
     const step = 25 * s;
     const r = Math.max(0.7, s * 0.55);
-    ctx.fillStyle = 'rgba(79,209,197,.13)';
+    ctx.fillStyle = 'rgba(167,123,243,.16)';
     for (let y = step; y < h - 1; y += step) {
       for (let x = step; x < w - 1; x += step) {
         ctx.beginPath();
@@ -34,7 +34,7 @@ const Render = (() => {
       }
     }
     // Wand
-    ctx.strokeStyle = 'rgba(79,209,197,.6)';
+    ctx.strokeStyle = 'rgba(167,123,243,.45)';
     ctx.lineWidth = 2;
     ctx.strokeRect(1, 1, w - 2, h - 2);
   }
