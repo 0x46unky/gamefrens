@@ -60,10 +60,10 @@ und ohne Fremdbibliotheken, Supabase als Backend (nur über RPC-Funktionen), Deu
   Plätze beim Mitspieler identisch mit dem Gastgeber; Brocken ±0,2 Einheiten
 - ✅ Im Browser getestet (Headless Edge): Solo bis Spielende, Handy-Ansicht, Mehrspieler mit zwei Tabs über
   Supabase Realtime; keine Konsolenfehler
-- ⬜ `supabase/schema.sql` in Supabase ausführen
-- ⬜ Bestenliste im Browser testen
+- ✅ `supabase/schema.sql` in Supabase ausgeführt
+- ✅ Bestenliste im Browser getestet
 - ⬜ Mehrspieler mit mehreren echten Geräten testen (Verzögerung, Abbrüche, Gefühl beim Steuern)
-- ⬜ Veröffentlichen auf GitHub Pages
+- ✅ Veröffentlicht auf GitHub Pages: https://0x46unky.github.io/spacefrens/
 
 ### Phase 2 – Feinschliff
 - ⬜ Eigenes Schiff beim Mitspieler sofort vorausberechnen (Drehen und Schub fühlen sich bei Verzögerung direkter an)
