@@ -1,6 +1,6 @@
 // Oberfläche: verbindet Spiel, Zeichnen, Eingabe, Bestenliste und Mehrspieler.
 (() => {
-  const APP_VERSION = 2; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 3; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const LANG_KEY = 'curve.lang';
   const GUEST_NAME_KEY = 'curve.guestName';
   const LOCAL_KEY = 'curve.local';      // + .<spieler|guest>: { best (ms), games, vsWins }

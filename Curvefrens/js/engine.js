@@ -5,13 +5,13 @@ const MAX_PLAYERS = 8;
 const STEP_MS = 20;        // ein Rechenschritt (50 je Sekunde)
 const BATCH_STEPS = 5;     // so viele Schritte gehen in einem Paket an die Mitspieler (10 Pakete/s)
 
-// Feldgröße (Einheiten) je Spielerzahl. Linienbreite 4, Wenderadius 25.
+// Feldgröße (Einheiten) je Spielerzahl. Linienbreite 4, Wenderadius 20.
 const FIELD_SIZES = [null, [400, 400], [480, 360], [540, 400], [600, 440], [640, 480], [680, 500], [720, 530], [760, 560]];
 const fieldSize = n => FIELD_SIZES[Math.max(1, Math.min(MAX_PLAYERS, n | 0))];
 
 const RULES = {
-  speed: 70,               // Einheiten je Sekunde
-  turn: 2.8,               // Bogenmaß je Sekunde → Wenderadius speed / turn = 25
+  speed: 56,               // Einheiten je Sekunde
+  turn: 2.8,               // Bogenmaß je Sekunde → Wenderadius speed / turn = 20
   line: 4,                 // Linienbreite
   gapEvery: [1.6, 3.4],    // Sekunden zwischen zwei Lücken (zufällig)
   gapLength: 18,           // Länge einer Lücke in Einheiten

@@ -18,7 +18,7 @@ und ohne Fremdbibliotheken, Supabase als Backend (nur über RPC-Funktionen), Deu
 | Geheimnis | Die geheime Spieler-ID wird nie über Realtime gesendet | Spieler-ID ist das Passwort |
 
 ## Regeln
-- Feld in Einheiten; Linienbreite 4, Grundtempo 70 Einheiten/s, Drehung 2,8 rad/s (Wenderadius 25).
+- Feld in Einheiten; Linienbreite 4, Grundtempo 56 Einheiten/s (seit v3, vorher 70), Drehung 2,8 rad/s (Wenderadius 20).
 - Rechenschritt 20 ms (50/s). Lenken: −1 / 0 / +1, solange die Taste gehalten wird.
 - **Lücken**: alle 1,6–3,4 s (zufällig) eine Lücke von 18 Einheiten Länge; dort wird nichts gemalt.
 - **Ausscheiden**: Wand oder irgendeine Linie (auch die eigene, außer dem gerade gemalten Stück).
