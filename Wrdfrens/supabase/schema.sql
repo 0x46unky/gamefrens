@@ -1,4 +1,4 @@
--- Ratne: Datenbank in Supabase – vollständiger Stand für v8 (Grundlage v2 + alle Updates)
+-- Wrdfrens: Datenbank in Supabase – vollständiger Stand für v8 (Grundlage v2 + alle Updates)
 -- Für ein NEUES Projekt. Bestehendes Projekt: nur die noch fehlenden Update-Dateien (vN_…) ausführen.
 -- Einmal im Supabase-Dashboard unter "SQL Editor" einfügen und "Run" klicken.
 --

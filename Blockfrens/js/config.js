@@ -1,4 +1,4 @@
-// Supabase-Projekt (dasselbe wie bei Ratne). Öffentlicher Schlüssel, für den Browser vorgesehen.
+// Supabase-Projekt (dasselbe wie bei Wrdfrens). Öffentlicher Schlüssel, für den Browser vorgesehen.
 // Rechte siehe supabase/schema.sql.
 const SUPABASE_PROJECT = 'nsagxgjqmulcmznhsxnk';
 const SUPABASE_KEY = 'sb_publishable_SWXT8UiFcnfWFMWeB2wmsg_HETj430y';

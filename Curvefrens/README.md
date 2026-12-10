@@ -4,15 +4,15 @@ Linienspiel im Browser: Deine Linie zieht ununterbrochen eine Spur, du lenkst nu
 Wände und alle Linien (auch die eigene) sind tödlich, aber ab und zu entsteht eine Lücke, durch die man
 schlüpfen kann. Solo zählt, wie lange du überlebst. Im Mehrspieler-Modus teilen sich 2–8 Spieler ein Feld,
 und wer zuletzt übrig ist, gewinnt. Deutsch/Englisch, gemeinsame Bestenliste, Spieler-Code wie bei
-Ratne, Blockfrens und Snekfrens.
+Wrdfrens, Blockfrens und Snekfrens.
 
 ## Lokal starten
-Im Projektordner: `python -m http.server 8000` und http://localhost:8000 öffnen
+Im Frens-Ordner (eine Ebene höher): `python -m http.server 8000` und http://localhost:8000/Curvefrens/ öffnen
 (direkt per `file://` funktionieren Bestenliste und Mehrspieler nicht zuverlässig).
 
 ## Einrichtung
 1. `supabase/schema.sql` einmal im Supabase-Dashboard (SQL Editor) ausführen,
-   im selben Projekt wie Ratne/Blockfrens/Snekfrens (nutzt die Tabelle `players` und `register_player`).
+   im selben Projekt wie Wrdfrens/Blockfrens/Snekfrens (nutzt die Tabelle `players` und `register_player`).
 2. Realtime muss öffentliche Kanäle erlauben (Standard).
 
 ## Steuerung

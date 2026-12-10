@@ -214,7 +214,7 @@ const Words = (() => {
       writeCache(key, data);
       return { solutions: data.solutions, valid: new Set(data.valid), source: 'online' };
     } catch (err) {
-      console.warn('Ratne: loading word list failed', err);
+      console.warn('Wrdfrens: loading word list failed', err);
       if (cached) return { solutions: cached.solutions, valid: new Set(cached.valid), source: 'cache' };
       return { solutions: FALLBACK[key], valid: null, source: 'fallback' };
     }

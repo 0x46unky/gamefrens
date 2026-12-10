@@ -1,10 +1,10 @@
-# Ratne
+# Wrdfrens
 
 Ein Worträtsel im Browser: Finde das gesuchte Wort mit 5 oder 6 Buchstaben in 6 Versuchen.
 Englisch und Deutsch umschaltbar, mit Spielernamen, gemeinsamer Bestenliste und
 geräteübergreifendem Spielstand.
 
-**Spielen:** https://0x46unky.github.io/ratne/
+**Spielen:** https://0x46unky.github.io/frens/Wrdfrens/ (Teil von [Frens](../README.md), früher „Ratne“)
 
 - Türkis: Buchstabe an der richtigen Stelle
 - Pink: Buchstabe kommt im Wort vor, aber an anderer Stelle
@@ -21,5 +21,5 @@ Kein Tracking, keine Werbung, keine externen Schriften.
 - Häufigkeit (Auswahl der Lösungswörter): [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC-BY-SA 4.0)
 
 ## Versionen
-Jede Version heißt **vN** (unten auf der Seite, als Git-Tag und im Namen der SQL-Updates).
+Jede Version heißt **vN** (unten auf der Seite, als Git-Tag `wrdfrens-vN` und im Namen der SQL-Updates).
 Was neu ist und wie veröffentlicht wird: [CHANGELOG.md](CHANGELOG.md).

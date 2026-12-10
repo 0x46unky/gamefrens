@@ -1,9 +1,9 @@
--- Snekfrens: Datenbank in Supabase – im SELBEN Projekt wie Ratne und Blockfrens.
--- Nutzt die vorhandene Tabelle public.players und die Funktion register_player aus Ratne
+-- Snekfrens: Datenbank in Supabase – im SELBEN Projekt wie Wrdfrens und Blockfrens.
+-- Nutzt die vorhandene Tabelle public.players und die Funktion register_player aus Wrdfrens
 -- (gleicher Spieler-Code für alle Spiele).
 -- Einmal im Supabase-Dashboard unter "SQL Editor" einfügen und "Run" klicken.
 --
--- Sicherheitskonzept wie bei Ratne/Blockfrens: Tabellen für den Browser gesperrt, Zugriff nur
+-- Sicherheitskonzept wie bei Wrdfrens/Blockfrens: Tabellen für den Browser gesperrt, Zugriff nur
 -- über die Funktionen unten. Eintragen nur mit der geheimen Spieler-ID.
 -- Hinweis: Das Spiel läuft im Browser, der Server prüft Ergebnisse nur auf Plausibilität.
 

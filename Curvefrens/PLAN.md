@@ -1,7 +1,7 @@
 # Curvefrens – Plan
 
 Linienspiel im Browser mit Bestenliste und Mehrspieler für 2–8 Spieler auf einem gemeinsamen Feld.
-Bauweise wie bei Snekfrens (Ratne, Blockfrens): statische Seite (GitHub Pages), reines JavaScript ohne Build
+Bauweise wie bei Snekfrens (Wrdfrens, Blockfrens): statische Seite (GitHub Pages), reines JavaScript ohne Build
 und ohne Fremdbibliotheken, Supabase als Backend (nur über RPC-Funktionen), Deutsch/Englisch.
 
 ## Entscheidungen
@@ -9,7 +9,7 @@ und ohne Fremdbibliotheken, Supabase als Backend (nur über RPC-Funktionen), Deu
 |---|---|---|
 | Name/Optik | Eigener Name **Curvefrens**, eigene Farben, Grafik, Töne und Texte | Das Spielprinzip (Linien mit Lücken) ist frei; Name, Code und Gestaltung bekannter Spiele dieser Art (z. B. „Achtung, die Kurve!“, „Curve Fever“) sind geschützt und werden nicht übernommen |
 | Hosting | GitHub Pages, keine Abhängigkeiten | wie die anderen Spiele |
-| Spieler | Dieselbe `players`-Tabelle wie Ratne/Blockfrens/Snekfrens | ein Konto für alle Spiele; Spieler wird aus `fren.player`/`ratne.player`/`snek.player` übernommen |
+| Spieler | Dieselbe `players`-Tabelle wie Wrdfrens/Blockfrens/Snekfrens | ein Konto für alle Spiele; Spieler wird aus `fren.player`/`ratne.player`/`snek.player` übernommen |
 | Bestenliste | Neue Tabellen mit Präfix `curve_`; Zugriff nur über Funktionen | gleiches Sicherheitskonzept |
 | Solo-Wertung | **Überlebenszeit** (ms) | Wunsch: bei Einzelspielern wird die Zeit gemessen |
 | Mehrspieler | Supabase Realtime (Broadcast), **Gastgeber rechnet** | ein gemeinsames Feld braucht eine Instanz, die über Zusammenstöße entscheidet |

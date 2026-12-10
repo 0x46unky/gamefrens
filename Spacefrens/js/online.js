@@ -2,7 +2,7 @@
 const Online = (() => {
   const API = `https://${SUPABASE_PROJECT}.supabase.co/rest/v1/rpc/`;
   const PLAYER_KEY = 'space.player';
-  // gleicher Spieler wie in Ratne/Blockfrens/Snekfrens/Curvefrens (gleiche Adresse)
+  // gleicher Spieler wie in Wrdfrens/Blockfrens/Snekfrens/Curvefrens (gleiche Adresse)
   const SHARED_PLAYER_KEYS = ['fren.player', 'ratne.player', 'snek.player', 'curve.player'];
   const PENDING_KEY = 'space.pending';
   const RETRY_DELAY = 10500;               // Server erlaubt ein Ergebnis alle 10 Sekunden

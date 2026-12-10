@@ -2,7 +2,7 @@
 const Online = (() => {
   const API = `https://${SUPABASE_PROJECT}.supabase.co/rest/v1/rpc/`;
   const PLAYER_KEY = 'fren.player';
-  const RATNE_PLAYER_KEY = 'ratne.player'; // gleicher Spieler wie in Ratne (gleiche Adresse)
+  const RATNE_PLAYER_KEY = 'ratne.player'; // gleicher Spieler wie in Wrdfrens (gleiche Adresse)
   const PENDING_KEY = 'fren.pending';
   const RETRY_DELAY = 10500;               // Server erlaubt ein Ergebnis alle 10 Sekunden
 
@@ -40,7 +40,7 @@ const Online = (() => {
     return ratne;
   }
   const setPlayer = p => localStorage.setItem(PLAYER_KEY, JSON.stringify(p));
-  /** Abmelden: bewusst als Gast (auch den Ratne-Spieler nicht wieder übernehmen). */
+  /** Abmelden: bewusst als Gast (auch den Wrdfrens-Spieler nicht wieder übernehmen). */
   const clearPlayer = () => localStorage.setItem(PLAYER_KEY, 'guest');
 
   async function register(name) {

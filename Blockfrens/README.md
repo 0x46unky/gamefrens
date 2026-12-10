@@ -1,15 +1,15 @@
 # Blockfrens
 
 Fallblock-Puzzle im Browser: Steine stapeln, Reihen abräumen, im VS-Modus Gegner mit
-Müllreihen eindecken. Deutsch/Englisch, gemeinsame Bestenliste, Spieler-Code wie bei Ratne.
+Müllreihen eindecken. Deutsch/Englisch, gemeinsame Bestenliste, Spieler-Code wie bei Wrdfrens.
 
 ## Lokal starten
-Im Projektordner: `python -m http.server 8000` und http://localhost:8000 öffnen
+Im Frens-Ordner (eine Ebene höher): `python -m http.server 8000` und http://localhost:8000/Blockfrens/ öffnen
 (direkt per `file://` funktionieren Bestenliste und VS nicht zuverlässig).
 
 ## Einrichtung
 1. `supabase/schema.sql` einmal im Supabase-Dashboard (SQL Editor) ausführen –
-   im selben Projekt wie Ratne (nutzt dessen Tabelle `players`).
+   im selben Projekt wie Wrdfrens (nutzt dessen Tabelle `players`).
 2. Realtime muss öffentliche Kanäle erlauben (Standard).
 
 ## Steuerung

@@ -3,11 +3,11 @@
 Weltraum-Arena im Browser: Du steuerst ein kleines Schiff mit Trägheit, es schießt von selbst. Große Brocken
 zerfallen in kleinere, bis nichts mehr übrig ist – dann kommt die nächste, schnellere Welle. Die Ränder sind
 offen. Solo zählen die Punkte. Im Mehrspieler-Modus fliegen 2–8 Spieler gemeinsam gegen die Brocken, jeder
-sammelt eigene Punkte. Deutsch/Englisch, gemeinsame Bestenliste, Spieler-Code wie bei Ratne, Blockfrens,
+sammelt eigene Punkte. Deutsch/Englisch, gemeinsame Bestenliste, Spieler-Code wie bei Wrdfrens, Blockfrens,
 Snekfrens und Curvefrens.
 
 ## Lokal starten
-Im Projektordner: `python -m http.server 8000` und http://localhost:8000 öffnen
+Im Frens-Ordner (eine Ebene höher): `python -m http.server 8000` und http://localhost:8000/Spacefrens/ öffnen
 (direkt per `file://` funktionieren Bestenliste und Mehrspieler nicht zuverlässig).
 
 ## Einrichtung

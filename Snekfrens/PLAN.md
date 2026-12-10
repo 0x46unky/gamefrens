@@ -1,15 +1,15 @@
 # Snekfrens – Plan
 
 Schlangenspiel im Browser mit Bestenliste und Mehrspieler für 2–8 Spieler auf einem gemeinsamen Feld.
-Bauweise wie bei Ratne und Blockfrens: statische Seite (GitHub Pages), reines JavaScript ohne Build
+Bauweise wie bei Wrdfrens und Blockfrens: statische Seite (GitHub Pages), reines JavaScript ohne Build
 und ohne Fremdbibliotheken, Supabase als Backend (nur über RPC-Funktionen), Deutsch/Englisch.
 
 ## Entscheidungen
 | Thema | Entscheidung | Grund |
 |---|---|---|
 | Name/Optik | Eigener Name **Snekfrens**, eigene Farben und Figuren (Mäuse statt Äpfel) | eigenständiges Spiel; Ordnername „Schlong“ ist im Englischen ein Vulgärwort – nicht als Repo-/Seitenname nehmen |
-| Hosting | GitHub Pages, keine Abhängigkeiten | wie Ratne/Blockfrens |
-| Spieler | Dieselbe `players`-Tabelle wie Ratne/Blockfrens | ein Konto für alle Spiele; Spieler wird aus `fren.player`/`ratne.player` übernommen |
+| Hosting | GitHub Pages, keine Abhängigkeiten | wie Wrdfrens/Blockfrens |
+| Spieler | Dieselbe `players`-Tabelle wie Wrdfrens/Blockfrens | ein Konto für alle Spiele; Spieler wird aus `fren.player`/`ratne.player` übernommen |
 | Bestenliste | Neue Tabellen mit Präfix `snek_`; Zugriff nur über Funktionen | gleiches Sicherheitskonzept |
 | Mehrspieler | Supabase Realtime (Broadcast), **Gastgeber rechnet** | ein gemeinsames Feld braucht eine Instanz, die über Zusammenstöße entscheidet |
 | Takt | Web Worker als Taktgeber | läuft weiter, wenn der Gastgeber den Tab wechselt |

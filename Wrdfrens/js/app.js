@@ -13,7 +13,7 @@
   // Dauer des Umdrehens: 0,7 s je Feld, jeweils 0,16 s versetzt (siehe style.css)
   const FLIP_STEP = 0.16;
   const revealMs = () => Math.round(((len - 1) * FLIP_STEP + 0.7) * 1000);
-  const APP_VERSION = 10; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 11; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const POLL_MS = 15000; // Abgleich mit anderen Geräten, solange die Seite sichtbar ist
 
   const $ = id => document.getElementById(id);
@@ -69,7 +69,7 @@
         renderStats();
       }
     } catch (err) {
-      console.warn('Ratne: stats sync failed', err);
+      console.warn('Wrdfrens: stats sync failed', err);
     }
   }
 
@@ -231,7 +231,7 @@
         try {
           res = await Online.syncGame(sent.playerId, sent.lang, sent.len, sent.id, game.solution, sent.guesses);
         } catch (err) {
-          console.warn('Ratne: game sync failed', err);
+          console.warn('Wrdfrens: game sync failed', err);
           setSyncInfo(false, err.message);
           return; // offline: beim nächsten Anlass erneut
         }
@@ -323,7 +323,7 @@
     if (lang !== forLang || len !== forLen) return; // inzwischen erneut umgeschaltet
     words = loaded;
     const info = { online: 'sourceOnline', cache: 'sourceCache', fallback: 'sourceFallback' }[words.source];
-    $('source-info').textContent = `Ratne v${APP_VERSION} · ${t(info)} · ${words.solutions.length}`;
+    $('source-info').textContent = `Wrdfrens v${APP_VERSION} · ${t(info)} · ${words.solutions.length}`;
     busy = false;
     startGame(true);
   }
@@ -383,7 +383,7 @@
         if (len === 5) Online.dropPending(player.id, lang);
         await Online.resetPlayer(player.id, lang, len);
       } catch (err) {
-        console.warn('Ratne: reset failed', err);
+        console.warn('Wrdfrens: reset failed', err);
         showMessage(t('errNetwork'));
         return;
       }
@@ -525,7 +525,7 @@
       });
       status.textContent = !rows.length ? t('boardEmpty') : (player ? '' : t('boardGuest'));
     } catch (err) {
-      console.warn('Ratne: leaderboard failed', err);
+      console.warn('Wrdfrens: leaderboard failed', err);
       status.textContent = t('errNetwork');
     }
   }

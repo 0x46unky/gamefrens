@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frens</title>
+  <style>
+    :root {
+      --bg: #1c1230;
+      --panel: #2a1c45;
+      --text: #f1ecfa;
+      --muted: #a99bc4;
+      --border: #4a3870;
+      --key: #574384;
+      --accent: #7bd389;
+      --accent-ink: #1c1230;
+      --teal: #2ec4b6;
+      --pink: #e8577e;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      padding: .7rem 1.2rem; background: var(--panel); border-bottom: 1px solid var(--border); }
+    .logo { margin: 0; font-size: 1.5rem; letter-spacing: .12em; color: var(--accent); }
+    .actions { display: flex; align-items: center; gap: .8rem; }
+    .player { color: var(--muted); font-size: .9rem; }
+    .player strong { color: var(--teal); font-weight: 600; }
+    .lang-switch { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .lang-switch button { background: transparent; color: var(--muted); border: 0; padding: .35rem .6rem;
+      font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
+    .lang-switch button.active { background: var(--accent); color: var(--accent-ink); }
+
+    main { max-width: 1040px; margin: 0 auto; padding: 1.6rem 1.2rem 2rem; }
+    .intro { margin: 0 0 1.4rem; color: var(--muted); text-align: center; }
+    .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1rem;
+      list-style: none; margin: 0; padding: 0; }
+    .game { display: flex; flex-direction: column; height: 100%; color: inherit; text-decoration: none;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+      transition: transform .12s ease, border-color .12s ease; }
+    .game:hover, .game:focus-visible { transform: translateY(-3px); border-color: var(--accent); outline: none; }
+    .game svg { display: block; width: 100%; height: auto; background: #150d26;
+      border-bottom: 2px dashed var(--border); }
+    .game-body { display: flex; flex-direction: column; gap: .4rem; padding: .9rem 1rem 1rem; flex: 1; }
+    .game h2 { margin: 0; font-size: 1.2rem; letter-spacing: .08em; color: var(--accent); }
+    .game h2 span { color: var(--teal); }
+    .game p { margin: 0; color: var(--text); font-size: .92rem; line-height: 1.4; flex: 1; }
+    .tags { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .3rem; }
+    .tag { font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+      color: var(--muted); background: var(--key); border-radius: 999px; padding: .2rem .55rem; }
+    .tag.multi { color: var(--accent-ink); background: var(--teal); }
+    footer { color: var(--muted); font-size: .8rem; text-align: center; padding: 0 1rem 2rem; line-height: 1.6; }
+    @media (max-width: 520px) {
+      .topbar { padding: .6rem .8rem; }
+      .player { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="logo">Frens</h1>
+    <div class="actions">
+      <span id="player" class="player" hidden>👤 <strong id="player-name"></strong></span>
+      <div class="lang-switch" role="group" aria-label="Sprache / Language">
+        <button type="button" data-lang="de">DE</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <p class="intro" data-i18n="intro">Kleine Spiele für dich und deine Freunde. Ein Spieler-Code gilt für alle.</p>
+    <ul class="games">
+      <li><a class="game" href="Wrdfrens/">
+        <svg viewBox="0 0 300 120" aria-hidden="true">
+          <g font-family="system-ui, sans-serif" font-weight="700" font-size="26" text-anchor="middle">
+            <rect x="32" y="36" width="44" height="44" rx="5" fill="#0f9488"/><text x="54" y="67" fill="#f1ecfa">F</text>
+            <rect x="82" y="36" width="44" height="44" rx="5" fill="#35274f"/><text x="104" y="67" fill="#f1ecfa">R</text>
+            <rect x="132" y="36" width="44" height="44" rx="5" fill="#c93d82"/><text x="154" y="67" fill="#f1ecfa">E</text>
+            <rect x="182" y="36" width="44" height="44" rx="5" fill="#0f9488"/><text x="204" y="67" fill="#f1ecfa">N</text>
+            <rect x="232" y="36" width="44" height="44" rx="5" fill="#35274f"/><text x="254" y="67" fill="#f1ecfa">S</text>
+          </g>
+        </svg>
+        <div class="game-body">
+          <h2>Wrdfrens</h2>
+          <p data-i18n="wrd">Finde das Wort mit 5 oder 6 Buchstaben in 6 Versuchen – auf Deutsch oder Englisch.</p>
+          <div class="tags"><span class="tag" data-i18n="solo">Solo</span><span class="tag" data-i18n="board">Bestenliste</span></div>
+        </div>
+      </a></li>
+
+      <li><a class="game" href="Blockfrens/">
+        <svg viewBox="0 0 300 120" aria-hidden="true">
+          <g stroke="#150d26" stroke-width="2">
+            <rect x="126" y="6" width="16" height="16" fill="#a77bf3"/><rect x="142" y="6" width="16" height="16" fill="#a77bf3"/><rect x="158" y="6" width="16" height="16" fill="#a77bf3"/><rect x="142" y="22" width="16" height="16" fill="#a77bf3"/>
+            <rect x="94" y="82" width="16" height="16" fill="#4d8ef0"/><rect x="94" y="98" width="16" height="16" fill="#4d8ef0"/><rect x="110" y="98" width="16" height="16" fill="#4d8ef0"/><rect x="126" y="98" width="16" height="16" fill="#4d8ef0"/>
+            <rect x="142" y="98" width="16" height="16" fill="#f4b942"/><rect x="158" y="98" width="16" height="16" fill="#f4b942"/><rect x="142" y="82" width="16" height="16" fill="#f4b942"/><rect x="158" y="82" width="16" height="16" fill="#f4b942"/>
+            <rect x="174" y="98" width="16" height="16" fill="#e8577e"/><rect x="190" y="98" width="16" height="16" fill="#e8577e"/><rect x="190" y="82" width="16" height="16" fill="#e8577e"/><rect x="206" y="82" width="16" height="16" fill="#e8577e"/>
+            <rect x="110" y="82" width="16" height="16" fill="#2ec4b6"/><rect x="126" y="82" width="16" height="16" fill="#2ec4b6"/><rect x="126" y="66" width="16" height="16" fill="#2ec4b6"/><rect x="174" y="82" width="16" height="16" fill="#7bd389"/>
+          </g>
+          <rect x="92" y="4" width="132" height="112" fill="none" stroke="rgba(167,123,243,.16)" stroke-width="2"/>
+        </svg>
+        <div class="game-body">
+          <h2>Blockfrens</h2>
+          <p data-i18n="block">Fallende Steine stapeln, Reihen abräumen – und im VS-Modus Gegner mit Müllreihen eindecken.</p>
+          <div class="tags"><span class="tag" data-i18n="solo">Solo</span><span class="tag multi" data-i18n="vs">VS-Modus</span><span class="tag" data-i18n="board">Bestenliste</span></div>
+        </div>
+      </a></li>
+
+      <li><a class="game" href="Blockfrens3D/">
+        <svg viewBox="0 0 300 120" aria-hidden="true">
+          <g fill="none" stroke="rgba(167,123,243,.16)" stroke-width="2">
+            <rect x="90" y="6" width="120" height="108"/><rect x="122" y="34" width="56" height="52"/>
+            <path d="M90 6 L122 34 M210 6 L178 34 M90 114 L122 86 M210 114 L178 86"/>
+          </g>
+          <g stroke="#f1ecfa" stroke-width="1.5" stroke-linejoin="round">
+            <path d="M130 46 h20 v20 h-20 z" fill="rgba(46,196,182,.75)"/>
+            <path d="M150 46 h20 v20 h-20 z" fill="rgba(46,196,182,.75)"/>
+            <path d="M150 66 h20 v20 h-20 z" fill="rgba(46,196,182,.55)"/>
+            <path d="M104 22 h22 v22 h-22 z" fill="rgba(232,87,126,.85)"/>
+            <path d="M126 22 h22 v22 h-22 z" fill="rgba(232,87,126,.85)"/>
+            <path d="M148 22 h22 v22 h-22 z" fill="rgba(232,87,126,.85)"/>
+            <path d="M126 22 l-6 -8 h22 l6 8 M148 22 l-6 -8 h22 l6 8 M104 22 l-6 -8 h22" fill="none"/>
+          </g>
+        </svg>
+        <div class="game-body">
+          <h2>Blockfrens<span>3D</span></h2>
+          <p data-i18n="block3d">Von oben in den Schacht schauen, Steine um drei Achsen drehen und ganze Ebenen füllen.</p>
+          <div class="tags"><span class="tag" data-i18n="solo">Solo</span><span class="tag" data-i18n="board">Bestenliste</span></div>
+        </div>
+      </a></li>
+
+      <li><a class="game" href="Snekfrens/">
+        <svg viewBox="0 0 300 120" aria-hidden="true">
+          <g stroke="rgba(167,123,243,.07)" stroke-width="1">
+            <path d="M0 20 H300 M0 40 H300 M0 60 H300 M0 80 H300 M0 100 H300 M20 0 V120 M40 0 V120 M60 0 V120 M80 0 V120 M100 0 V120 M120 0 V120 M140 0 V120 M160 0 V120 M180 0 V120 M200 0 V120 M220 0 V120 M240 0 V120 M260 0 V120 M280 0 V120"/>
+          </g>
+          <path d="M50 90 H110 V50 H170 V70 H200" fill="none" stroke="#7bd389" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="203" cy="70" r="9" fill="#7bd389"/><circle cx="206" cy="66" r="2" fill="#150d26"/>
+          <path d="M70 30 H130" fill="none" stroke="#e8577e" stroke-width="14" stroke-linecap="round"/>
+          <circle cx="133" cy="30" r="9" fill="#e8577e"/>
+          <g fill="#e6dcf7"><circle cx="250" cy="72" r="7"/><circle cx="245" cy="65" r="3.5"/><circle cx="255" cy="65" r="3.5"/></g>
+        </svg>
+        <div class="game-body">
+          <h2>Snekfrens</h2>
+          <p data-i18n="snek">Mäuse fangen, wachsen, nicht anstoßen – die Ränder sind offen.</p>
+          <div class="tags"><span class="tag" data-i18n="solo">Solo</span><span class="tag multi" data-i18n="multi">2–8 Spieler</span><span class="tag" data-i18n="board">Bestenliste</span></div>
+        </div>
+      </a></li>
+
+      <li><a class="game" href="Curvefrens/">
+        <svg viewBox="0 0 300 120" aria-hidden="true">
+          <g fill="none" stroke-width="4" stroke-linecap="round">
+            <path d="M30 100 C 70 100, 80 40, 120 40 S 170 90, 200 70 S 240 20, 262 30" stroke="#7bd389"/>
+            <path d="M40 18 C 90 20, 100 70, 140 78 M150 80 C 180 85, 200 100, 240 96" stroke="#4d8ef0"/>
+            <path d="M270 104 C 230 104, 230 60, 200 50 S 150 20, 120 18" stroke="#f4b942"/>
+          </g>
+          <circle cx="262" cy="30" r="4" fill="#f1ecfa"/><circle cx="240" cy="96" r="4" fill="#f1ecfa"/><circle cx="120" cy="18" r="4" fill="#f1ecfa"/>
+        </svg>
+        <div class="game-body">
+          <h2>Curvefrens</h2>
+          <p data-i18n="curve">Deine Linie zieht eine Spur, du lenkst nur links oder rechts. Schlüpf durch die Lücken!</p>
+          <div class="tags"><span class="tag" data-i18n="solo">Solo</span><span class="tag multi" data-i18n="multi">2–8 Spieler</span><span class="tag" data-i18n="board">Bestenliste</span></div>
+        </div>
+      </a></li>
+
+      <li><a class="game" href="Spacefrens/">
+        <svg viewBox="0 0 300 120" aria-hidden="true">
+          <g fill="#e6dcf7" opacity=".5"><circle cx="30" cy="20" r="1.2"/><circle cx="270" cy="100" r="1.2"/><circle cx="250" cy="18" r="1"/><circle cx="60" cy="104" r="1"/><circle cx="160" cy="110" r="1"/></g>
+          <g fill="none" stroke="#a99bc4" stroke-width="2.5" stroke-linejoin="round">
+            <path d="M200 22 l18 -6 l16 10 l2 18 l-14 12 l-20 -4 l-8 -16 z"/>
+            <path d="M232 76 l10 -4 l10 6 l-2 12 l-12 4 l-8 -8 z"/>
+            <path d="M60 30 l8 -3 l8 5 l-1 9 l-9 3 l-7 -6 z"/>
+          </g>
+          <path d="M118 84 L150 64 L126 56 Z" fill="none" stroke="#7bd389" stroke-width="3" stroke-linejoin="round"/>
+          <g fill="#7bd389"><circle cx="166" cy="54" r="2.5"/><circle cx="182" cy="44" r="2.5"/></g>
+          <path d="M84 70 L110 86 L84 94 Z" fill="none" stroke="#e8577e" stroke-width="3" stroke-linejoin="round"/>
+        </svg>
+        <div class="game-body">
+          <h2>Spacefrens</h2>
+          <p data-i18n="space">Ein kleines Schiff mit Trägheit, Dauerfeuer und Brocken, die in immer kleinere zerfallen.</p>
+          <div class="tags"><span class="tag" data-i18n="solo">Solo</span><span class="tag multi" data-i18n="multi">2–8 Spieler</span><span class="tag" data-i18n="board">Bestenliste</span></div>
+        </div>
+      </a></li>
+    </ul>
+  </main>
+
+  <footer data-i18n="footer">Gemeinsame Bestenlisten · Kein Tracking, keine Werbung, keine externen Schriften</footer>
+
+  <script>
+    (() => {
+      const TEXT = {
+        de: {
+          intro: 'Kleine Spiele für dich und deine Freunde. Ein Spieler-Code gilt für alle.',
+          wrd: 'Finde das Wort mit 5 oder 6 Buchstaben in 6 Versuchen – auf Deutsch oder Englisch.',
+          block: 'Fallende Steine stapeln, Reihen abräumen – und im VS-Modus Gegner mit Müllreihen eindecken.',
+          block3d: 'Von oben in den Schacht schauen, Steine um drei Achsen drehen und ganze Ebenen füllen.',
+          snek: 'Mäuse fangen, wachsen, nicht anstoßen – die Ränder sind offen.',
+          curve: 'Deine Linie zieht eine Spur, du lenkst nur links oder rechts. Schlüpf durch die Lücken!',
+          space: 'Ein kleines Schiff mit Trägheit, Dauerfeuer und Brocken, die in immer kleinere zerfallen.',
+          solo: 'Solo', vs: 'VS-Modus', multi: '2–8 Spieler', board: 'Bestenliste',
+          footer: 'Gemeinsame Bestenlisten · Kein Tracking, keine Werbung, keine externen Schriften',
+        },
+        en: {
+          intro: 'Small games for you and your friends. One player code works in all of them.',
+          wrd: 'Guess the 5- or 6-letter word in 6 tries – in English or German.',
+          block: 'Stack falling blocks, clear lines – and bury your opponents in garbage rows in VS mode.',
+          block3d: 'Look down into the shaft, rotate pieces around three axes and fill whole layers.',
+          snek: 'Catch mice, grow, don’t crash – the edges wrap around.',
+          curve: 'Your line leaves a trail and you only steer left or right. Slip through the gaps!',
+          space: 'A small ship with inertia, auto-fire and rocks that break into ever smaller pieces.',
+          solo: 'Solo', vs: 'VS mode', multi: '2–8 players', board: 'Leaderboard',
+          footer: 'Shared leaderboards · No tracking, no ads, no external fonts',
+        },
+      };
+      const LANG_KEY = 'frens.lang';
+      // Sprache: zuletzt im Menü gewählt, sonst die des Browsers
+      let lang = localStorage.getItem(LANG_KEY)
+        || ((navigator.language || '').toLowerCase().startsWith('de') ? 'de' : 'en');
+
+      const apply = () => {
+        document.documentElement.lang = lang;
+        document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = TEXT[lang][el.dataset.i18n]; });
+        document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+      };
+      document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+        lang = b.dataset.lang;
+        localStorage.setItem(LANG_KEY, lang);
+        apply();
+      }));
+      apply();
+
+      // Angemeldeten Spieler aus einem der Spiele anzeigen (nur den Namen; gleiche Adresse = gleicher Speicher)
+      const PLAYER_KEYS = ['ratne.player', 'fren.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player'];
+      for (const key of PLAYER_KEYS) {
+        try {
+          const p = JSON.parse(localStorage.getItem(key));
+          if (p && p.name) {
+            document.getElementById('player-name').textContent = p.name;
+            document.getElementById('player').hidden = false;
+            break;
+          }
+        } catch (_) { /* 'guest' oder kaputter Eintrag: weiter */ }
+      }
+    })();
+  </script>
+</body>
+</html>

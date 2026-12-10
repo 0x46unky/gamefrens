@@ -1,16 +1,16 @@
 # Blockfrens – Plan
 
 Fallblock-Puzzle im Browser mit Bestenliste und VS-Modus für mehrere Spieler.
-Bauweise wie bei Ratne: statische Seite (GitHub Pages), reines JavaScript ohne Build und
+Bauweise wie bei Wrdfrens: statische Seite (GitHub Pages), reines JavaScript ohne Build und
 ohne Fremdbibliotheken, Supabase als Backend (nur über RPC-Funktionen), Deutsch/Englisch.
 
 ## Entscheidungen
 | Thema | Entscheidung | Grund |
 |---|---|---|
-| Name/Optik | Eigener Name **Blockfrens**, eigene Farben (Ratne-Lila, Türkis, Pink …) | eigenständiges Spiel, kein Nachbau |
-| Hosting | GitHub Pages, keine Abhängigkeiten | wie Ratne |
-| Spieler | **Dieselbe `players`-Tabelle wie Ratne** (gleicher Supabase-Projekt, gleicher Spieler-Code) | ein Konto für beide Spiele; liegt Blockfrens unter derselben github.io-Adresse, wird der Ratne-Spieler automatisch übernommen |
-| Bestenliste | Neue Tabellen mit Präfix `fren_`; Zugriff nur über Funktionen | gleiches Sicherheitskonzept wie Ratne |
+| Name/Optik | Eigener Name **Blockfrens**, eigene Farben (Wrdfrens-Lila, Türkis, Pink …) | eigenständiges Spiel, kein Nachbau |
+| Hosting | GitHub Pages, keine Abhängigkeiten | wie Wrdfrens |
+| Spieler | **Dieselbe `players`-Tabelle wie Wrdfrens** (gleicher Supabase-Projekt, gleicher Spieler-Code) | ein Konto für beide Spiele; liegt Blockfrens unter derselben github.io-Adresse, wird der Wrdfrens-Spieler automatisch übernommen |
+| Bestenliste | Neue Tabellen mit Präfix `fren_`; Zugriff nur über Funktionen | gleiches Sicherheitskonzept wie Wrdfrens |
 | Mehrspieler | **Supabase Realtime (Broadcast)** über einen eigenen kleinen WebSocket-Client (`js/realtime.js`) | kein eigener Server nötig, kostenlos im Free-Tier |
 | Geheimnis | Die geheime Spieler-ID wird **nie** über Realtime gesendet; im Raum gilt eine zufällige Sitzungs-ID | Spieler-ID ist das Passwort |
 
@@ -42,7 +42,7 @@ ohne Fremdbibliotheken, Supabase als Backend (nur über RPC-Funktionen), Deutsch
 
 ### Phase 4 – Feinschliff (teilweise)
 - ✅ Töne (eigene, per WebAudio erzeugt, stumm schaltbar), Aufleuchten abgeräumter Reihen
-- ✅ Revanche-Knopf für den Gastgeber, CHANGELOG mit vN wie Ratne
+- ✅ Revanche-Knopf für den Gastgeber, CHANGELOG mit vN wie Wrdfrens
 - ⬜ Einstellungen: Tastenbelegung, Auto-Wiederholung (DAS/ARR)
 - ⬜ Zuschauen mit großem Feld, Spielerfarben im Raum
 - ⬜ Veröffentlichen auf GitHub Pages (Repo anlegen)

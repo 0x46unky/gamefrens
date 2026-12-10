@@ -35,6 +35,7 @@ body {
   border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
 }
+.logo a { color: inherit; text-decoration: none; }
 .logo {
   margin: 0;
   font-size: 1.5rem;

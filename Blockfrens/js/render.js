@@ -1,6 +1,6 @@
 // Zeichnen auf Canvas: Hauptfeld, Vorschau/Halten, Mini-Felder der Gegner.
 const Render = (() => {
-  // Eigene Farben (passend zum Ratne-Lila)
+  // Eigene Farben (passend zum Wrdfrens-Lila)
   const COLORS = {
     I: '#2ec4b6', O: '#f4b942', T: '#a77bf3', S: '#7bd389',
     Z: '#e8577e', J: '#4d8ef0', L: '#f08a4b', G: '#5d4d7a',

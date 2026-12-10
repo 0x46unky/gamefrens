@@ -1,5 +1,5 @@
--- Curvefrens: Datenbank in Supabase – im SELBEN Projekt wie Ratne, Blockfrens und Snekfrens.
--- Nutzt die vorhandene Tabelle public.players und die Funktion register_player aus Ratne
+-- Curvefrens: Datenbank in Supabase – im SELBEN Projekt wie Wrdfrens, Blockfrens und Snekfrens.
+-- Nutzt die vorhandene Tabelle public.players und die Funktion register_player aus Wrdfrens
 -- (gleicher Spieler-Code für alle Spiele).
 -- Einmal im Supabase-Dashboard unter "SQL Editor" einfügen und "Run" klicken.
 --

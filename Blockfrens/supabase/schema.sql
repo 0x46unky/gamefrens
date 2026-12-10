@@ -1,8 +1,8 @@
--- Blockfrens: Datenbank in Supabase – im SELBEN Projekt wie Ratne.
+-- Blockfrens: Datenbank in Supabase – im SELBEN Projekt wie Wrdfrens.
 -- Nutzt die vorhandene Tabelle public.players (gleicher Spieler-Code für beide Spiele).
 -- Einmal im Supabase-Dashboard unter "SQL Editor" einfügen und "Run" klicken.
 --
--- Sicherheitskonzept wie bei Ratne: Tabellen für den Browser gesperrt, Zugriff nur über
+-- Sicherheitskonzept wie bei Wrdfrens: Tabellen für den Browser gesperrt, Zugriff nur über
 -- die Funktionen unten. Eintragen nur mit der geheimen Spieler-ID.
 -- Hinweis: Das Spiel läuft im Browser, der Server prüft Ergebnisse nur auf Plausibilität.
 

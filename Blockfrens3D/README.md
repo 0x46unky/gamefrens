@@ -3,14 +3,14 @@
 3D-Fallblock-Puzzle im Browser: Von oben in einen Schacht schauen, Steine um drei Achsen
 drehen und ganze Ebenen füllen. Geschwisterspiel von Blockfrens, gleiche Bauweise
 (statische Seite, reines JavaScript, keine Bibliotheken). Deutsch/Englisch, gemeinsame
-Bestenliste, Spieler-Code wie bei Ratne und Blockfrens.
+Bestenliste, Spieler-Code wie bei Wrdfrens und Blockfrens.
 
 ## Lokal starten
-Im Projektordner: `python -m http.server 8000` und http://localhost:8000 öffnen.
+Im Frens-Ordner (eine Ebene höher): `python -m http.server 8000` und http://localhost:8000/Blockfrens3D/ öffnen.
 
 ## Einrichtung
 `supabase/schema.sql` einmal im Supabase-Dashboard (SQL Editor) ausführen – im selben
-Projekt wie Ratne und Blockfrens (nutzt die Tabelle `players` und Ratnes Funktion
+Projekt wie Wrdfrens und Blockfrens (nutzt die Tabelle `players` und die Funktion
 `register_player`). Ohne diesen Schritt läuft das Spiel, nur die Bestenliste bleibt leer.
 
 ## Steuerung

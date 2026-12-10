@@ -1,0 +1,30 @@
+# Frens
+
+Kleine Browserspiele für Freunde, alle in einem Repository mit gemeinsamem Hauptmenü.
+Statische Seiten, reines JavaScript ohne Build und ohne Bibliotheken. Alle Spiele nutzen dasselbe
+Supabase-Projekt, daher gilt ein Spieler-Code überall.
+
+**Spielen:** https://0x46unky.github.io/frens/
+
+| Spiel | Was | Ordner |
+|---|---|---|
+| Wrdfrens | Worträtsel mit 5 oder 6 Buchstaben, EN/DE (früher „Ratne“) | [Wrdfrens/](Wrdfrens/) |
+| Blockfrens | Fallblock-Puzzle mit VS-Modus | [Blockfrens/](Blockfrens/) |
+| Blockfrens3D | 3D-Fallblock-Puzzle | [Blockfrens3D/](Blockfrens3D/) |
+| Snekfrens | Schlangenspiel, Mehrspieler 2–8 | [Snekfrens/](Snekfrens/) |
+| Curvefrens | Linienspiel, Mehrspieler 2–8 | [Curvefrens/](Curvefrens/) |
+| Spacefrens | Weltraum-Arena, Mehrspieler 2–8 | [Spacefrens/](Spacefrens/) |
+
+## Lokal starten
+In diesem Ordner `python -m http.server 8000` und http://localhost:8000 öffnen. Das Menü führt zu
+den Spielen, ein Klick auf das Logo eines Spiels zurück zum Menü.
+
+## Gemeinsamer Spieler
+Alle Spiele liegen unter derselben Adresse und teilen sich damit den Speicher im Browser. Wer in einem
+Spiel angemeldet ist, wird in den anderen automatisch übernommen (Schlüssel `ratne.player`,
+`fren.player`, `snek.player` … – die alten Namen bleiben, damit niemand seinen Spieler verliert).
+
+## Versionen
+Jedes Spiel zählt seine Versionen selbst (vN, siehe CHANGELOG im Spielordner). Git-Tags tragen den
+Spielnamen davor, z. B. `snekfrens-v5` oder `wrdfrens-v11`. Die Historie der früheren
+Einzel-Repositories ist vollständig übernommen.

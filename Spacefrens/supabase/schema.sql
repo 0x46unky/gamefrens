@@ -1,5 +1,5 @@
--- Spacefrens: Datenbank in Supabase – im SELBEN Projekt wie Ratne, Blockfrens, Snekfrens und Curvefrens.
--- Nutzt die vorhandene Tabelle public.players und die Funktion register_player aus Ratne
+-- Spacefrens: Datenbank in Supabase – im SELBEN Projekt wie Wrdfrens, Blockfrens, Snekfrens und Curvefrens.
+-- Nutzt die vorhandene Tabelle public.players und die Funktion register_player aus Wrdfrens
 -- (gleicher Spieler-Code für alle Spiele).
 -- Einmal im Supabase-Dashboard unter "SQL Editor" einfügen und "Run" klicken.
 --

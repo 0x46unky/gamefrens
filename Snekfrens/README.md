@@ -2,15 +2,15 @@
 
 Schlangenspiel im Browser: Mäuse fangen, wachsen, nicht anstoßen – die Ränder sind offen. Im Mehrspieler-Modus teilen sich
 2–8 Spieler ein Feld, das mit der Spielerzahl wächst. Deutsch/Englisch, gemeinsame Bestenliste,
-Spieler-Code wie bei Ratne und Blockfrens.
+Spieler-Code wie bei Wrdfrens und Blockfrens.
 
 ## Lokal starten
-Im Projektordner: `python -m http.server 8000` und http://localhost:8000 öffnen
+Im Frens-Ordner (eine Ebene höher): `python -m http.server 8000` und http://localhost:8000/Snekfrens/ öffnen
 (direkt per `file://` funktionieren Bestenliste und Mehrspieler nicht zuverlässig).
 
 ## Einrichtung
 1. `supabase/schema.sql` einmal im Supabase-Dashboard (SQL Editor) ausführen –
-   im selben Projekt wie Ratne/Blockfrens (nutzt die Tabelle `players` und `register_player`).
+   im selben Projekt wie Wrdfrens/Blockfrens (nutzt die Tabelle `players` und `register_player`).
 2. Realtime muss öffentliche Kanäle erlauben (Standard).
 
 ## Steuerung
