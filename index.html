@@ -181,6 +181,33 @@
           <div class="tags"><span class="tag" data-i18n="solo">Solo</span><span class="tag multi" data-i18n="multi">2–8 Spieler</span><span class="tag" data-i18n="board">Bestenliste</span></div>
         </div>
       </a></li>
+
+      <li><a class="game" href="Tankfrens/">
+        <svg viewBox="0 0 300 120" aria-hidden="true">
+          <g fill="#574384">
+            <rect x="60" y="10" width="5" height="100" rx="2"/><rect x="60" y="10" width="70" height="5" rx="2"/>
+            <rect x="170" y="55" width="70" height="5" rx="2"/><rect x="235" y="10" width="5" height="100" rx="2"/>
+            <rect x="130" y="80" width="5" height="30" rx="2"/>
+          </g>
+          <path d="M98 70 L163 25 L205 85" fill="none" stroke="#7bd389" stroke-width="1.5" stroke-dasharray="3 4" opacity=".7"/>
+          <circle cx="205" cy="85" r="3.5" fill="#7bd389"/>
+          <g transform="translate(90 76) rotate(-35)">
+            <rect x="-11" y="-10" width="22" height="5" rx="2" fill="#2a1c45"/><rect x="-11" y="5" width="22" height="5" rx="2" fill="#2a1c45"/>
+            <rect x="-9" y="-6.5" width="18" height="13" rx="3" fill="#7bd389"/>
+            <rect x="0" y="-1.5" width="15" height="3" rx="1" fill="#e6dcf7"/><circle r="4.5" fill="#7bd389" stroke="#fff" stroke-width="1"/>
+          </g>
+          <g transform="translate(212 32) rotate(150)">
+            <rect x="-11" y="-10" width="22" height="5" rx="2" fill="#2a1c45"/><rect x="-11" y="5" width="22" height="5" rx="2" fill="#2a1c45"/>
+            <rect x="-9" y="-6.5" width="18" height="13" rx="3" fill="#e8577e"/>
+            <rect x="0" y="-1.5" width="15" height="3" rx="1" fill="#e6dcf7"/><circle r="4.5" fill="#e8577e" stroke="#fff" stroke-width="1"/>
+          </g>
+        </svg>
+        <div class="game-body">
+          <h2>Tankfrens</h2>
+          <p data-i18n="tank">Panzer im Labyrinth: Geschosse prallen von den Wänden ab – und treffen auch dich selbst.</p>
+          <div class="tags"><span class="tag" data-i18n="solo">Solo</span><span class="tag multi" data-i18n="multi">2–8 Spieler</span><span class="tag" data-i18n="board">Bestenliste</span></div>
+        </div>
+      </a></li>
     </ul>
   </main>
 
@@ -197,6 +224,7 @@
           snek: 'Mäuse fangen, wachsen, nicht anstoßen – die Ränder sind offen.',
           curve: 'Deine Linie zieht eine Spur, du lenkst nur links oder rechts. Schlüpf durch die Lücken!',
           space: 'Ein kleines Schiff mit Trägheit, Dauerfeuer und Brocken, die in immer kleinere zerfallen.',
+          tank: 'Panzer im Labyrinth: Geschosse prallen von den Wänden ab – und treffen auch dich selbst.',
           solo: 'Solo', vs: 'VS-Modus', multi: '2–8 Spieler', board: 'Bestenliste',
           footer: 'Gemeinsame Bestenlisten · Kein Tracking, keine Werbung, keine externen Schriften',
         },
@@ -208,6 +236,7 @@
           snek: 'Catch mice, grow, don’t crash – the edges wrap around.',
           curve: 'Your line leaves a trail and you only steer left or right. Slip through the gaps!',
           space: 'A small ship with inertia, auto-fire and rocks that break into ever smaller pieces.',
+          tank: 'Tanks in a maze: shells bounce off the walls – and can hit you too.',
           solo: 'Solo', vs: 'VS mode', multi: '2–8 players', board: 'Leaderboard',
           footer: 'Shared leaderboards · No tracking, no ads, no external fonts',
         },
@@ -230,7 +259,7 @@
       apply();
 
       // Angemeldeten Spieler aus einem der Spiele anzeigen (nur den Namen; gleiche Adresse = gleicher Speicher)
-      const PLAYER_KEYS = ['ratne.player', 'fren.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player'];
+      const PLAYER_KEYS = ['ratne.player', 'fren.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player', 'tank.player'];
       for (const key of PLAYER_KEYS) {
         try {
           const p = JSON.parse(localStorage.getItem(key));

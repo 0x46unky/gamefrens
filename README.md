@@ -14,6 +14,7 @@ Supabase-Projekt, daher gilt ein Spieler-Code überall.
 | Snekfrens | Schlangenspiel, Mehrspieler 2–8 | [Snekfrens/](Snekfrens/) |
 | Curvefrens | Linienspiel, Mehrspieler 2–8 | [Curvefrens/](Curvefrens/) |
 | Spacefrens | Weltraum-Arena, Mehrspieler 2–8 | [Spacefrens/](Spacefrens/) |
+| Tankfrens | Panzer im Labyrinth mit abprallenden Geschossen, Mehrspieler 2–8 | [Tankfrens/](Tankfrens/) |
 
 ## Lokal starten
 In diesem Ordner `python -m http.server 8000` und http://localhost:8000 öffnen. Das Menü führt zu
