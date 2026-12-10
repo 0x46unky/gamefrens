@@ -76,28 +76,27 @@ const Online = (() => {
 
   /** Überträgt alle offenen Ergebnisse. Gibt true zurück, wenn die Warteschlange leer ist. */
   function flush() {
-    if (flushing) return flushing;
-    flushing = (async () => {
-      try {
-        let list = readPending();
-        while (list.length) {
-          const g = list[0];
-          try {
-            await rpc('record_game', { p_player: g.player, p_lang: g.lang, p_won: g.won, p_guesses: g.guesses });
-          } catch (err) {
-            if (err.message === 'too_fast') { await new Promise(r => setTimeout(r, RETRY_DELAY)); continue; }
-            if (/foreign key|violates/i.test(err.message)) { /* Spieler gelöscht: verwerfen */ }
-            else return false; // offline o. Ä.: später erneut versuchen
-          }
-          list = readPending().slice(1);
-          writePending(list);
-        }
-        return true;
-      } finally {
-        flushing = null;
-      }
-    })();
+    // flushing erst über .finally() zurücksetzen: ein try/finally im async-Block lief bei leerer
+    // Warteschlange synchron durch, bevor flushing gesetzt war – danach wurde nichts mehr gesendet.
+    if (!flushing) flushing = sendQueue().finally(() => { flushing = null; });
     return flushing;
+  }
+
+  async function sendQueue() {
+    let list = readPending();
+    while (list.length) {
+      const g = list[0];
+      try {
+        await rpc('record_game', { p_player: g.player, p_lang: g.lang, p_won: g.won, p_guesses: g.guesses });
+      } catch (err) {
+        if (err.message === 'too_fast') { await new Promise(r => setTimeout(r, RETRY_DELAY)); continue; }
+        if (/foreign key|violates/i.test(err.message)) { /* Spieler gelöscht: verwerfen */ }
+        else return false; // offline o. Ä.: später erneut versuchen
+      }
+      list = readPending().slice(1);
+      writePending(list);
+    }
+    return true;
   }
 
   function recordGame(playerId, lang, won, guesses) {

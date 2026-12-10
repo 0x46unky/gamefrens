@@ -1,6 +1,6 @@
 // Oberfläche: verbindet Spiel, Zeichnen, Eingabe, Töne und Bestenliste.
 (() => {
-  const APP_VERSION = 2; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 3; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const LANG_KEY = 'fren3d.lang';
   const LOCAL_KEY = 'fren3d.local';     // + .<spieler|guest>: { best, games }
 

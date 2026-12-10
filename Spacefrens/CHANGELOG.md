@@ -5,6 +5,7 @@ und im Namen zugehöriger SQL-Dateien (`supabase/vN_….sql`).
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v2** | Ergebnisse werden wieder zuverlässig gesendet (die Warteschlange hing nach dem Start fest und schickte nichts mehr) | – |
 | **v1** | Solo mit Punkten und Wellen, Bestenliste Solo/Mehrspieler, Mehrspieler-Räume für 2–8 Spieler auf einem gemeinsamen Feld (Gastgeber rechnet, alle gemeinsam gegen die Brocken), Dauerfeuer, offene Ränder, Extraleben, mitwachsendes Feld, 3-Minuten-Runden, Revanche, Zuschauer, eigene Töne | `schema.sql` (Grundlage) |
 
 ## Neue Version veröffentlichen

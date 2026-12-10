@@ -5,6 +5,7 @@ und im Namen zugehöriger SQL-Dateien (`supabase/vN_….sql`).
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v3** | Ergebnisse werden wieder zuverlässig gesendet (die Warteschlange hing nach dem Start fest und schickte nichts mehr) | – |
 | **v2** | Größerer Schacht: 6 × 6 × 14 statt 5 × 5 × 12; halbe Fallgeschwindigkeit (2 s je Ebene auf Level 1) | – |
 | **v1** | Solo-Spiel: Schacht 5 × 5 × 12 mit Blick von oben, teildurchsichtige Würfel mit kräftigen Kanten, Drehen um drei Achsen mit Animation, Halten, Vorschau, Tiefenanzeige; Spieler-Code (wie Wrdfrens/Blockfrens) und Bestenliste; Handy-Layout mit Wischen und Doppeltippen | `schema.sql` (Grundlage) |
 

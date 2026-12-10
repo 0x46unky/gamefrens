@@ -78,33 +78,32 @@ const Online = (() => {
 
   /** Überträgt alle offenen Ergebnisse. true, wenn die Warteschlange danach leer ist. */
   function flush() {
-    if (flushing) return flushing;
-    flushing = (async () => {
-      try {
-        let list = readPending();
-        while (list.length) {
-          const e = list[0];
-          try {
-            await rpc('fren3d_submit_score', {
-              p_player: e.player, p_score: e.score, p_layers: e.layers, p_level: e.level, p_duration_ms: e.duration,
-            });
-          } catch (err) {
-            if (err.message === 'too_fast') { await new Promise(r => setTimeout(r, RETRY_DELAY)); continue; }
-            if (/implausible|unknown_player|foreign key|violates|invalid input/i.test(err.message)) {
-              console.warn('Blockfrens3D: result discarded', err.message);
-            } else {
-              return false; // offline o. Ä.: später erneut
-            }
-          }
-          list = readPending().slice(1);
-          writePending(list);
-        }
-        return true;
-      } finally {
-        flushing = null;
-      }
-    })();
+    // flushing erst über .finally() zurücksetzen: ein try/finally im async-Block lief bei leerer
+    // Warteschlange synchron durch, bevor flushing gesetzt war – danach wurde nichts mehr gesendet.
+    if (!flushing) flushing = sendQueue().finally(() => { flushing = null; });
     return flushing;
+  }
+
+  async function sendQueue() {
+    let list = readPending();
+    while (list.length) {
+      const e = list[0];
+      try {
+        await rpc('fren3d_submit_score', {
+          p_player: e.player, p_score: e.score, p_layers: e.layers, p_level: e.level, p_duration_ms: e.duration,
+        });
+      } catch (err) {
+        if (err.message === 'too_fast') { await new Promise(r => setTimeout(r, RETRY_DELAY)); continue; }
+        if (/implausible|unknown_player|foreign key|violates|invalid input/i.test(err.message)) {
+          console.warn('Blockfrens3D: result discarded', err.message);
+        } else {
+          return false; // offline o. Ä.: später erneut
+        }
+      }
+      list = readPending().slice(1);
+      writePending(list);
+    }
+    return true;
   }
 
   function submitScore(playerId, game) {

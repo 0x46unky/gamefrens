@@ -5,6 +5,7 @@ und im Namen zugehöriger SQL-Dateien (`supabase/vN_….sql`).
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v6** | Ergebnisse werden wieder zuverlässig gesendet (die Warteschlange hing nach dem Start fest und schickte nichts mehr) | – |
 | **v5** | Touch-Tasten neu angeordnet: oben ↺ ↻ ⇄ ❚❚, unten ◀ ▼ ▶ ⤓ | – |
 | **v4** | Spielfeld etwas kleiner: 11 × 21 statt 12 × 22 | – |
 | **v3** | Größeres Spielfeld: 12 × 22 statt 10 × 20 | – |

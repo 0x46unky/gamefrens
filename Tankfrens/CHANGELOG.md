@@ -5,6 +5,7 @@ und im Namen zugehöriger SQL-Dateien (`supabase/vN_….sql`).
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v2** | Ergebnisse werden wieder zuverlässig gesendet (die Warteschlange hing nach dem Start fest und schickte nichts mehr) | – |
 | **v1** | Zufällige Labyrinthe, abprallende Geschosse, Solo-Level gegen Computer-Panzer (Wegsuche, Schüsse über Bande), Mehrspieler-Runden für 2–8 Spieler (Gastgeber rechnet), Bestenliste Solo/Mehrspieler, hochkantes Labyrinth im Hochformat, Revanche, Zuschauer, eigene Töne | `schema.sql` (Grundlage) |
 
 ## Neue Version veröffentlichen
