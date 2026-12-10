@@ -1,0 +1,16 @@
+# Änderungen
+
+Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Curvefrens vN“), als Git-Tag
+und im Namen zugehöriger SQL-Dateien (`supabase/vN_….sql`).
+
+| Version | Neu | SQL-Update |
+|---|---|---|
+| **v3** | Starttempo 20 % langsamer (56 statt 70 Einheiten/s), Kurven dadurch etwas enger | – |
+| **v2** | Farbschema wie Snekfrens (Lila/Grün), auch Spielfeld und Linienfarben | – |
+| **v1** | Solo mit Zeitmessung (Überlebenszeit), Bestenliste Solo/Mehrspieler, Mehrspieler-Räume für 2–8 Spieler auf einem gemeinsamen Feld (Gastgeber rechnet), Lücken in den Linien, steigendes Tempo, mitwachsendes Feld, Revanche, Zuschauer, eigene Töne | `schema.sql` (Grundlage) |
+
+## Neue Version veröffentlichen
+1. `APP_VERSION` in `js/app.js` und alle `?v=` in `index.html` auf die neue Nummer setzen.
+2. Braucht die Version Änderungen an der Datenbank: `supabase/vN_beschreibung.sql` anlegen,
+   denselben Inhalt an `supabase/schema.sql` anhängen und **zuerst in Supabase ausführen**.
+3. Diese Tabelle ergänzen, committen, Git-Tag setzen (`git tag -a vN -m vN`) und hochladen (`git push --follow-tags`).
