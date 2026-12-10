@@ -63,7 +63,7 @@ und ohne Fremdbibliotheken, Supabase als Backend (nur über RPC-Funktionen), Deu
 - ✅ `supabase/schema.sql` in Supabase ausgeführt
 - ✅ Bestenliste im Browser getestet
 - ⬜ Mehrspieler mit mehreren echten Geräten testen (Verzögerung, Abbrüche, Gefühl beim Steuern)
-- ✅ Veröffentlicht auf GitHub Pages: https://0x46unky.github.io/spacefrens/ (seit dem Umzug ins Frens-Repository: https://0x46unky.github.io/frens/Spacefrens/)
+- ✅ Veröffentlicht auf GitHub Pages: https://0x46unky.github.io/spacefrens/ (seit dem Umzug ins Gamefrens-Repository: https://0x46unky.github.io/gamefrens/Spacefrens/)
 
 ### Phase 2 – Feinschliff
 - ⬜ Eigenes Schiff beim Mitspieler sofort vorausberechnen (Drehen und Schub fühlen sich bei Verzögerung direkter an)

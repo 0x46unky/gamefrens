@@ -7,7 +7,7 @@ sammelt eigene Punkte. Deutsch/Englisch, gemeinsame Bestenliste, Spieler-Code wi
 Snekfrens und Curvefrens.
 
 ## Lokal starten
-Im Frens-Ordner (eine Ebene höher): `python -m http.server 8000` und http://localhost:8000/Spacefrens/ öffnen
+Im Gamefrens-Ordner (eine Ebene höher): `python -m http.server 8000` und http://localhost:8000/Spacefrens/ öffnen
 (direkt per `file://` funktionieren Bestenliste und Mehrspieler nicht zuverlässig).
 
 ## Einrichtung

@@ -1,10 +1,10 @@
-# Frens
+# Gamefrens
 
 Kleine Browserspiele für Freunde, alle in einem Repository mit gemeinsamem Hauptmenü.
 Statische Seiten, reines JavaScript ohne Build und ohne Bibliotheken. Alle Spiele nutzen dasselbe
 Supabase-Projekt, daher gilt ein Spieler-Code überall.
 
-**Spielen:** https://0x46unky.github.io/frens/
+**Spielen:** https://0x46unky.github.io/gamefrens/
 
 | Spiel | Was | Ordner |
 |---|---|---|

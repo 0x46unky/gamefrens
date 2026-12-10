@@ -4,7 +4,7 @@ Ein Worträtsel im Browser: Finde das gesuchte Wort mit 5 oder 6 Buchstaben in 6
 Englisch und Deutsch umschaltbar, mit Spielernamen, gemeinsamer Bestenliste und
 geräteübergreifendem Spielstand.
 
-**Spielen:** https://0x46unky.github.io/frens/Wrdfrens/ (Teil von [Frens](../README.md), früher „Ratne“)
+**Spielen:** https://0x46unky.github.io/gamefrens/Wrdfrens/ (Teil von [Gamefrens](../README.md), früher „Ratne“)
 
 - Türkis: Buchstabe an der richtigen Stelle
 - Pink: Buchstabe kommt im Wort vor, aber an anderer Stelle

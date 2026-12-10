@@ -4,7 +4,7 @@ Fallblock-Puzzle im Browser: Steine stapeln, Reihen abräumen, im VS-Modus Gegne
 Müllreihen eindecken. Deutsch/Englisch, gemeinsame Bestenliste, Spieler-Code wie bei Wrdfrens.
 
 ## Lokal starten
-Im Frens-Ordner (eine Ebene höher): `python -m http.server 8000` und http://localhost:8000/Blockfrens/ öffnen
+Im Gamefrens-Ordner (eine Ebene höher): `python -m http.server 8000` und http://localhost:8000/Blockfrens/ öffnen
 (direkt per `file://` funktionieren Bestenliste und VS nicht zuverlässig).
 
 ## Einrichtung

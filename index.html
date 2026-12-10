@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Frens</title>
+  <title>Gamefrens</title>
   <style>
     :root {
       --bg: #1c1230;
@@ -31,23 +31,23 @@
       font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
     .lang-switch button.active { background: var(--accent); color: var(--accent-ink); }
 
-    main { max-width: 1040px; margin: 0 auto; padding: 1.6rem 1.2rem 2rem; }
-    .intro { margin: 0 0 1.4rem; color: var(--muted); text-align: center; }
-    .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1rem;
+    main { max-width: 1040px; margin: 0 auto; padding: 1.2rem 1.2rem 1.6rem; }
+    .intro { margin: 0 0 1rem; color: var(--muted); text-align: center; }
+    .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .8rem;
       list-style: none; margin: 0; padding: 0; }
     .game { display: flex; flex-direction: column; height: 100%; color: inherit; text-decoration: none;
       background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
       transition: transform .12s ease, border-color .12s ease; }
-    .game:hover, .game:focus-visible { transform: translateY(-3px); border-color: var(--accent); outline: none; }
-    .game svg { display: block; width: 100%; height: auto; background: #150d26;
+    .game:hover, .game:focus-visible { transform: translateY(-2px); border-color: var(--accent); outline: none; }
+    .game svg { display: block; width: 100%; height: 72px; background: #150d26;
       border-bottom: 2px dashed var(--border); }
-    .game-body { display: flex; flex-direction: column; gap: .4rem; padding: .9rem 1rem 1rem; flex: 1; }
-    .game h2 { margin: 0; font-size: 1.2rem; letter-spacing: .08em; color: var(--accent); }
+    .game-body { display: flex; flex-direction: column; gap: .3rem; padding: .6rem .8rem .7rem; flex: 1; }
+    .game h2 { margin: 0; font-size: 1.05rem; letter-spacing: .08em; color: var(--accent); }
     .game h2 span { color: var(--teal); }
-    .game p { margin: 0; color: var(--text); font-size: .92rem; line-height: 1.4; flex: 1; }
-    .tags { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .3rem; }
-    .tag { font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
-      color: var(--muted); background: var(--key); border-radius: 999px; padding: .2rem .55rem; }
+    .game p { margin: 0; color: var(--text); font-size: .85rem; line-height: 1.35; flex: 1; }
+    .tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .2rem; }
+    .tag { font-size: .68rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+      color: var(--muted); background: var(--key); border-radius: 999px; padding: .15rem .5rem; }
     .tag.multi { color: var(--accent-ink); background: var(--teal); }
     footer { color: var(--muted); font-size: .8rem; text-align: center; padding: 0 1rem 2rem; line-height: 1.6; }
     @media (max-width: 520px) {
@@ -58,7 +58,7 @@
 </head>
 <body>
   <header class="topbar">
-    <h1 class="logo">Frens</h1>
+    <h1 class="logo">Gamefrens</h1>
     <div class="actions">
       <span id="player" class="player" hidden>👤 <strong id="player-name"></strong></span>
       <div class="lang-switch" role="group" aria-label="Sprache / Language">

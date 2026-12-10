@@ -5,7 +5,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Wrdfrens vN“)
 
 | Version | Neu | SQL-Update |
 |---|---|---|
-| **v11** | Neuer Name **Wrdfrens**, umgezogen ins gemeinsame Frens-Repository mit Hauptmenü; Spieler, Statistik und Spielstände im Browser bleiben erhalten | – |
+| **v11** | Neuer Name **Wrdfrens**, umgezogen ins gemeinsame Gamefrens-Repository mit Hauptmenü; Spieler, Statistik und Spielstände im Browser bleiben erhalten | – |
 | **v10** | Eigene Meldungen bei Sieg und ungültiger Eingabe | – |
 | **v9** | Neuer Name **Ratne**, eigene Farben (Türkis/Pink), eigene englische Wortauswahl (ENABLE + Häufigkeit), Datenschutzhinweis; bisherige Daten im Browser werden übernommen | – |
 | **v8** | Durchschnittlich gebrauchte Versuche (nur Siege) in Kopfzeile und Bestenliste | `v8_avg_guesses.sql` |
@@ -18,7 +18,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Wrdfrens vN“)
 | **v1** | Grundspiel Englisch/Deutsch, Statistik im Browser | – |
 
 v1 bis v8 erschienen als „Wordler“, v9 und v10 als „Ratne“. Die Daten im Browser liegen
-weiterhin unter Schlüsseln mit `ratne.`, damit nichts verloren geht und die anderen Frens-Spiele
+weiterhin unter Schlüsseln mit `ratne.`, damit nichts verloren geht und die anderen Gamefrens-Spiele
 den Spieler finden.
 
 ## Neue Version veröffentlichen

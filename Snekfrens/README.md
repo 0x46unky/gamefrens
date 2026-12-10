@@ -5,7 +5,7 @@ Schlangenspiel im Browser: Mäuse fangen, wachsen, nicht anstoßen – die Ränd
 Spieler-Code wie bei Wrdfrens und Blockfrens.
 
 ## Lokal starten
-Im Frens-Ordner (eine Ebene höher): `python -m http.server 8000` und http://localhost:8000/Snekfrens/ öffnen
+Im Gamefrens-Ordner (eine Ebene höher): `python -m http.server 8000` und http://localhost:8000/Snekfrens/ öffnen
 (direkt per `file://` funktionieren Bestenliste und Mehrspieler nicht zuverlässig).
 
 ## Einrichtung

@@ -1,5 +1,5 @@
 // Speicher-Schlüssel beginnen weiter mit "ratne." (Name bis v10): so bleiben Spieler und
-// Statistik erhalten, und die anderen Frens-Spiele finden den Spieler unter "ratne.player".
+// Statistik erhalten, und die anderen Gamefrens-Spiele finden den Spieler unter "ratne.player".
 // Einmalige Übernahme der Daten aus der Vorversion (Schlüssel "wordler.…").
 (() => {
   try {

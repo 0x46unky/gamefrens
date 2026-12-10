@@ -7,7 +7,7 @@ und wer zuletzt übrig ist, gewinnt. Deutsch/Englisch, gemeinsame Bestenliste, S
 Wrdfrens, Blockfrens und Snekfrens.
 
 ## Lokal starten
-Im Frens-Ordner (eine Ebene höher): `python -m http.server 8000` und http://localhost:8000/Curvefrens/ öffnen
+Im Gamefrens-Ordner (eine Ebene höher): `python -m http.server 8000` und http://localhost:8000/Curvefrens/ öffnen
 (direkt per `file://` funktionieren Bestenliste und Mehrspieler nicht zuverlässig).
 
 ## Einrichtung

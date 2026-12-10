@@ -6,7 +6,7 @@ drehen und ganze Ebenen füllen. Geschwisterspiel von Blockfrens, gleiche Bauwei
 Bestenliste, Spieler-Code wie bei Wrdfrens und Blockfrens.
 
 ## Lokal starten
-Im Frens-Ordner (eine Ebene höher): `python -m http.server 8000` und http://localhost:8000/Blockfrens3D/ öffnen.
+Im Gamefrens-Ordner (eine Ebene höher): `python -m http.server 8000` und http://localhost:8000/Blockfrens3D/ öffnen.
 
 ## Einrichtung
 `supabase/schema.sql` einmal im Supabase-Dashboard (SQL Editor) ausführen – im selben
