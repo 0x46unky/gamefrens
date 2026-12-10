@@ -5,6 +5,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Wrdfrens vN“)
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v13** | Verteilung der Versuche in der Bestenliste: kleine Balken je Spieler, Antippen zeigt sie groß | `v13_board_dist.sql` |
 | **v12** | Angemeldete Spieler sehen nach jedem Spiel, wie sich ihre Versuche (1–6, verloren) prozentual verteilen | `v12_guess_dist.sql` |
 | **v11** | Neuer Name **Wrdfrens**, umgezogen ins gemeinsame Gamefrens-Repository mit Hauptmenü; Spieler, Statistik und Spielstände im Browser bleiben erhalten | – |
 | **v10** | Eigene Meldungen bei Sieg und ungültiger Eingabe | – |

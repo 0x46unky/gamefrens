@@ -1,4 +1,4 @@
--- Wrdfrens: Datenbank in Supabase – vollständiger Stand für v12 (Grundlage v2 + alle Updates)
+-- Wrdfrens: Datenbank in Supabase – vollständiger Stand für v13 (Grundlage v2 + alle Updates)
 -- Für ein NEUES Projekt. Bestehendes Projekt: nur die noch fehlenden Update-Dateien (vN_…) ausführen.
 -- Einmal im Supabase-Dashboard unter "SQL Editor" einfügen und "Run" klicken.
 --
@@ -487,3 +487,20 @@ as $$
 $$;
 revoke all on function public.guess_dist(uuid, text, int) from public;
 grant execute on function public.guess_dist(uuid, text, int) to anon;
+
+-- ---------- Update v13: Verteilung in der Bestenliste ----------
+drop function if exists public.leaderboard(text, int, int);
+
+create function public.leaderboard(p_lang text default null, p_len int default null, p_limit int default 20)
+returns table (name text, played bigint, wins bigint, win_pct int, max_streak bigint, avg_guesses numeric,
+               dist int[])
+language sql stable security definer set search_path = ''
+as $$
+  select s.name, s.played, s.wins, s.win_pct, s.max_streak, s.avg_guesses,
+         public.guess_dist(s.player_id, p_lang, p_len)
+  from public.player_summary(p_lang, p_len) s
+  order by s.wins desc, s.win_pct desc, s.avg_guesses asc nulls last, s.max_streak desc, s.played asc, s.name
+  limit least(greatest(p_limit, 1), 100);
+$$;
+
+grant execute on function public.leaderboard(text, int, int) to anon;

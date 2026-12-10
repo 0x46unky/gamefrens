@@ -13,7 +13,7 @@
   // Dauer des Umdrehens: 0,7 s je Feld, jeweils 0,16 s versetzt (siehe style.css)
   const FLIP_STEP = 0.16;
   const revealMs = () => Math.round(((len - 1) * FLIP_STEP + 0.7) * 1000);
-  const APP_VERSION = 12; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 13; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const POLL_MS = 15000; // Abgleich mit anderen Geräten, solange die Seite sichtbar ist
 
   const $ = id => document.getElementById(id);
@@ -56,26 +56,44 @@
     const counts = player && dist && dist.key === `${player.id}.${lang}.${len}` ? dist.counts : null;
     const total = counts ? counts.reduce((a, b) => a + b, 0) : 0;
     if (!total || !game || game.status === 'playing') { el.classList.add('hidden'); return; }
-    const mine = game.status === 'won' ? game.guesses.length - 1 : 6;
+    el.replaceChildren(distChart(counts, game.status === 'won' ? game.guesses.length - 1 : 6));
+    el.classList.remove('hidden');
+  }
+
+  /**
+   * Balken für [1..6 Versuche gewonnen, verloren] mit Prozent von allen Spielen.
+   * mine: hervorgehobene Spalte (0–6) oder -1; mini: kleine Balken ohne Beschriftung.
+   */
+  function distChart(counts, mine = -1, mini = false) {
+    const total = counts.reduce((a, b) => a + b, 0);
     const max = Math.max(...counts);
-    el.innerHTML = '';
-    const head = document.createElement('div');
-    head.className = 'dist-head';
-    head.textContent = t('distTitle').replace('{n}', total);
-    el.appendChild(head);
+    const pctOf = n => Math.round(100 * n / total);
+    const wrap = document.createElement('div');
+    if (!mini) {
+      const head = document.createElement('div');
+      head.className = 'dist-head';
+      head.textContent = t('distTitle').replace('{n}', total);
+      wrap.appendChild(head);
+    }
     const cols = document.createElement('div');
-    cols.className = 'dist-cols';
+    cols.className = mini ? 'dist-mini' : 'dist-cols';
+    if (mini) cols.title = counts.map((n, i) => `${i < 6 ? i + 1 : '✕'}: ${pctOf(n)} %`).join(' · ');
     counts.forEach((n, i) => {
+      const fill = document.createElement('span');
+      fill.style.height = `${max ? Math.max(n ? 6 : 0, 100 * n / max) : 0}%`;
+      if (mini) {
+        if (i === 6) fill.className = 'lost';
+        cols.appendChild(fill);
+        return;
+      }
       const col = document.createElement('div');
       col.className = 'dist-col' + (i === mine ? ' mine' : '');
       col.title = `${n}`;
       const pct = document.createElement('span');
       pct.className = 'dist-pct';
-      pct.textContent = `${Math.round(100 * n / total)} %`;
+      pct.textContent = `${pctOf(n)} %`;
       const bar = document.createElement('span');
       bar.className = 'dist-bar';
-      const fill = document.createElement('span');
-      fill.style.height = `${max ? Math.max(n ? 4 : 0, 100 * n / max) : 0}%`;
       bar.appendChild(fill);
       const label = document.createElement('span');
       label.className = 'dist-label';
@@ -83,8 +101,8 @@
       col.append(pct, bar, label);
       cols.appendChild(col);
     });
-    el.appendChild(cols);
-    el.classList.remove('hidden');
+    wrap.appendChild(cols);
+    return wrap;
   }
 
   /** Durchschnitt mit einer Nachkommastelle (Deutsch mit Komma), "–" ohne Wert. */
@@ -565,7 +583,32 @@
           td.textContent = v;
           tr.appendChild(td);
         }
+        const counts = Array.isArray(r.dist) && r.dist.length === 7 ? r.dist.map(Number) : null;
+        const td = document.createElement('td');
+        td.className = 'dist-cell';
+        if (counts && counts.some(n => n)) td.appendChild(distChart(counts, -1, true));
+        tr.appendChild(td);
         body.appendChild(tr);
+        if (td.firstChild) {
+          // Antippen zeigt die Verteilung groß unter der Zeile
+          tr.classList.add('has-dist');
+          tr.addEventListener('click', () => {
+            const open = tr.nextElementSibling && tr.nextElementSibling.classList.contains('dist-row');
+            body.querySelectorAll('.dist-row').forEach(x => x.remove());
+            body.querySelectorAll('tr.open').forEach(x => x.classList.remove('open'));
+            if (open) return;
+            const row = document.createElement('tr');
+            row.className = 'dist-row';
+            const cell = document.createElement('td');
+            cell.colSpan = 8;
+            const chart = distChart(counts);
+            chart.className = 'dist';
+            cell.appendChild(chart);
+            row.appendChild(cell);
+            tr.after(row);
+            tr.classList.add('open');
+          });
+        }
       });
       status.textContent = !rows.length ? t('boardEmpty') : (player ? '' : t('boardGuest'));
     } catch (err) {
