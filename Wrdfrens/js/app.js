@@ -13,7 +13,7 @@
   // Dauer des Umdrehens: 0,7 s je Feld, jeweils 0,16 s versetzt (siehe style.css)
   const FLIP_STEP = 0.16;
   const revealMs = () => Math.round(((len - 1) * FLIP_STEP + 0.7) * 1000);
-  const APP_VERSION = 11; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 12; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const POLL_MS = 15000; // Abgleich mit anderen Geräten, solange die Seite sichtbar ist
 
   const $ = id => document.getElementById(id);
@@ -30,6 +30,7 @@
   let game = null;    // Game mit zusätzlicher Eigenschaft id
   let busy = false;   // während des Ladens keine Eingaben
   let messageTimer = null;
+  let dist = null;    // { key: 'spieler.sprache.länge', counts: [7] } vom Server
 
   const t = key => I18N[lang][key];
   /** Text mit Platzhalter {mode}, z. B. "Deutsch, 6 Buchstaben". */
@@ -46,6 +47,44 @@
     $('stat-winpct').textContent = Stats.winPct(s);
     $('stat-maxstreak').textContent = s.maxStreak;
     $('stat-avg').textContent = formatAvg(Stats.avgGuesses(s));
+    renderDist();
+  }
+
+  /** Verteilung der Versuche (nur angemeldete Spieler, nach Spielende). */
+  function renderDist() {
+    const el = $('dist');
+    const counts = player && dist && dist.key === `${player.id}.${lang}.${len}` ? dist.counts : null;
+    const total = counts ? counts.reduce((a, b) => a + b, 0) : 0;
+    if (!total || !game || game.status === 'playing') { el.classList.add('hidden'); return; }
+    const mine = game.status === 'won' ? game.guesses.length - 1 : 6;
+    const max = Math.max(...counts);
+    el.innerHTML = '';
+    const head = document.createElement('div');
+    head.className = 'dist-head';
+    head.textContent = t('distTitle').replace('{n}', total);
+    el.appendChild(head);
+    const cols = document.createElement('div');
+    cols.className = 'dist-cols';
+    counts.forEach((n, i) => {
+      const col = document.createElement('div');
+      col.className = 'dist-col' + (i === mine ? ' mine' : '');
+      col.title = `${n}`;
+      const pct = document.createElement('span');
+      pct.className = 'dist-pct';
+      pct.textContent = `${Math.round(100 * n / total)} %`;
+      const bar = document.createElement('span');
+      bar.className = 'dist-bar';
+      const fill = document.createElement('span');
+      fill.style.height = `${max ? Math.max(n ? 4 : 0, 100 * n / max) : 0}%`;
+      bar.appendChild(fill);
+      const label = document.createElement('span');
+      label.className = 'dist-label';
+      label.textContent = i < 6 ? i + 1 : '✕';
+      col.append(pct, bar, label);
+      cols.appendChild(col);
+    });
+    el.appendChild(cols);
+    el.classList.remove('hidden');
   }
 
   /** Durchschnitt mit einer Nachkommastelle (Deutsch mit Komma), "–" ohne Wert. */
@@ -63,9 +102,13 @@
     const forLen = len;
     try {
       await Online.flush(); // ältere, noch nicht übertragene Ergebnisse
-      const row = await Online.myStats(id, forLang, forLen);
+      const [row, d] = await Promise.all([
+        Online.myStats(id, forLang, forLen),
+        Online.guessDist(id, forLang, forLen).catch(() => null),
+      ]);
       if (row && player && player.id === id && lang === forLang && len === forLen) {
         Stats.setFromServer(row);
+        if (Array.isArray(d) && d.length === 7) dist = { key: `${id}.${forLang}.${forLen}`, counts: d.map(Number) };
         renderStats();
       }
     } catch (err) {
@@ -272,6 +315,7 @@
     game = (resume && loadLocal()) || buildGame(uuid(), Words.random(words.solutions), []);
     saveLocal();
     showGame();
+    renderDist();
     syncGame();
   }
 

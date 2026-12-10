@@ -5,6 +5,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Wrdfrens vN“)
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v12** | Angemeldete Spieler sehen nach jedem Spiel, wie sich ihre Versuche (1–6, verloren) prozentual verteilen | `v12_guess_dist.sql` |
 | **v11** | Neuer Name **Wrdfrens**, umgezogen ins gemeinsame Gamefrens-Repository mit Hauptmenü; Spieler, Statistik und Spielstände im Browser bleiben erhalten | – |
 | **v10** | Eigene Meldungen bei Sieg und ungültiger Eingabe | – |
 | **v9** | Neuer Name **Ratne**, eigene Farben (Türkis/Pink), eigene englische Wortauswahl (ENABLE + Häufigkeit), Datenschutzhinweis; bisherige Daten im Browser werden übernommen | – |

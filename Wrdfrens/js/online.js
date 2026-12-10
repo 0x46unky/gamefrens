@@ -55,6 +55,9 @@ const Online = (() => {
     return rows && rows[0] ? rows[0] : null;
   }
 
+  /** Spiele je Ausgang: [1..6 Versuche gewonnen, verloren]. */
+  const guessDist = (id, lang, len) => rpc('guess_dist', { p_player: id, p_lang: lang, p_len: len });
+
   const leaderboard = (lang, len, limit = 20) => rpc('leaderboard', { p_lang: lang, p_len: len, p_limit: limit });
   const resetPlayer = (id, lang, len) => rpc('reset_player', { p_player: id, p_lang: lang, p_len: len });
 
@@ -107,7 +110,7 @@ const Online = (() => {
     writePending(readPending().filter(g => g.player !== playerId || g.lang !== lang));
 
   return {
-    getPlayer, clearPlayer, register, login, myStats, leaderboard, resetPlayer, syncGame,
+    getPlayer, clearPlayer, register, login, myStats, guessDist, leaderboard, resetPlayer, syncGame,
     recordGame, flush, dropPending,
   };
 })();
