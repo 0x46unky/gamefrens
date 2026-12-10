@@ -29,3 +29,11 @@ Spiel angemeldet ist, wird in den anderen automatisch übernommen (Schlüssel `r
 Jedes Spiel zählt seine Versionen selbst (vN, siehe CHANGELOG im Spielordner). Git-Tags tragen den
 Spielnamen davor, z. B. `snekfrens-v5` oder `wrdfrens-v11`. Die Historie der früheren
 Einzel-Repositories ist vollständig übernommen.
+
+## Zugangssperre
+Jede Seite lädt im `<head>` die Datei `gate.js`. Wer noch nicht freigeschaltet ist, landet auf
+`gate.html` und muss das Passwort eingeben. Danach geht es zur ursprünglich aufgerufenen Seite weiter.
+Die Freischaltung wird im Browser gespeichert (`frens.gate`). Wer schon einen Spieler (oder Gast) in
+einem der Spiele hat, gilt als bekannt und wird ohne Abfrage durchgelassen. Im Code steht nur der
+SHA-256-Wert des Passworts. Das ist bewusst nur eine schwache Hürde und kein echter Schutz. Für ein
+neues Passwort `TOKEN` in `gate.js` und `gate.html` ersetzen und `?v=` an den Einbindungen erhöhen.
