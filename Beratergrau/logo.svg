@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 1 48 53" width="960" height="1060">
+  <!-- Vektor-Nachzeichnung von Berater.png (Anzug mit Hemd und Krawatte) -->
+  <path fill="#ffffff" d="M17.6 6.4 L20.6 3.4 H31 L33.4 6.6 V24 L30.6 31 H22.4 L18.6 24 Z"/>
+  <g fill="#222327">
+    <!-- Jacke: linke und rechte Schulter, Rumpf bis zur Spitze -->
+    <path d="M4 10.2 L18.5 5.3 V17 L20 24 L22.6 31.5 H30.4 L33 24 V6.2 L46.2 13 V36.8 L26 52.6 L4 36.2 Z"/>
+    <!-- Krawattenknoten -->
+    <path d="M20.4 3 H31 L28 6.6 L26 8 L24.2 6.6 Z"/>
+    <!-- Krawatte -->
+    <path d="M22.2 8.8 H28.8 L27.1 11.6 L29.2 15.2 L29.9 31.5 H23 L23.1 15.2 L24.7 11.6 Z"/>
+  </g>
+  <!-- Saumdetails -->
+  <path d="M7.4 34.6 L7.8 38.6 M41 37.4 L42.6 39.4" stroke="#ffffff" stroke-width=".7" fill="none"/>
+</svg>
