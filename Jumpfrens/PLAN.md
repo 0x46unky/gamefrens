@@ -25,7 +25,7 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Supabase nur über RPC-
 - ✅ Node-Test: Suchbot (Rückverfolgung) schafft 12 von 12 Strecken 5 Minuten lang bis über das Höchsttempo hinaus
 - ✅ Node-Test: 30 Zufallsläufe als Geist nachgespielt – Position, Münzen und Todeszeitpunkt identisch
 - ✅ Im Browser getestet (Headless Chrome): Tageslauf mit eigenem Geist, Endlos, Handy-Hochformat mit Touch
-- ⬜ `supabase/schema.sql` in Supabase ausführen (vorher keine Bestenliste und keine fremden Geister)
+- ✅ `supabase/schema.sql` in Supabase ausgeführt; Funktionen erreichbar, Tabelle für den Browser gesperrt
 
 ## Ideen
 - Weitere Hindernisse (bewegliche Plattformen, fallende Steine)
