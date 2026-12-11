@@ -15,6 +15,7 @@ Supabase-Projekt, daher gilt ein Spieler-Code überall.
 | Curvefrens | Linienspiel, Mehrspieler 2–8 | [Curvefrens/](Curvefrens/) |
 | Spacefrens | Weltraum-Arena, Mehrspieler 2–8 | [Spacefrens/](Spacefrens/) |
 | Tankfrens | Panzer im Labyrinth mit abprallenden Geschossen, Mehrspieler 2–8 | [Tankfrens/](Tankfrens/) |
+| 10 Jahre Die Unternehmensberater | Grußvideo als Retro-3D-Demo (kein Spiel), lässt sich als Video speichern | [Berater/](Berater/) |
 
 ## Lokal starten
 In diesem Ordner `python -m http.server 8000` und http://localhost:8000 öffnen. Das Menü führt zu
