@@ -15,6 +15,7 @@ Supabase-Projekt, daher gilt ein Spieler-Code überall.
 | Curvefrens | Linienspiel, Mehrspieler 2–8 | [Curvefrens/](Curvefrens/) |
 | Spacefrens | Weltraum-Arena, Mehrspieler 2–8 | [Spacefrens/](Spacefrens/) |
 | Tankfrens | Panzer im Labyrinth mit abprallenden Geschossen, Mehrspieler 2–8 | [Tankfrens/](Tankfrens/) |
+| Jumpfrens | Endlos-Läufer mit Doppelsprung, Tageslauf gegen die Geister der Freunde | [Jumpfrens/](Jumpfrens/) |
 | 10 Jahre Die Unternehmensberater | Grußvideo als Retro-3D-Demo (kein Spiel), lässt sich als Video speichern | [Berater/](Berater/) |
 | 10 Jahre Die Unternehmensberater (Blau-Grau) | Dieselbe Grußdemo in ruhigem Blau-Grau | [Beratergrau/](Beratergrau/) |
 
@@ -25,7 +26,7 @@ den Spielen, ein Klick auf das Logo eines Spiels zurück zum Menü.
 ## Gemeinsamer Spieler
 Alle Spiele liegen unter derselben Adresse und teilen sich damit den Speicher im Browser. Wer in einem
 Spiel angemeldet ist, wird in den anderen automatisch übernommen (Schlüssel `ratne.player`,
-`fren.player`, `snek.player` … – die alten Namen bleiben, damit niemand seinen Spieler verliert).
+`fren.player`, `snek.player`, `jump.player` … – die alten Namen bleiben, damit niemand seinen Spieler verliert).
 
 ## Versionen
 Jedes Spiel zählt seine Versionen selbst (vN, siehe CHANGELOG im Spielordner). Git-Tags tragen den

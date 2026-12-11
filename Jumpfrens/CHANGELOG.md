@@ -1,0 +1,14 @@
+# Änderungen
+
+Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Jumpfrens vN“), als Git-Tag (`jumpfrens-vN`)
+und im Namen zugehöriger SQL-Dateien (`supabase/vN_….sql`).
+
+| Version | Neu | SQL-Update |
+|---|---|---|
+| **v1** | Endlos-Läufer mit Halte-Sprung und Doppelsprung, Tageslauf (gleiche Strecke für alle) mit Geistern der besten Läufe, Endlos-Modus, Bestenliste Heute/Endlos, Handy-Hochformat, eigene Töne | `schema.sql` (Grundlage) |
+
+## Neue Version veröffentlichen
+1. `APP_VERSION` in `js/app.js` und alle `?v=` in `index.html` auf die neue Nummer setzen.
+2. Braucht die Version Änderungen an der Datenbank: `supabase/vN_beschreibung.sql` anlegen,
+   denselben Inhalt an `supabase/schema.sql` anhängen und **zuerst in Supabase ausführen**.
+3. Diese Tabelle ergänzen, committen, Git-Tag setzen (`git tag -a jumpfrens-vN -m jumpfrens-vN`) und hochladen (`git push --follow-tags`).
