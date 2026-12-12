@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite und als Git-Tag (`b
 
 | Version | Neu |
 |---|---|
+| **v2** | Musik knistert nicht mehr: Spitzen (v. a. Snare in den vollen Teilen) übersteuerten bis 140 %. Jetzt etwas leiserer Mix mit weichem Begrenzer am Ausgang, sanfte Einsätze bei Bass und Arpeggio, längerer Vorlauf beim Notenplanen. |
 | **v1** | Grußdemo „10 Jahre Die Unternehmensberater“: Sternenflug mit Logo, Plasma, Rotozoomer, Sinus-Scroller, wachsende Drahtgitter-Stadt, Flug durch die Neon-Stadt, Dachparty mit tanzenden Anzugträgern, Leuchtreklame „52375“, Laser und Feuerwerk. Eigener Synthwave-Soundtrack (WebAudio). Aufnahme als Video (MP4 oder WebM, je nach Browser). Logo als Vektorgrafik nachgezeichnet (`logo.svg`, `logo.png` in 928×1024). |
 
 ## Neue Version veröffentlichen

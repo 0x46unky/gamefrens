@@ -2,7 +2,7 @@
 // 120 BPM, 42 Takte = 84 Sekunden. Takt 0 beginnt bei Demo-Zeit 0.
 const Music = (() => {
   'use strict';
-  const BPM = 120, BEAT = 60 / BPM, S16 = BEAT / 4, BARS = 42;
+  const BPM = 120, BEAT = 60 / BPM, S16 = BEAT / 4, BARS = 42, MASTER = 0.6;
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 
   // Am – F – C – G
@@ -33,10 +33,15 @@ const Music = (() => {
   function build() {
     ac = new (window.AudioContext || window.webkitAudioContext)();
     comp = ac.createDynamicsCompressor();
-    comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
-    master = ac.createGain(); master.gain.value = 0.75;
-    master.connect(comp); comp.connect(ac.destination);
-    dest = ac.createMediaStreamDestination(); comp.connect(dest);
+    comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.002; comp.release.value = 0.2;
+    master = ac.createGain(); master.gain.value = MASTER;
+    // Sanfter Begrenzer hinter dem Kompressor: Spitzen werden weich gerundet statt hart abgeschnitten (Knistern)
+    const trim = ac.createGain(); trim.gain.value = 0.8;
+    const clip = ac.createWaveShaper(), curve = new Float32Array(2048);
+    for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh((i / (curve.length - 1)) * 4 - 2) / Math.tanh(2) * 0.95;
+    clip.curve = curve; clip.oversample = '4x';
+    master.connect(comp); comp.connect(trim); trim.connect(clip); clip.connect(ac.destination);
+    dest = ac.createMediaStreamDestination(); clip.connect(dest);
 
     // Echo (punktierte Achtel) für Arpeggio und Lead
     const delay = ac.createDelay(1); delay.delayTime.value = BEAT * 0.75;
@@ -95,7 +100,7 @@ const Music = (() => {
     const s = ac.createOscillator(); s.type = 'square'; s.frequency.value = mtof(m - 12);
     const lp = filt('lowpass', 1800, 6);
     lp.frequency.setValueAtTime(1800, t); lp.frequency.exponentialRampToValueAtTime(380, t + 0.16);
-    const g = gainAt(t, 0.26); g.gain.setValueAtTime(0.26, t + dur * 0.8); g.gain.linearRampToValueAtTime(0, t + dur);
+    const g = gainAt(t, 0); g.gain.linearRampToValueAtTime(0.26, t + 0.004); g.gain.setValueAtTime(0.26, t + dur * 0.8); g.gain.linearRampToValueAtTime(0, t + dur);
     const gs = gainAt(t, 0.35);
     o.connect(lp); s.connect(gs); gs.connect(lp); lp.connect(g); g.connect(master);
     o.start(t); s.start(t); o.stop(t + dur + 0.02); s.stop(t + dur + 0.02);
@@ -103,7 +108,7 @@ const Music = (() => {
   function arp(t, m, cut) {
     const o = ac.createOscillator(); o.type = 'square'; o.frequency.value = mtof(m);
     const lp = filt('lowpass', cut, 4);
-    const g = gainAt(t, 0.055); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    const g = gainAt(t, 0.0001); g.gain.exponentialRampToValueAtTime(0.055, t + 0.003); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
     o.connect(lp); lp.connect(g); g.connect(master);
     const sg = ac.createGain(); sg.gain.value = 0.5; g.connect(sg); sg.connect(send);
     o.start(t); o.stop(t + 0.18);
@@ -181,7 +186,7 @@ const Music = (() => {
   }
 
   function pump() {
-    while (step < BARS * 16 && t0 + step * S16 < ac.currentTime + 0.3) {
+    while (step < BARS * 16 && t0 + step * S16 < ac.currentTime + 0.5) {
       sched(step, t0 + step * S16);
       step++;
     }
@@ -194,7 +199,7 @@ const Music = (() => {
       if (!ac) build();
       if (ac.state === 'suspended') ac.resume();
       master.gain.cancelScheduledValues(ac.currentTime);
-      master.gain.setValueAtTime(0.75, ac.currentTime);
+      master.gain.setValueAtTime(MASTER, ac.currentTime);
       t0 = ac.currentTime + 0.15; step = 0;
       clearInterval(timer); timer = setInterval(pump, 25); pump();
       return t0;
