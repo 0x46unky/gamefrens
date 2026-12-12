@@ -13,7 +13,7 @@
   // Dauer des Umdrehens: 0,7 s je Feld, jeweils 0,16 s versetzt (siehe style.css)
   const FLIP_STEP = 0.16;
   const revealMs = () => Math.round(((len - 1) * FLIP_STEP + 0.7) * 1000);
-  const APP_VERSION = 17; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 18; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const POLL_MS = 15000; // Abgleich mit anderen Geräten, solange die Seite sichtbar ist
 
   const $ = id => document.getElementById(id);
@@ -262,6 +262,7 @@
     renderKeyboard();
     if (game.status === 'playing') {
       $('end').classList.add('hidden');
+      $('result').classList.add('hidden');
       messageEl.textContent = '';
     } else {
       showGameEnd();
@@ -272,9 +273,10 @@
   function showGameEnd() {
     clearTimeout(messageTimer);
     messageEl.textContent = '';
-    // Bei einem Sieg kein Glückwunschtext, nach einer Niederlage die Lösung
+    // Bei einem Sieg kein Glückwunschtext, nach einer Niederlage die Lösung mitten auf dem Spielfeld
     $('result').textContent = game.status === 'won' ? '' : t('lose') + game.solution.toUpperCase();
-    // Lösung, Verteilung und Knopf erscheinen gemeinsam
+    $('result').classList.toggle('hidden', game.status === 'won');
+    // Verteilung und Knopf erscheinen gemeinsam
     $('end').classList.remove('hidden');
     renderStats();
     if (!document.querySelector('dialog[open]')) newBtn.focus();
