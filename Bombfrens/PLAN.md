@@ -28,7 +28,7 @@ Bomben-Labyrinth mit Bestenliste und Mehrspieler für 2–8 Spieler. Bauweise wi
 - ✅ Node-Test: Solo mit KI-Spieler – Level, Leben, Spielende und Punkte wie geplant
 - ✅ Im Browser getestet (Headless Chrome): Solo, Handy-Hochformat mit Touch, Mehrspieler mit zwei Tabs über
   Supabase Realtime (Bomben, Explosionen, Extras synchron)
-- ⬜ `supabase/schema.sql` in Supabase ausführen (vorher keine Bestenliste)
+- ✅ `supabase/schema.sql` in Supabase ausgeführt; Funktionen erreichbar, Tabellen für den Browser gesperrt
 
 ## Ideen
 - Computer-Gegner im Mehrspieler-Raum auffüllen
