@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Wrdfrens</title>
-  <link rel="stylesheet" href="css/style.css?v=14">
+  <link rel="stylesheet" href="css/style.css?v=15">
 </head>
 <body>
   <header class="topbar">
@@ -33,8 +33,11 @@
   <main>
     <div id="message" class="message" role="status"></div>
     <div id="board" class="board" aria-label="Game board"></div>
-    <button type="button" id="btn-new" class="primary hidden" data-i18n="newGame">New game</button>
-    <div id="dist" class="dist hidden" aria-live="polite"></div>
+    <div id="end" class="end hidden">
+      <div id="result" class="result" role="status"></div>
+      <div id="dist" class="dist hidden" aria-live="polite"></div>
+      <button type="button" id="btn-new" class="primary" data-i18n="newGame">New game</button>
+    </div>
     <div id="keyboard" class="keyboard"></div>
     <p id="source-info" class="source-info"></p>
     <p id="sync-info" class="source-info"></p>
@@ -102,12 +105,12 @@
     <p id="board-status" class="muted"></p>
   </dialog>
 
-  <script src="js/storage.js?v=14"></script>
-  <script src="js/i18n.js?v=14"></script>
-  <script src="js/words.js?v=14"></script>
-  <script src="js/stats.js?v=14"></script>
-  <script src="js/online.js?v=14"></script>
-  <script src="js/game.js?v=14"></script>
-  <script src="js/app.js?v=14"></script>
+  <script src="js/storage.js?v=15"></script>
+  <script src="js/i18n.js?v=15"></script>
+  <script src="js/words.js?v=15"></script>
+  <script src="js/stats.js?v=15"></script>
+  <script src="js/online.js?v=15"></script>
+  <script src="js/game.js?v=15"></script>
+  <script src="js/app.js?v=15"></script>
 </body>
 </html>

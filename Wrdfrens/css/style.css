@@ -69,8 +69,19 @@ main {
   align-items: center;
   gap: 1rem;
   padding: 1rem .5rem 1.5rem;
+  position: relative;
 }
-.message { min-height: 1.6rem; font-weight: 600; text-align: center; }
+/* Kurze Meldungen schweben über dem Spielfeld und schieben nichts zur Seite */
+.message {
+  position: absolute; top: .6rem; left: 50%; transform: translateX(-50%); z-index: 5;
+  max-width: calc(100% - 1rem); padding: .45rem .9rem;
+  background: var(--text); color: var(--bg); border-radius: 6px;
+  font-weight: 600; text-align: center; pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .4);
+}
+.message:empty { display: none; }
+.end { display: flex; flex-direction: column; align-items: center; gap: 1rem; width: 100%; }
+.result { font-weight: 600; text-align: center; }
 .dist { width: min(100%, 20rem); }
 .dist-head { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; text-align: center; margin-bottom: .3rem; }
 .dist-cols { display: grid; grid-template-columns: repeat(7, 1fr); gap: .35rem; }

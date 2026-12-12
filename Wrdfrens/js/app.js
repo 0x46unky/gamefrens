@@ -13,7 +13,7 @@
   // Dauer des Umdrehens: 0,7 s je Feld, jeweils 0,16 s versetzt (siehe style.css)
   const FLIP_STEP = 0.16;
   const revealMs = () => Math.round(((len - 1) * FLIP_STEP + 0.7) * 1000);
-  const APP_VERSION = 14; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 15; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const POLL_MS = 15000; // Abgleich mit anderen Geräten, solange die Seite sichtbar ist
 
   const $ = id => document.getElementById(id);
@@ -50,12 +50,23 @@
     renderDist();
   }
 
+  /** Bucht das gerade beendete Spiel sofort in die Verteilung, damit sie zusammen mit dem Knopf erscheint (der Server bestätigt später). */
+  function countInDist() {
+    if (!player) return;
+    const key = `${player.id}.${lang}.${len}`;
+    if (!dist || dist.key !== key) {
+      if (Stats.get().played !== 1) return; // Verteilung noch nicht geladen: auf den Server warten
+      dist = { key, counts: [0, 0, 0, 0, 0, 0, 0] };
+    }
+    dist.counts[game.status === 'won' ? game.guesses.length - 1 : 6]++;
+  }
+
   /** Verteilung der Versuche (nur angemeldete Spieler, nach Spielende). */
   function renderDist() {
     const el = $('dist');
     const counts = player && dist && dist.key === `${player.id}.${lang}.${len}` ? dist.counts : null;
     const total = counts ? counts.reduce((a, b) => a + b, 0) : 0;
-    if (!total || !game || game.status === 'playing') { el.classList.add('hidden'); return; }
+    if (!total || !game || game.status === 'playing' || $('end').classList.contains('hidden')) { el.classList.add('hidden'); return; }
     el.replaceChildren(distChart(counts, game.status === 'won' ? game.guesses.length - 1 : 6));
     el.classList.remove('hidden');
   }
@@ -250,7 +261,7 @@
     renderBoard();
     renderKeyboard();
     if (game.status === 'playing') {
-      newBtn.classList.add('hidden');
+      $('end').classList.add('hidden');
       messageEl.textContent = '';
     } else {
       showGameEnd();
@@ -259,13 +270,14 @@
 
   /** Zeigt das Spielende an (das Ergebnis ist da schon gespeichert). */
   function showGameEnd() {
-    if (game.status === 'won') {
-      showMessage(t('win')[game.guesses.length - 1], true);
-    } else {
-      showMessage(t('lose') + game.solution.toUpperCase(), true);
-    }
+    clearTimeout(messageTimer);
+    messageEl.textContent = '';
+    $('result').textContent = game.status === 'won'
+      ? t('win')[game.guesses.length - 1]
+      : t('lose') + game.solution.toUpperCase();
+    // Ergebnis, Verteilung und Knopf erscheinen gemeinsam
+    $('end').classList.remove('hidden');
     renderStats();
-    newBtn.classList.remove('hidden');
     if (!document.querySelector('dialog[open]')) newBtn.focus();
   }
 
@@ -356,7 +368,10 @@
       saveLocal();
       const ended = game.status !== 'playing';
       // Lokale Statistik sofort buchen; bei Spielern bestätigt der Server sie danach
-      if (ended) { if (game.status === 'won') Stats.recordWin(game.guesses.length); else Stats.recordLoss(); }
+      if (ended) {
+        if (game.status === 'won') Stats.recordWin(game.guesses.length); else Stats.recordLoss();
+        countInDist();
+      }
       syncGame();
       // Tastaturfarben und Spielende erst zeigen, wenn alle Felder umgedreht sind
       const current = game;
