@@ -5,6 +5,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Wrdfrens vN“)
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v19** | Bestenliste zeigt unter jedem Spieler dessen Verteilung der Versuche (1–6, verloren) mit Prozenten, jetzt auch auf dem Handy | – |
 | **v18** | Lösung nach einer Niederlage steht in einem Kasten mitten auf dem Spielfeld; Balken der Versuchsverteilung 20 % höher | – |
 | **v17** | Kopfzeile auf dem Handy wieder etwas höher (Desktop unverändert); keine Glückwunschtexte mehr nach einem Sieg (nach einer Niederlage steht weiter die Lösung da) | – |
 | **v16** | Kopfzeile rund 20 % flacher (weniger Innenabstand und Zeilenabstand) | – |

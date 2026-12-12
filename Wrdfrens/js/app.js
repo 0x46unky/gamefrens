@@ -13,7 +13,7 @@
   // Dauer des Umdrehens: 0,7 s je Feld, jeweils 0,16 s versetzt (siehe style.css)
   const FLIP_STEP = 0.16;
   const revealMs = () => Math.round(((len - 1) * FLIP_STEP + 0.7) * 1000);
-  const APP_VERSION = 18; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 19; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const POLL_MS = 15000; // Abgleich mit anderen Geräten, solange die Seite sichtbar ist
 
   const $ = id => document.getElementById(id);
@@ -73,18 +73,19 @@
 
   /**
    * Balken für [1..6 Versuche gewonnen, verloren] mit Prozent von allen Spielen.
-   * mine: hervorgehobene Spalte (0–6) oder -1; mini: kleine Balken ohne Beschriftung.
+   * mine: hervorgehobene Spalte (0–6) oder -1; mini: kleine Balken ohne Beschriftung;
+   * head: Überschrift mit Anzahl der Spiele.
    */
-  function distChart(counts, mine = -1, mini = false) {
+  function distChart(counts, mine = -1, mini = false, head = !mini) {
     const total = counts.reduce((a, b) => a + b, 0);
     const max = Math.max(...counts);
     const pctOf = n => Math.round(100 * n / total);
     const wrap = document.createElement('div');
-    if (!mini) {
-      const head = document.createElement('div');
-      head.className = 'dist-head';
-      head.textContent = t('distTitle').replace('{n}', total);
-      wrap.appendChild(head);
+    if (head) {
+      const h = document.createElement('div');
+      h.className = 'dist-head';
+      h.textContent = t('distTitle').replace('{n}', total);
+      wrap.appendChild(h);
     }
     const cols = document.createElement('div');
     cols.className = mini ? 'dist-mini' : 'dist-cols';
@@ -98,7 +99,7 @@
         return;
       }
       const col = document.createElement('div');
-      col.className = 'dist-col' + (i === mine ? ' mine' : '');
+      col.className = 'dist-col' + (i === mine ? ' mine' : '') + (n ? '' : ' zero');
       col.title = `${n}`;
       const pct = document.createElement('span');
       pct.className = 'dist-pct';
@@ -599,31 +600,20 @@
           td.textContent = v;
           tr.appendChild(td);
         }
-        const counts = Array.isArray(r.dist) && r.dist.length === 7 ? r.dist.map(Number) : null;
-        const td = document.createElement('td');
-        td.className = 'dist-cell';
-        if (counts && counts.some(n => n)) td.appendChild(distChart(counts, -1, true));
-        tr.appendChild(td);
         body.appendChild(tr);
-        if (td.firstChild) {
-          // Antippen zeigt die Verteilung groß unter der Zeile
+        // Verteilung der Versuche als eigene, immer sichtbare Zeile unter dem Spieler
+        const counts = Array.isArray(r.dist) && r.dist.length === 7 ? r.dist.map(Number) : null;
+        if (counts && counts.some(n => n)) {
           tr.classList.add('has-dist');
-          tr.addEventListener('click', () => {
-            const open = tr.nextElementSibling && tr.nextElementSibling.classList.contains('dist-row');
-            body.querySelectorAll('.dist-row').forEach(x => x.remove());
-            body.querySelectorAll('tr.open').forEach(x => x.classList.remove('open'));
-            if (open) return;
-            const row = document.createElement('tr');
-            row.className = 'dist-row';
-            const cell = document.createElement('td');
-            cell.colSpan = 8;
-            const chart = distChart(counts);
-            chart.className = 'dist';
-            cell.appendChild(chart);
-            row.appendChild(cell);
-            tr.after(row);
-            tr.classList.add('open');
-          });
+          const row = document.createElement('tr');
+          row.className = 'dist-row' + (tr.className.includes('me') ? ' me' : '');
+          const cell = document.createElement('td');
+          cell.colSpan = 7;
+          const chart = distChart(counts, -1, false, false);
+          chart.className = 'dist compact';
+          cell.appendChild(chart);
+          row.appendChild(cell);
+          body.appendChild(row);
         }
       });
       status.textContent = !rows.length ? t('boardEmpty') : (player ? '' : t('boardGuest'));
