@@ -5,6 +5,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Wrdfrens vN“)
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v17** | Kopfzeile auf dem Handy wieder etwas höher (Desktop unverändert); keine Glückwunschtexte mehr nach einem Sieg (nach einer Niederlage steht weiter die Lösung da) | – |
 | **v16** | Kopfzeile rund 20 % flacher (weniger Innenabstand und Zeilenabstand) | – |
 | **v15** | Weniger Abstand zwischen Kopfzeile und Spielfeld (Meldungen erscheinen jetzt kurz über dem Spielfeld); am Spielende erscheinen Ergebnis, Verteilung der Versuche und „Neues Spiel“ gemeinsam, die Verteilung steht über dem Knopf | – |
 | **v14** | Ergebnisse werden wieder zuverlässig gesendet (die Warteschlange hing nach dem Start fest und schickte nichts mehr) | – |
