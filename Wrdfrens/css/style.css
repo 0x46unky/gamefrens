@@ -29,8 +29,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: .6rem 1rem;
+  gap: .45rem 1rem;
+  padding: .35rem 1rem;
   background: var(--panel);
   border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
@@ -39,13 +39,14 @@ body {
 .logo {
   margin: 0;
   font-size: 1.5rem;
+  line-height: 1.15;
   letter-spacing: .08em;
   color: var(--accent);
 }
 .stats { display: flex; gap: 1.5rem; }
 .stat { display: flex; flex-direction: column; align-items: center; min-width: 4rem; }
-.stat-value { font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.stat-label { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.stat-value { font-size: 1.4rem; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat-label { font-size: .75rem; line-height: 1.2; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
 
 .actions { display: flex; align-items: center; gap: .6rem; }
 .lang-switch, .len-switch { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }

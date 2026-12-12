@@ -5,6 +5,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Wrdfrens vN“)
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v16** | Kopfzeile rund 20 % flacher (weniger Innenabstand und Zeilenabstand) | – |
 | **v15** | Weniger Abstand zwischen Kopfzeile und Spielfeld (Meldungen erscheinen jetzt kurz über dem Spielfeld); am Spielende erscheinen Ergebnis, Verteilung der Versuche und „Neues Spiel“ gemeinsam, die Verteilung steht über dem Knopf | – |
 | **v14** | Ergebnisse werden wieder zuverlässig gesendet (die Warteschlange hing nach dem Start fest und schickte nichts mehr) | – |
 | **v13** | Verteilung der Versuche in der Bestenliste: kleine Balken je Spieler, Antippen zeigt sie groß | `v13_board_dist.sql` |
