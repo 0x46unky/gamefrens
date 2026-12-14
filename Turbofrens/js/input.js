@@ -1,12 +1,12 @@
 // Steuerung.
 // - Neigung: Schwerkraft in der Bildschirmebene (aus deviceorientation beta/gamma, umgerechnet auf die aktuelle
 //   Bildschirmdrehung). Funktioniert wie ein Lenkrad (Gerät vor sich, drehen) und auch flach gehalten (kippen).
-//   Voller Einschlag bei TILT_FULL Grad.
+//   Voller Einschlag bei TILT_FULL Grad (v3: 15°, vorher 24°).
 // - Knöpfe über dem Spielfeld: Gas (rechts unten), Bremse (links unten). Doppeltipp auf Gas oder ins Bild = Boost.
 // - Ohne Neigungssensor auf Touch: linke/rechte Bildhälfte (oberhalb der Knöpfe) halten = lenken.
 // - Tastatur: ← → / A D lenken, ↑ / W Gas, ↓ / S bremsen, Leertaste / Umschalt Boost.
 const Input = (() => {
-  const TILT_FULL = 24, DEAD = 1.5;
+  const TILT_FULL = 15, DEAD = 1;
   const keys = new Set();
   const touches = new Map();         // pointerId -> zone ('gas' | 'brake' | 'left' | 'right' | 'tap')
   let tiltSteer = 0, tiltSeen = false, tiltOn = false;

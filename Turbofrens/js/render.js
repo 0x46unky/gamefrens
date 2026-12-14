@@ -8,6 +8,7 @@ const Render = (() => {
   const MAG = '#ff2bd6', CYAN = '#29f0ff';
 
   let canvas, ctx, buf, bctx, img, pix, W = 0, H = 0, HY = 0, F = 1;
+  const RS = 2;                          // Auflösungsfaktor gegenüber 240 Zeilen (v3: verdoppelt)
   let world = null;                      // { trackId, levels: [{ size, data, tile }], scale }
   let sky = null, pano = null, mini = null;
   let pylons = [];
@@ -31,8 +32,8 @@ const Render = (() => {
     canvas.width = Math.max(1, Math.round(r.width * dpr));
     canvas.height = Math.max(1, Math.round(r.height * dpr));
     const aspect = r.width / Math.max(1, r.height);
-    if (aspect >= 1) { H = 240; W = Math.min(560, Math.round(H * aspect)); }
-    else { W = 300; H = Math.min(640, Math.round(W / aspect)); }
+    if (aspect >= 1) { H = 240 * RS; W = Math.min(560 * RS, Math.round(H * aspect)); }
+    else { W = 300 * RS; H = Math.min(640 * RS, Math.round(W / aspect)); }
     buf.width = W; buf.height = H;
     F = Math.min(W * 0.62, H * 1.05);
     HY = Math.round(H * (aspect >= 1 ? 0.8 : 0.72) - CAM_H * F / CAM_BACK);
@@ -222,10 +223,10 @@ const Render = (() => {
     const p = pano.getContext('2d');
     const R = Engine.rng(99);
     // Sterne
-    for (let k = 0; k < PW / 3; k++) {
+    for (let k = 0; k < PW / (2 * RS); k++) {
       const x = R() * PW, y = R() * HY * 0.7, q = R();
       p.fillStyle = q < 0.15 ? 'rgba(41,240,255,.9)' : q > 0.88 ? 'rgba(255,43,214,.9)' : `rgba(241,236,250,${(0.3 + R() * 0.6).toFixed(2)})`;
-      p.fillRect(x | 0, y | 0, q > 0.95 ? 2 : 1, q > 0.95 ? 2 : 1);
+      p.fillRect(x | 0, y | 0, q > 0.95 ? RS + 1 : RS, q > 0.95 ? RS + 1 : RS);
     }
     // Sonne (Richtung 0 = Osten) – zweimal, damit sie am Rand weiterläuft
     const Rs = HY * 0.55;
@@ -247,24 +248,24 @@ const Render = (() => {
     const layer = (cols, hMin, hMax, wMin, wMax, winA, haze) => {
       let x = 0;
       while (x < PW) {
-        const w = Math.round(wMin + R() * (wMax - wMin)), h = Math.round(HY * (hMin + R() * (hMax - hMin)));
+        const w = Math.round((wMin + R() * (wMax - wMin)) * RS), h = Math.round(HY * (hMin + R() * (hMax - hMin)));
         const y = HY - h;
         p.fillStyle = cols[(R() * cols.length) | 0];
         p.fillRect(x, y, w, h);
         if (R() < 0.3) { // Antenne mit Licht
-          p.fillStyle = '#6d4d95'; p.fillRect(x + (w >> 1), y - 6, 1, 6);
-          p.fillStyle = MAG; p.fillRect(x + (w >> 1), y - 7, 1, 1);
+          p.fillStyle = '#6d4d95'; p.fillRect(x + (w >> 1), y - 6 * RS, RS, 6 * RS);
+          p.fillStyle = MAG; p.fillRect(x + (w >> 1) - 1, y - 7 * RS, RS + 2, RS + 1);
         }
-        for (let wy = y + 3; wy < HY - 3; wy += 3) {
-          for (let wx = x + 2; wx < x + w - 2; wx += 3) {
+        for (let wy = y + 2 * RS; wy < HY - 2 * RS; wy += 2 + RS) {
+          for (let wx = x + 2 * RS; wx < x + w - 2 * RS; wx += 2 + RS) {
             if (R() < winA) {
               const q = R();
               p.fillStyle = q < 0.45 ? `rgba(90,240,255,${haze})` : q < 0.75 ? `rgba(255,80,220,${haze})` : `rgba(228,208,255,${haze})`;
-              p.fillRect(wx, wy, 1, 1);
+              p.fillRect(wx, wy, RS, RS);
             }
           }
         }
-        x += w + (R() < 0.3 ? Math.round(R() * 6) : 0);
+        x += w + (R() < 0.3 ? Math.round(R() * 6 * RS) : 0);
       }
     };
     layer(['#2c1650', '#30185a', '#281446'], 0.18, 0.5, 8, 22, 0.18, 0.55);
@@ -357,7 +358,7 @@ const Render = (() => {
       bctx.beginPath();
       for (const i of f.idx) bctx.lineTo(P[i][0], P[i][1]);
       bctx.closePath(); bctx.fill();
-      if (f.kind !== 2) { bctx.strokeStyle = edge; bctx.lineWidth = 0.6; bctx.stroke(); }
+      if (f.kind !== 2) { bctx.strokeStyle = edge; bctx.lineWidth = 0.6 * RS; bctx.stroke(); }
     }
     // Düse
     const rear = proj(c.rx - ch * 14, c.ry - sh * 14, 4.5 + bob);
