@@ -1,6 +1,6 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 17;
+  const APP_VERSION = 18;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
@@ -595,7 +595,7 @@ const App = (() => {
     picker.focus = k;
     cardEls.forEach((c, i) => c.el.classList.toggle('focus', i === k));
     const c = cardEls[k];
-    Render.setTarget(c.cv);
+    Render.setTarget(c.cv, true);
     c.still = true;                            // bekommt ab jetzt laufend Bilder
     // Rennen läuft dort weiter, wo das Standbild steht
     if (c.race && !c.race.cars.every(x => x.finished)) { attractTrack = c.id; begin(c.race, null, 'attract'); }
@@ -656,16 +656,25 @@ const App = (() => {
     });
     if (k < 0) return false;
     const c = cardEls[k];
-    c.still = true;
-    const r = Engine.createRace({ trackId: c.id, entries: [], seed: 7 + k, difficulty: 'hard' });
-    r.time = -0.5;
-    for (let i = 0; i < 60 * 4; i++) Engine.step(r, () => ({ steer: 0 }));
-    r.events.length = 0;
+    // in kleinen Schritten, je Bild einer: Textur stückweise backen (samt Himmel), Rennen in Paketen vorlaufen
+    // lassen, zuletzt das Standbild zeichnen
+    if (Render.prebake(Engine.track(c.id))) return true;
+    if (!c.pre) {
+      c.pre = Engine.createRace({ trackId: c.id, entries: [], seed: 7 + k, difficulty: 'hard' });
+      c.pre.time = -0.5; c.preN = 0;
+    }
+    if (c.preN < 60 * 4) {
+      for (let i = 0; i < 60; i++) Engine.step(c.pre, () => ({ steer: 0 }));
+      c.pre.events.length = 0; c.preN += 60;
+      return true;
+    }
+    const r = c.pre;
+    c.pre = null; c.still = true;
     for (const car of r.cars) { car.rx = car.x; car.ry = car.y; car.rh = car.h; }
     const lead = r.cars[0];                    // dieselbe Kamera wie später im laufenden Rennen
-    Render.setTarget(c.cv);
+    Render.setTarget(c.cv, true);
     Render.frame(r, { x: lead.rx, y: lead.ry, h: lead.rh, boost: 0, z: Math.max(0, lead.z || 0) }, lead, clock, 0);
-    Render.setTarget(cardEls[picker.focus].cv);
+    Render.setTarget(cardEls[picker.focus].cv, true);
     c.race = r;
     return true;
   }

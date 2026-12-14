@@ -4,6 +4,9 @@
 const Render = (() => {
   const CAM_H = 30, CAM_BACK = 62, FAR = 3000, FOG0 = 600;
   const TEX = 2048;
+  const TEX_PREVIEW = 1024;              // Vorschau-Karten: ein Viertel der Texel, kaum sichtbar im kleinen Bild
+  let pvMode = false, texSize = TEX;
+  const keyOf = id => id + '@' + texSize;
   const RULES_COUNT = Engine.RULES.countdown;   // Countdown-Dauer (s)                      // Texturgröße (Texel) für die ganze Welt
   let haze = [86, 22, 112];              // Nebelfarbe am Horizont (je Strecke)
   const images = {};                     // Skyline-Bilder: src -> Image
@@ -32,8 +35,10 @@ const Render = (() => {
   }
 
   /** Anderes Ziel-Canvas (z. B. Vorschau in der Streckenauswahl); das alte behält sein letztes Bild. */
-  function setTarget(el) {
-    if (el === canvas) return;
+  /** @param {boolean} pv Vorschau: kleinere Bodentextur, feste niedrige Auflösung, keine Qualitätsanpassung */
+  function setTarget(el, pv = false) {
+    if (el === canvas && pv === pvMode) return;
+    pvMode = pv; texSize = pv ? TEX_PREVIEW : TEX;
     canvas = el;
     ctx = canvas.getContext('2d');
     resize();
@@ -51,8 +56,8 @@ const Render = (() => {
     if (canvas.height !== chh) canvas.height = chh;
     const aspect = r.width / Math.max(1, r.height);
     // nicht mehr Zeilen rechnen, als das Display hat
-    qi = perfQi;
-    while (qi < QUALITY.length - 1 && 240 * QUALITY[qi + 1] >= Math.min(canvas.width, canvas.height) * (aspect >= 1 ? 1 : 0.6)) qi++;
+    qi = pvMode ? QUALITY.length - 1 : perfQi;
+    while (!pvMode && qi < QUALITY.length - 1 && 240 * QUALITY[qi + 1] >= Math.min(canvas.width, canvas.height) * (aspect >= 1 ? 1 : 0.6)) qi++;
     RS = QUALITY[qi];
     if (aspect >= 1) { H = Math.round(240 * RS); W = Math.min(Math.round(560 * RS), Math.round(H * aspect)); }
     else { W = Math.round(300 * RS); H = Math.min(Math.round(640 * RS), Math.round(W / aspect)); }
@@ -110,18 +115,20 @@ const Render = (() => {
 
   // Zuletzt gebackene Strecken bleiben im Speicher, damit das Blättern in der Streckenauswahl nicht neu backt
   const baked = new Map();
-  const BAKED_MAX = 4;                   // je Strecke gut 20 MB (Textur mit Mip-Stufen)
+  const BAKED_MAX = 2;                   // Renntexturen: je Strecke gut 20 MB (2048² mit Mip-Stufen)
+  const BAKED_PREVIEW = 8;               // Vorschauen: je gut 5 MB (1024²) – alle Strecken passen hinein
   let skyGen = 0;                        // zählt hoch, wenn ein Skyline-Bild nachlädt (Himmel-Zwischenspeicher ungültig)
   // Backen als Folge von Schritten: bake() rechnet alles auf einmal, prebake() einen Schritt je Aufruf
   // (Vorbereiten der Nachbarn in der Streckenauswahl, ohne dass das laufende Bild ruckelt).
   function bake(tr) { const st = bakeSteps(tr); while (!st.next().done) { /* weiter */ } }
   const flushG = g => g.getImageData(0, 0, 1, 1);     // zwingt den Browser, bisherige Zeichenbefehle auszuführen
   function* bakeSteps(tr) {
-    if (world && world.trackId === tr.id) return;
+    const TEX = texSize, key = keyOf(tr.id);
+    if (world && world.key === key) return;
     pano = null; sky = null;
-    const hit = baked.get(tr.id);
+    const hit = baked.get(key);
     if (hit) {
-      baked.delete(tr.id); baked.set(tr.id, hit);
+      baked.delete(key); baked.set(key, hit);
       world = hit; pylons = hit.pylons; mini = hit.mini; haze = hit.pal.haze;
       if (hit.skyKey === geoKey + ':' + skyGen) { pano = hit.pano; sky = hit.sky; }
       return;
@@ -326,7 +333,7 @@ const Render = (() => {
       levels.push({ size: sz, data, tile: (BL * s * sz / TEX) | 0, scale: s * sz / TEX });
       src = cv;
     }
-    world = { trackId: tr.id, levels, pal };
+    world = { trackId: tr.id, key, tex: TEX, levels, pal };
 
     // Leuchtpfosten (nur an Leitplanken)
     pylons = [];
@@ -353,11 +360,14 @@ const Render = (() => {
     m.strokeStyle = '#7bd389'; m.lineWidth = 90; m.beginPath(); m.moveTo(st[0], st[1]); m.lineTo(en[0], en[1]); m.stroke();
 
     world.pylons = pylons; world.mini = mini;
-    baked.set(tr.id, world);
-    // älteste zuerst verwerfen, aber nie die gerade gezeigte
-    for (const k of [...baked.keys()]) {
-      if (baked.size <= BAKED_MAX) break;
-      if (k !== tr.id && k !== keepId) baked.delete(k);
+    baked.set(key, world);
+    // älteste zuerst verwerfen, aber nie die gerade gezeigte; Vorschauen (klein) und Renntexturen getrennt gezählt
+    const limit = TEX === TEX_PREVIEW ? BAKED_PREVIEW : BAKED_MAX;
+    let cnt = 0;
+    for (const v of baked.values()) if (v.tex === TEX) cnt++;
+    for (const [k, v] of [...baked]) {
+      if (cnt <= limit) break;
+      if (v.tex === TEX && k !== key && k !== keepId) { baked.delete(k); cnt--; }
     }
   }
   let keepId = null;
@@ -368,13 +378,13 @@ const Render = (() => {
    */
   let pre = null;
   function prebake(tr) {
-    const ready = baked.get(tr.id);
+    const key = keyOf(tr.id), ready = baked.get(key);
     const skyOk = ready && (!W || ready.skyKey === geoKey + ':' + skyGen);
-    if ((ready && skyOk) || (world && world.trackId === tr.id)) return false;
+    if ((ready && skyOk) || (world && world.key === key)) return false;
     const keep = { world, pylons, mini, haze, pano, sky };
-    keepId = world && world.trackId;
+    keepId = world && world.key;
     if (!ready) {
-      if (!pre || pre.id !== tr.id) pre = { id: tr.id, steps: bakeSteps(tr) };
+      if (!pre || pre.id !== key) pre = { id: key, steps: bakeSteps(tr) };
       world = null;
       if (pre.steps.next().done) pre = null;
     } else {                                   // Himmel für die aktuelle Puffergröße
@@ -386,7 +396,7 @@ const Render = (() => {
     ({ world, pylons, mini, haze, pano, sky } = keep);
     return true;
   }
-  const isBaked = id => baked.has(id) || (world && world.trackId === id);
+  const isBaked = id => baked.has(keyOf(id)) || (world && world.key === keyOf(id));
 
   // ---------- Himmel ----------
   function loadImage(src) {
@@ -1066,7 +1076,7 @@ const Render = (() => {
     if (++perfN >= 90) {
       const avg = perfSum / perfN;
       perfSum = 0; perfN = 0;
-      if (avg > BUDGET_MS && qi < QUALITY.length - 1) { perfQi = qi + 1; resize(); return; }
+      if (!pvMode && avg > BUDGET_MS && qi < QUALITY.length - 1) { perfQi = qi + 1; resize(); return; }
     }
     // Anzeige: hochskalieren, leicht neigen
     const cw = canvas.width, chh = canvas.height;
