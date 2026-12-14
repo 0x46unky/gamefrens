@@ -487,64 +487,188 @@ const Render = (() => {
     return [W / 2 + xr * F / z, HY + (camHgt - w) * F / z, z];
   }
 
-  // Gleiter-Modell: [vorwärts, rechts, hoch]
-  const MV = [
-    [17, 0, 3], [7, -6, 2.5], [7, 6, 2.5], [-13, -9, 2], [-13, 9, 2], [-12, -7, 7], [-12, 7, 7], [-3, 0, 9],
-    [6, -3, 5.5], [6, 3, 5.5],
-    [2, -8, 3], [-7, -15, 3], [-14, -14, 3], [-12, -8, 3],
-    [2, 8, 3], [-7, 15, 3], [-14, 14, 3], [-12, 8, 3],
-  ];
-  // [Punkte, Helligkeit, Art] Art: 0 Lack, 1 Glas, 2 dunkel, 3 Flügel
-  const MF = [
-    [[3, 5, 6, 4], 0.45, 4],
-    [[10, 11, 12, 13], 0.75, 3], [[14, 15, 16, 17], 0.6, 3],
-    [[0, 5, 3], 0.55, 0], [[0, 4, 6], 0.5, 0],
-    [[0, 7, 5], 1.0, 0], [[0, 6, 7], 0.85, 0], [[5, 7, 6], 0.7, 0],
-    [[8, 7, 9], 1, 1], [[0, 8, 9], 1.15, 1],
-  ];
+  // ---------- Gleiter-Modell ----------
+  // Koordinaten [vorwärts u, rechts v, hoch w]. Teile aus Querschnitten; jede Fläche kennt ihre Art (Farbe/Material)
+  // und ihre nach außen zeigende Normale (beim Aufbau gegen einen Mittelpunkt des Teils ausgerichtet).
+  const MODEL = (() => {
+    const V = [], Fc = [];
+    const pt = p => { V.push(p); return V.length - 1; };
+    const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    function face(idx, kind, center, two = false) {
+      const a = V[idx[0]], b = V[idx[1]], c = V[idx[2]];
+      const e1 = sub3(b, a), e2 = sub3(c, a);
+      let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+      const l = Math.hypot(...n) || 1;
+      n = n.map(x => x / l);
+      const m = idx.reduce((s, i) => [s[0] + V[i][0], s[1] + V[i][1], s[2] + V[i][2]], [0, 0, 0]).map(x => x / idx.length);
+      const out = sub3(m, center);
+      if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) n = n.map(x => -x);
+      Fc.push({ idx, kind, n, two });
+    }
+    /** Querschnitte verbinden; kinds(k, s) liefert die Art je Seite k und Abschnitt s. Einzelpunkt = Spitze. */
+    function loft(secs, kinds, center, capEnd) {
+      const S = secs.map(sec => (typeof sec[0] === 'number' ? pt(sec) : sec.map(pt)));
+      for (let s = 0; s < S.length - 1; s++) {
+        const A = S[s], B = S[s + 1];
+        if (typeof A === 'number') { for (let k = 0; k < B.length; k++) face([A, B[k], B[(k + 1) % B.length]], kinds(k, s), center); continue; }
+        for (let k = 0; k < A.length; k++) face([A[k], A[(k + 1) % A.length], B[(k + 1) % B.length], B[k]], kinds(k, s), center);
+      }
+      if (capEnd) face(S[S.length - 1].slice().reverse(), capEnd, center);
+    }
+    // Achteck-Querschnitt: oben ein schmaler, leicht erhöhter Mittelstreifen
+    const hexS = (u, hw, wb, wm, wt, ht) => [[u, -ht, wt], [u, -0.8, wt + 0.25], [u, 0.8, wt + 0.25], [u, ht, wt], [u, hw, wm], [u, hw * 0.7, wb], [u, -hw * 0.7, wb], [u, -hw, wm]];
+    // Rumpf: Spitze → vier Querschnitte, Heckplatte dunkel; oben ein heller Zierstreifen, unten dunkel
+    loft([[19, 0, 3.0], hexS(11, 4.2, 1.8, 3.2, 4.6, 1.8), hexS(2, 6.2, 1.5, 3.6, 5.8, 2.8), hexS(-8, 6.8, 1.5, 3.8, 6.2, 3.2), hexS(-15, 5.6, 1.9, 3.7, 5.6, 2.6)],
+      (k, s) => (k === 1 && s >= 1 ? 'stripe' : k === 5 ? 'dark' : 'body'), [0, 0, 3.6], 'plate');
+    // Glaskuppel
+    const cc = [0, 0, 5.5];
+    const c0 = pt([9.5, 0, 4.9]), c1 = pt([3, -2.2, 7.6]), c2 = pt([3, 2.2, 7.6]), c3 = pt([-4, -2.4, 8.3]), c4 = pt([-4, 2.4, 8.3]), c5 = pt([-9, 0, 6.8]);
+    const bl1 = pt([4, -2.75, 5.75]), bl2 = pt([-6.5, -3.15, 6.25]), br1 = pt([4, 2.75, 5.75]), br2 = pt([-6.5, 3.15, 6.25]);
+    face([c0, c1, c2], 'glass', cc); face([c1, c3, c4, c2], 'glass', cc); face([c3, c5, c4], 'trim', cc);
+    face([c0, bl1, c1], 'glass', cc); face([c1, bl1, bl2, c3], 'glass', cc); face([c3, bl2, c5], 'trim', cc);
+    face([c0, c2, br1], 'glass', cc); face([c2, c4, br2, br1], 'glass', cc); face([c4, c5, br2], 'trim', cc);
+    for (const s of [-1, 1]) {
+      // Triebwerksgondel
+      const ring = (u, r) => Array.from({ length: 6 }, (_, k) => {
+        const a = (k * 60 + 30) * Math.PI / 180;
+        return [u, s * 11 + r * Math.cos(a) * s, 3.2 + r * Math.sin(a)];
+      });
+      loft([[6, s * 11, 3.1], ring(1, 1.7), ring(-4, 2.5), ring(-13.5, 2.6)],
+        (k, sg) => (sg === 1 ? 'body' : sg === 2 && (k === 4 || k === 5) ? 'stripe' : 'pod'), [-4, s * 11, 3.2], 'plate');
+      // Flügel (oben und unten)
+      const w1 = pt([4, s * 5.6, 3.7]), w2 = pt([-9, s * 6.4, 4.0]), w3 = pt([-11, s * 9.2, 3.6]), w4 = pt([-1, s * 9.2, 3.4]);
+      const u1 = pt([4, s * 5.6, 2.6]), u2 = pt([-9, s * 6.4, 2.6]), u3 = pt([-11, s * 9.2, 2.7]), u4 = pt([-1, s * 9.2, 2.7]);
+      face([w1, w2, w3, w4], 'wing', [-4, s * 7.5, 0]);
+      face([u1, u2, u3, u4], 'dark', [-4, s * 7.5, 6]);
+      face([w4, w3, u3, u4], 'wing', [-4, s * 7, 3]);
+      // Heckflosse auf der Gondel (beidseitig sichtbar)
+      face([pt([-6, s * 11, 5.4]), pt([-13.5, s * 11, 5.6]), pt([-15, s * 11, 10.2])], 'fin', [-11, s * 11 - s, 7], true);
+      // Canard vorn
+      face([pt([12, s * 3.6, 3.0]), pt([8, s * 4.4, 3.2]), pt([7.5, s * 8.5, 2.9])], 'wing', [9, s * 5, 0], true);
+    }
+    face([pt([-9, 0, 6.3]), pt([-15, 0, 5.6]), pt([-16, 0, 9.4])], 'fin', [-12, 1, 7], true);
+    return { V, F: Fc };
+  })();
+  const LIGHT = (() => { const l = [-0.35, -0.45, 0.82], k = Math.hypot(...l); return l.map(x => x / k); })();
+  const NOZZLES = [[-15.3, 0, 3.7, 3.0], [-13.8, -11, 3.2, 2.1], [-13.8, 11, 3.2, 2.1]];
+  const WHITE3 = [255, 255, 255];
 
   function drawCar(c, t, isMe) {
+    if (c.fallT > 0 && (c.z || 0) < -12) return null;          // ist in der Tiefe verschwunden
     const col = hex(c.color);
     const h = c.rh, ch = Math.cos(h), sh = Math.sin(h);
     const roll = -(c.steer || 0) * 0.32, cr = Math.cos(roll), sr = Math.sin(roll);
-    if (c.fallT > 0 && (c.z || 0) < -12) return null;         // ist in der Tiefe verschwunden
-    const bob = 1.5 + Math.sin(t * 7 + c.slot) * 0.6 + (c.z || 0);
-    const P = MV.map(([u, v, w]) => {
-      const v2 = v * cr - (w - 3) * sr, w2 = v * sr + (w - 3) * cr + 3 + bob;
-      return proj(c.rx + ch * u - sh * v2, c.ry + sh * u + ch * v2, w2);
-    });
+    const air = (c.z || 0) > 1, pitch = air ? Math.max(-0.25, Math.min(0.25, (c.vz || 0) / 900)) : 0;
+    const cp = Math.cos(pitch), spp = Math.sin(pitch);
+    const lift = 1.5 + Math.sin(t * 7 + c.slot) * 0.6 + (c.z || 0);
+    // lokale Drehung (Schräglage um die Längsachse, Nicken im Sprung) → Welt
+    const toWorld = (u, v, w, isNormal) => {
+      const wz = isNormal ? w : w - 3;
+      let v2 = v * cr - wz * sr, w2 = v * sr + wz * cr;
+      const u2 = u * cp - w2 * spp; w2 = u * spp + w2 * cp;
+      return [ch * u2 - sh * v2, sh * u2 + ch * v2, isNormal ? w2 : w2 + 3 + lift];
+    };
+    const Wv = MODEL.V.map(([u, v, w]) => { const p = toWorld(u, v, w, false); return [c.rx + p[0], c.ry + p[1], p[2]]; });
+    const P = Wv.map(p => proj(p[0], p[1], p[2]));
     if (P.some(p => p[2] < 4)) return null;
-    const fog = Math.max(0, Math.min(1, (P[7][2] - FOG0) / (FAR - FOG0)));
-    // Schatten
+    const zc = proj(c.rx, c.ry, 4)[2];
+    const fog = Math.max(0, Math.min(1, (zc - FOG0) / (FAR - FOG0)));
+    const s = F / zc;
+    // Schatten und Neon-Unterboden
     if (!(c.fallT > 0)) {
-      const sp = [[16, 0], [-14, -14], [-14, 14]].map(([u, v]) => proj(c.rx + ch * u - sh * v, c.ry + sh * u + ch * v, 0));
-      bctx.fillStyle = `rgba(5,0,12,${(0.45 / (1 + (c.z || 0) / 40)).toFixed(3)})`;
+      const sp = [[17, 0], [-6, -13], [-15, -12], [-15, 12], [-6, 13]].map(([u, v]) => proj(c.rx + ch * u - sh * v, c.ry + sh * u + ch * v, 0));
+      bctx.fillStyle = `rgba(5,0,12,${(0.5 / (1 + (c.z || 0) / 40)).toFixed(3)})`;
       bctx.beginPath(); sp.forEach(p => bctx.lineTo(p[0], p[1])); bctx.fill();
+      const g0 = proj(c.rx - ch * 2, c.ry - sh * 2, 0);
+      const rr = 20 * s, flat = Math.max(0.12, Math.min(0.6, camHgt / zc * 1.4));
+      bctx.save();
+      bctx.globalCompositeOperation = 'lighter';
+      bctx.translate(g0[0], g0[1]); bctx.scale(1, flat);
+      const ug = bctx.createRadialGradient(0, 0, 0, 0, 0, rr);
+      ug.addColorStop(0, rgba(col, 0.45 * (1 - fog) / (1 + (c.z || 0) / 25))); ug.addColorStop(1, rgba(col, 0));
+      bctx.fillStyle = ug; bctx.beginPath(); bctx.arc(0, 0, rr, 0, Math.PI * 2); bctx.fill();
+      bctx.restore();
     }
-    const faces = MF.map(([idx, sh2, kind]) => ({ idx, sh2, kind, z: idx.reduce((s, i) => s + P[i][2], 0) / idx.length }));
-    faces.sort((a, b) => b.z - a.z);
-    const edge = rgba(mix(mix(col, [255, 255, 255], 0.55), haze, fog), 1);
-    for (const f of faces) {
-      let base = f.kind === 1 ? [41, 200, 240] : f.kind === 2 ? [30, 16, 48] : f.kind === 3 ? mix(col, [20, 10, 40], 0.45) : f.kind === 4 ? mix(col, [20, 10, 40], 0.6) : col;
-      base = mix(base.map(v => Math.min(255, v * f.sh2)), haze, fog);
-      bctx.fillStyle = rgba(base, 1);
+    // Flächen: Rückseiten weglassen, nach Tiefe sortieren, je Fläche beleuchten
+    const camP = [cam.x, cam.y, camHgt];
+    const vis = [];
+    for (const f of MODEL.F) {
+      let n = toWorld(f.n[0], f.n[1], f.n[2], true);
+      const a = Wv[f.idx[0]];
+      let tc = [camP[0] - a[0], camP[1] - a[1], camP[2] - a[2]];
+      let d = n[0] * tc[0] + n[1] * tc[1] + n[2] * tc[2];
+      if (d <= 0) { if (!f.two) continue; n = n.map(x => -x); d = -d; }
+      let z = 0;
+      for (const i of f.idx) z += P[i][2];
+      vis.push({ f, n, tc, d, z: z / f.idx.length });
+    }
+    vis.sort((a, b) => b.z - a.z);
+    const accent = mix(col, WHITE3, 0.7);
+    for (const { f, n, tc } of vis) {
+      let base, specK = 0.3, specP = 14;
+      switch (f.kind) {
+        case 'body': base = col; break;
+        case 'stripe': base = accent; break;
+        case 'wing': base = mix(col, [20, 12, 40], 0.3); break;
+        case 'fin': base = mix(col, WHITE3, 0.4); break;
+        case 'glass': base = [24, 120, 170]; specK = 1.1; specP = 24; break;
+        case 'trim': base = [210, 205, 225]; break;
+        case 'pod': base = [74, 70, 96]; specK = 0.5; break;
+        case 'plate': base = [26, 20, 40]; specK = 0; break;
+        default: base = [36, 28, 54]; specK = 0.1;
+      }
+      const dif = Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]);
+      const tl = Math.hypot(tc[0], tc[1], tc[2]) || 1;
+      const hx = LIGHT[0] + tc[0] / tl, hy = LIGHT[1] + tc[1] / tl, hz = LIGHT[2] + tc[2] / tl, hl = Math.hypot(hx, hy, hz) || 1;
+      const spec = specK * Math.pow(Math.max(0, (n[0] * hx + n[1] * hy + n[2] * hz) / hl), specP);
+      const lit = 0.38 + 0.75 * dif;
+      let cl = [base[0] * lit + 255 * spec, base[1] * lit + 255 * spec, base[2] * lit + 255 * spec].map(v => Math.min(255, v));
+      cl = mix(cl, haze, fog);
+      const css = rgba(cl, 1);
+      bctx.fillStyle = css; bctx.strokeStyle = css; bctx.lineWidth = Math.max(0.6, 0.35 * RS);
       bctx.beginPath();
       for (const i of f.idx) bctx.lineTo(P[i][0], P[i][1]);
-      bctx.closePath(); bctx.fill();
-      if (f.kind !== 2) { bctx.strokeStyle = edge; bctx.lineWidth = 0.6 * RS; bctx.stroke(); }
+      bctx.closePath(); bctx.fill(); bctx.stroke();
     }
-    // Düse
-    const rear = proj(c.rx - ch * 14, c.ry - sh * 14, 4.5 + bob);
+    // Düsen und Boost-Schweif
     const boost = c.boostT > 0 || c.dashT > 0;
-    const r = Math.max(1, (boost ? 7 : 3.6) * F / rear[2]) * (0.85 + Math.random() * 0.3);
-    const gr = bctx.createRadialGradient(rear[0], rear[1], 0, rear[0], rear[1], r);
-    gr.addColorStop(0, 'rgba(255,255,255,.95)');
-    gr.addColorStop(0.35, boost ? 'rgba(255,190,90,.85)' : 'rgba(41,240,255,.8)');
-    gr.addColorStop(1, 'rgba(255,43,214,0)');
+    // Düsen leuchten nach hinten: von vorn gesehen nur schwach
+    const back = Math.max(0, -((cam.x - c.rx) * ch + (cam.y - c.ry) * sh) / (Math.hypot(cam.x - c.rx, cam.y - c.ry) || 1));
+    const glowK = 0.25 + 0.75 * Math.min(1, back * 1.6);
     bctx.globalCompositeOperation = 'lighter';
-    bctx.fillStyle = gr; bctx.fillRect(rear[0] - r, rear[1] - r, r * 2, r * 2);
+    for (const [u, v, w, r0] of NOZZLES) {
+      const p = toWorld(u, v, w, false), q = proj(c.rx + p[0], c.ry + p[1], p[2]);
+      if (q[2] < 4) continue;
+      const fl = 0.85 + Math.random() * 0.3;
+      const r = Math.max(1, (boost ? r0 * 2 : r0 * 1.15) * F / q[2]) * fl * glowK;
+      if (boost) {
+        const tail = toWorld(u - 26 - Math.random() * 14, v, w, false), tq = proj(c.rx + tail[0], c.ry + tail[1], tail[2]);
+        if (tq[2] > 4) {
+          const lg = bctx.createLinearGradient(q[0], q[1], tq[0], tq[1]);
+          lg.addColorStop(0, 'rgba(255,230,180,.8)'); lg.addColorStop(0.4, 'rgba(255,140,60,.45)'); lg.addColorStop(1, 'rgba(255,43,214,0)');
+          bctx.strokeStyle = lg; bctx.lineCap = 'round'; bctx.lineWidth = r * 1.1;
+          bctx.beginPath(); bctx.moveTo(q[0], q[1]); bctx.lineTo(tq[0], tq[1]); bctx.stroke();
+          bctx.lineCap = 'butt';
+        }
+      }
+      const gr = bctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], r);
+      gr.addColorStop(0, 'rgba(255,255,255,.95)');
+      gr.addColorStop(0.35, boost ? 'rgba(255,190,90,.85)' : rgba(mix(col, [41, 240, 255], 0.6), 0.8));
+      gr.addColorStop(1, 'rgba(255,43,214,0)');
+      bctx.fillStyle = gr; bctx.fillRect(q[0] - r, q[1] - r, r * 2, r * 2);
+    }
+    // Positionslichter an den Flossen
+    if (Math.floor(t * 2 + c.slot * 0.37) % 2 === 0) {
+      for (const sd of [-1, 1]) {
+        const p = toWorld(-15, sd * 11, 10.2, false), q = proj(c.rx + p[0], c.ry + p[1], p[2]);
+        const r = Math.max(0.8, 0.6 * F / q[2]);
+        bctx.fillStyle = sd < 0 ? 'rgba(255,60,90,.9)' : 'rgba(80,255,140,.9)';
+        bctx.beginPath(); bctx.arc(q[0], q[1], r, 0, Math.PI * 2); bctx.fill();
+      }
+    }
     bctx.globalCompositeOperation = 'source-over';
-    return { x: P[7][0], y: P[7][1] - 6, z: P[7][2] };
+    const top = proj(c.rx, c.ry, 12 + lift);
+    return { x: top[0], y: top[1], z: top[2] };
   }
 
   function drawPylon(p) {

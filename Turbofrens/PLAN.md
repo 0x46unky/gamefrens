@@ -9,7 +9,7 @@ Supabase-Realtime für Räume, Deutsch/Englisch.
 ## Entscheidungen
 | Thema | Entscheidung | Grund |
 |---|---|---|
-| Name/Optik | **Turbofrens**, eigene Gleiter (flacher Keil mit Neonkanten in Spielerfarben), eigene Strecken | Spielprinzip frei, keine Übernahme von Namen, Figuren, Strecken oder Aussehen eines bestehenden Spiels |
+| Name/Optik | **Turbofrens**, eigene Gleiter (v6: Rumpf mit Kuppel, zwei Triebwerksgondeln, Flossen, beleuchtete Flächen in Spielerfarben), eigene Strecken | Spielprinzip frei, keine Übernahme von Namen, Figuren, Strecken oder Aussehen eines bestehenden Spiels |
 | Darstellung | Mode 7 in Software: Boden zeilenweise aus einer vorgerechneten Streckentextur (mit Mip-Stufen gegen Flimmern), Nebel zum Horizont, Himmel als Panorama, Gleiter als kleine 3D-Modelle, Leuchtpfosten als Sprites. Auflösung bis 720 Zeilen, automatisch nach Display und Rechenzeit (Stufen 720/600/480/360/240), Nahbereich bilinear gefiltert | Echter Retro-Look, auf Handys flüssig (≈ 70 000 Bodenpunkte je Bild) |
 | Level 1 | **Neonstadt** im Look der Berater-Grußdemo: Nachthimmel Violett → Magenta, gestreifte Synthwave-Sonne, Skyline mit Fenstern, Cyan-Raster am Boden, Leitplanken in Magenta/Cyan | Wunsch des Nutzers |
 | Steuerung Handy | **Neigen** = lenken (Schwerkraft in Bildschirmebene, funktioniert wie ein Lenkrad und auch flach gehalten; voller Einschlag bei 15° (v1/v2: 24°), per Regler 50–250 % einstellbar), **Gas-Knopf rechts unten, Bremse links unten** über dem Spielfeld, **Gas doppelt tippen = Boost** | v1 hatte automatisches Gas und Tippen = Bremsen; in v2 auf Wunsch durch Knöpfe ersetzt |
