@@ -13,7 +13,7 @@
   // Dauer des Umdrehens: 0,7 s je Feld, jeweils 0,16 s versetzt (siehe style.css)
   const FLIP_STEP = 0.16;
   const revealMs = () => Math.round(((len - 1) * FLIP_STEP + 0.7) * 1000);
-  const APP_VERSION = 19; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 20; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const POLL_MS = 15000; // Abgleich mit anderen Geräten, solange die Seite sichtbar ist
 
   const $ = id => document.getElementById(id);
@@ -601,19 +601,27 @@
           tr.appendChild(td);
         }
         body.appendChild(tr);
-        // Verteilung der Versuche als eigene, immer sichtbare Zeile unter dem Spieler
+        // Antippen des Namens blendet die Verteilung der Versuche darunter ein (und wieder aus)
         const counts = Array.isArray(r.dist) && r.dist.length === 7 ? r.dist.map(Number) : null;
         if (counts && counts.some(n => n)) {
           tr.classList.add('has-dist');
-          const row = document.createElement('tr');
-          row.className = 'dist-row' + (tr.className.includes('me') ? ' me' : '');
-          const cell = document.createElement('td');
-          cell.colSpan = 7;
-          const chart = distChart(counts, -1, false, false);
-          chart.className = 'dist compact';
-          cell.appendChild(chart);
-          row.appendChild(cell);
-          body.appendChild(row);
+          const nameCell = tr.children[1];
+          nameCell.addEventListener('click', () => {
+            const open = tr.classList.contains('open');
+            body.querySelectorAll('tr.dist-row').forEach(x => x.remove());
+            body.querySelectorAll('tr.open').forEach(x => x.classList.remove('open'));
+            if (open) return;
+            const row = document.createElement('tr');
+            row.className = 'dist-row' + (tr.classList.contains('me') ? ' me' : '');
+            const cell = document.createElement('td');
+            cell.colSpan = 7;
+            const chart = distChart(counts, -1, false, false);
+            chart.className = 'dist compact';
+            cell.appendChild(chart);
+            row.appendChild(cell);
+            tr.after(row);
+            tr.classList.add('open');
+          });
         }
       });
       status.textContent = !rows.length ? t('boardEmpty') : (player ? '' : t('boardGuest'));
