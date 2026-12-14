@@ -44,9 +44,10 @@ Lenkung), Panzerung teilt den Schaden. Die Computer-Fahrer nehmen zuerst die nic
 
 ## Einrichtung der Online-Bestenliste
 
-Einmalig `supabase/schema.sql` im Supabase-Dashboard (SQL Editor) des gemeinsamen Gamefrens-Projekts ausführen.
-Voraussetzung ist die Spielertabelle aus Wrdfrens (`public.players`, `register_player`). Bis das Skript läuft,
-meldet die Bestenliste „nicht erreichbar“; gefahrene Zeiten warten im Browser und werden danach nachgetragen.
+`supabase/schema.sql` im gemeinsamen Gamefrens-Supabase-Projekt ausführen (eingerichtet am 14.12.2026; das Skript
+kann gefahrlos erneut laufen, z. B. nach Änderungen). Voraussetzung ist die Spielertabelle aus Wrdfrens
+(`public.players`, `register_player`). Ist der Server nicht erreichbar, warten gefahrene Zeiten im Browser und werden
+später nachgetragen.
 
 ## Mehrspieler
 Raum erstellen → Code oder Link (`?raum=ABCD`) an Freunde schicken → Gastgeber startet. Jeder rechnet seinen
