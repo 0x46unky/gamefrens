@@ -40,6 +40,13 @@ Lenkung), Panzerung teilt den Schaden. Die Computer-Fahrer nehmen zuerst die nic
 - Streckenauswahl als Liste laufender Demo-Rennen: das Rennen in der Mitte läuft, Antippen wählt die Strecke.
 - Zeitfahren mit Geist: allein gegen die eigene beste Fahrt, mit laufendem Abstand und Zwischenzeiten.
 - Bestzeit und beste Runde je Strecke werden im Browser gespeichert.
+- Online-Bestenliste je Strecke (Zeitfahren und schnellste Runde), gemeinsamer Spieler mit den anderen Gamefrens-Spielen.
+
+## Einrichtung der Online-Bestenliste
+
+Einmalig `supabase/schema.sql` im Supabase-Dashboard (SQL Editor) des gemeinsamen Gamefrens-Projekts ausführen.
+Voraussetzung ist die Spielertabelle aus Wrdfrens (`public.players`, `register_player`). Bis das Skript läuft,
+meldet die Bestenliste „nicht erreichbar“; gefahrene Zeiten warten im Browser und werden danach nachgetragen.
 
 ## Mehrspieler
 Raum erstellen → Code oder Link (`?raum=ABCD`) an Freunde schicken → Gastgeber startet. Jeder rechnet seinen

@@ -137,6 +137,17 @@ body.racing .stage { border: 0; border-radius: 0; }
 .stat-row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; font-size: .8rem; color: var(--muted);
   border: 1px solid var(--border); border-radius: 8px; padding: .3rem .6rem; text-align: left; }
 .stat-row b { color: var(--text); }
+.board-track { display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; }
+.board-track b { font-size: 1.15rem; font-style: italic; letter-spacing: .05em; }
+.board-track .craft-arrow { height: 2.4rem; }
+.board-list { min-height: 3rem; max-height: 50vh; overflow-y: auto; }
+.board-list li .nm { gap: .5rem; }
+.board-list li .cr { font-size: .72rem; color: var(--muted); font-style: italic; letter-spacing: .06em; }
+.board-list li.info { justify-content: center; color: var(--muted); border: 0; }
+.board-account { display: flex; flex-direction: column; gap: .4rem; width: 100%; font-size: .85rem; color: var(--muted); }
+.board-account .row button { flex: none; }
+.board-account code { font-family: ui-monospace, Consolas, monospace; color: var(--teal); font-size: .78rem; word-break: break-all; user-select: all; }
+.board-account .links { display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; }
 .stat-row .stat-reset { font-size: .75rem; flex: none; color: var(--muted); }
 .stat-row .stat-reset.armed { color: #ff8a8a; font-weight: 700; }
 .controls-hint { font-size: .72rem; color: var(--muted); }

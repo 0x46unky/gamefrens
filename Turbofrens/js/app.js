@@ -1,6 +1,6 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 15;
+  const APP_VERSION = 16;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
@@ -123,6 +123,131 @@ const App = (() => {
     if (gh) row('tt', t_('ttTitle'), `${fmt(gh.t)} · ${Engine.CRAFTS[gh.craft] ? Engine.CRAFTS[gh.craft].name : '?'}`);
   }
 
+  // ---------- Online-Bestenliste ----------
+  const board = { track: 'neon', mode: 'tt', seq: 0, codeShown: false };
+  const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function openBoard() {
+    board.track = settings.track;
+    show('ov-menu', false);
+    show('ov-board', true);
+    renderAccount();
+    loadBoard();
+  }
+  function closeBoard() {
+    show('ov-board', false);
+    show('ov-menu', true);
+    buildMenu();
+  }
+
+  async function loadBoard() {
+    const seq = ++board.seq;
+    const d = Tracks.DEFS.find(x => x.id === board.track);
+    $('board-track').textContent = `${Tracks.DEFS.indexOf(d) + 1}. ${trackName(d)}`;
+    $('seg-board').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.v === board.mode));
+    const ol = $('board-list');
+    ol.innerHTML = `<li class="info">${esc(t_('boardLoading'))}</li>`;
+    $('board-me').textContent = '';
+    try {
+      await Online.flush();
+      const [rows, mine] = await Promise.all([Online.leaderboard(board.track, board.mode, 50), Online.myRank(board.track, board.mode)]);
+      if (seq !== board.seq) return;
+      const me_ = Online.getPlayer();
+      ol.innerHTML = rows && rows.length ? '' : `<li class="info">${esc(t_('boardEmpty'))}</li>`;
+      for (const r of rows || []) {
+        const li = document.createElement('li');
+        if (me_ && r.name === me_.name) li.className = 'me';
+        const cr = Engine.CRAFTS[r.craft];
+        li.innerHTML = `<span class="pl">${esc(r.rank)}</span><span class="nm"><i class="dot" style="background:${cr ? cr.color : '#fff'}"></i><span>${esc(r.name)}</span><span class="cr">${esc(cr ? cr.name : '')}</span></span><span class="tm">${esc(fmt(r.time_ms / 1000))}</span>`;
+        ol.appendChild(li);
+      }
+      $('board-me').textContent = !me_ ? '' : mine
+        ? t_('youRank', { r: mine.rank, n: mine.total, t: fmt(mine.time_ms / 1000) }) : t_('youNone');
+    } catch (err) {
+      console.warn(err);
+      if (seq === board.seq) ol.innerHTML = `<li class="info">${esc(t_('boardErr'))}</li>`;
+    }
+  }
+
+  function renderAccount(msg = '') {
+    const box = $('board-account'), p = Online.getPlayer();
+    if (p) {
+      box.innerHTML = `<div>${esc(t_('loggedAs'))} <b class="accent">${esc(p.name)}</b></div>`
+        + (board.codeShown ? `<div><code>${esc(p.id)}</code><br><small>${esc(t_('codeInfo'))}</small></div>` : '')
+        + `<div class="links"><button type="button" class="link" data-acc="code">${esc(t_('showCode'))}</button>`
+        + `<button type="button" class="link" data-acc="logout">${esc(t_('logout'))}</button></div>`;
+    } else {
+      box.innerHTML = `<div>${esc(t_('joinHint'))}</div>`
+        + `<form class="row" data-acc-form="join"><input name="v" maxlength="20" autocomplete="nickname" style="text-transform:none;letter-spacing:0"><button type="submit" class="primary">${esc(t_('joinBoard'))}</button></form>`
+        + `<details><summary class="link">${esc(t_('haveCode'))}</summary><form class="row" data-acc-form="login" style="margin-top:.4rem"><input name="v" autocomplete="off" spellcheck="false" style="text-transform:none;letter-spacing:0" placeholder="${esc(t_('codePh'))}"><button type="submit" class="secondary">${esc(t_('login'))}</button></form></details>`;
+      box.querySelector('[data-acc-form="join"] input').value = $('input-name').value.trim() || playerName();
+    }
+    if (msg) { const e = document.createElement('div'); e.className = 'error'; e.textContent = msg; box.appendChild(e); }
+  }
+
+  function bindAccount() {
+    const box = $('board-account');
+    box.addEventListener('click', e => {
+      const b = e.target.closest('[data-acc]');
+      if (!b) return;
+      if (b.dataset.acc === 'code') { board.codeShown = !board.codeShown; renderAccount(); }
+      if (b.dataset.acc === 'logout') { Online.clearPlayer(); board.codeShown = false; renderAccount(); loadBoard(); }
+    });
+    box.addEventListener('submit', async e => {
+      e.preventDefault();
+      const f = e.target, v = f.querySelector('input').value.trim();
+      try {
+        if (f.dataset.accForm === 'join') {
+          if (v.length < 2 || v.length > 20) { renderAccount(t_('nameShort')); return; }
+          await Online.register(v);
+          localStorage.setItem('turbo.name', v);
+          if (!$('input-name').value) $('input-name').value = v;
+        } else {
+          await Online.login(v);
+        }
+        submitLocalBests();
+        renderAccount();
+        loadBoard();
+      } catch (err) {
+        renderAccount(/name_taken|duplicate/i.test(err.message) ? t_('nameTaken') : /unknown_code/.test(err.message) ? t_('badCode') : t_('boardErr'));
+      }
+    });
+  }
+
+  /** Nach dem Anmelden: lokal gespeicherte Bestwerte nachmelden (der Server nimmt nur plausible Zeiten). */
+  function submitLocalBests() {
+    for (const d of Tracks.DEFS) {
+      const g = loadGhost(d.id), b = readBest(d.id);
+      if (g) Online.submit(d.id, 'tt', g.t, g.craft);
+      const lap = Math.min(b.lap || Infinity, g && g.laps ? Math.min(...g.laps) : Infinity);
+      if (lap < Infinity) Online.submit(d.id, 'lap', lap, g && g.laps && Math.min(...g.laps) === lap ? g.craft : settings.craft);
+    }
+    Online.flush();
+  }
+
+  /** Nach dem Rennen: Zeiten melden und Platzierung im Ergebnis zeigen. */
+  async function reportOnline() {
+    const el = $('result-online');
+    el.textContent = '';
+    if (!me) return;
+    const track = race.track.id, jobs = [];
+    if (kind === 'tt' && me.finished) jobs.push(['tt', me.finishTime]);
+    if (me.bestLap) jobs.push(['lap', me.bestLap]);
+    if (!jobs.length) return;
+    if (!Online.getPlayer()) { el.textContent = t_('onlineNo'); return; }
+    for (const [mode, sec] of jobs) Online.submit(track, mode, sec, me.craft);
+    const ok = await Online.flush();
+    if (!ok) { el.textContent = t_('onlineOff'); return; }
+    try {
+      const parts = [];
+      for (const [mode] of jobs) {
+        const r = await Online.myRank(track, mode);
+        if (r) parts.push(t_('onlineRank', { mode: t_(mode === 'tt' ? 'ttTitle' : 'fastestLap'), r: r.rank, n: r.total }));
+      }
+      el.textContent = parts.join(' · ');
+    } catch (_) { el.textContent = t_('onlineOff'); }
+  }
+
   function bindMenu() {
     $('btn-track').addEventListener('click', openTracks);
     $('btn-tracks-back').addEventListener('click', () => closeTracks(null));
@@ -137,6 +262,19 @@ const App = (() => {
     }
     $('btn-solo').addEventListener('click', async () => { await prepareControls(); startSolo(); });
     $('btn-tt').addEventListener('click', async () => { await prepareControls(); startTT(); });
+    $('btn-board').addEventListener('click', openBoard);
+    $('btn-board-back').addEventListener('click', closeBoard);
+    document.querySelectorAll('[data-board-step]').forEach(b => b.addEventListener('click', () => {
+      const n = Tracks.DEFS.length, k = Tracks.DEFS.findIndex(d => d.id === board.track);
+      board.track = Tracks.DEFS[(k + Number(b.dataset.boardStep) + n) % n].id;
+      loadBoard();
+    }));
+    $('seg-board').addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      board.mode = b.dataset.v;
+      loadBoard();
+    });
     $('btn-create').addEventListener('click', () => joinRoom(''));
     $('form-join').addEventListener('submit', e => { e.preventDefault(); joinRoom($('input-room').value); });
     $('btn-again').addEventListener('click', () => { if (kind === 'mp') toLobby(); else if (kind === 'tt') startTT(); else startSolo(); });
@@ -230,6 +368,7 @@ const App = (() => {
     if (k === 'attract') { Sound.engineOff(); leaveRaceScreen(); }
     else { Sound.engineOn(); enterRaceScreen(); }
     $('hud-of').textContent = '/' + race.cars.length;
+    $('result-online').textContent = '';
   }
 
   function newAttract(trackId = attractTrack) {
@@ -626,6 +765,7 @@ const App = (() => {
 
   function myDone() {
     myDoneAt = clock;
+    if (kind === 'tt' || kind === 'solo') reportOnline();
     if (kind === 'tt') {
       saveTT();
       setTimeout(() => showResult(), 1600);
@@ -923,6 +1063,8 @@ const App = (() => {
     });
     Input.setMode(settings.steer === 'tilt' ? 'keys' : settings.steer);
     bindMenu();
+    bindAccount();
+    Online.flush().catch(() => {});
     document.querySelectorAll('[data-craft-step]').forEach(b => b.addEventListener('click', () => stepCraft(Number(b.dataset.craftStep))));
     renderCraft();
     bindVersus();
