@@ -40,11 +40,15 @@ const Render = (() => {
   }
 
   // ---------- Größe ----------
+  // Layoutgröße ohne CSS-Transformationen (Karten in der Streckenauswahl werden beim Wechsel skaliert)
+  let geoKey = '';
   function resize() {
-    const r = canvas.getBoundingClientRect();
+    const r = { width: canvas.offsetWidth, height: canvas.offsetHeight };
+    if (!r.width || !r.height) { const b = canvas.getBoundingClientRect(); r.width = b.width; r.height = b.height; }
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.max(1, Math.round(r.width * dpr));
-    canvas.height = Math.max(1, Math.round(r.height * dpr));
+    const cw = Math.max(1, Math.round(r.width * dpr)), chh = Math.max(1, Math.round(r.height * dpr));
+    if (canvas.width !== cw) canvas.width = cw;
+    if (canvas.height !== chh) canvas.height = chh;
     const aspect = r.width / Math.max(1, r.height);
     // nicht mehr Zeilen rechnen, als das Display hat
     qi = perfQi;
@@ -53,9 +57,13 @@ const Render = (() => {
     if (aspect >= 1) { H = Math.round(240 * RS); W = Math.min(Math.round(560 * RS), Math.round(H * aspect)); }
     else { W = Math.round(300 * RS); H = Math.min(Math.round(640 * RS), Math.round(W / aspect)); }
     perfSum = 0; perfN = 0;
-    buf.width = W; buf.height = H;
     F = Math.min(W * 0.62, H * 1.05);
     HY = Math.round(H * (aspect >= 1 ? 0.8 : 0.72) - CAM_H * F / CAM_BACK);
+    // gleiche Puffergröße (z. B. Wechsel zwischen gleich großen Vorschau-Karten): Puffer und Himmel behalten
+    const key = `${W}x${H}x${HY}`;
+    if (key === geoKey && img) return;
+    geoKey = key;
+    buf.width = W; buf.height = H;
     img = bctx.createImageData(W, H);
     pix = new Uint32Array(img.data.buffer);
     pano = null;
@@ -102,14 +110,20 @@ const Render = (() => {
 
   // Zuletzt gebackene Strecken bleiben im Speicher, damit das Blättern in der Streckenauswahl nicht neu backt
   const baked = new Map();
-  const BAKED_MAX = 3;
-  function bake(tr) {
+  const BAKED_MAX = 4;                   // je Strecke gut 20 MB (Textur mit Mip-Stufen)
+  let skyGen = 0;                        // zählt hoch, wenn ein Skyline-Bild nachlädt (Himmel-Zwischenspeicher ungültig)
+  // Backen als Folge von Schritten: bake() rechnet alles auf einmal, prebake() einen Schritt je Aufruf
+  // (Vorbereiten der Nachbarn in der Streckenauswahl, ohne dass das laufende Bild ruckelt).
+  function bake(tr) { const st = bakeSteps(tr); while (!st.next().done) { /* weiter */ } }
+  const flushG = g => g.getImageData(0, 0, 1, 1);     // zwingt den Browser, bisherige Zeichenbefehle auszuführen
+  function* bakeSteps(tr) {
     if (world && world.trackId === tr.id) return;
     pano = null; sky = null;
     const hit = baked.get(tr.id);
     if (hit) {
       baked.delete(tr.id); baked.set(tr.id, hit);
       world = hit; pylons = hit.pylons; mini = hit.mini; haze = hit.pal.haze;
+      if (hit.skyKey === geoKey + ':' + skyGen) { pano = hit.pano; sky = hit.sky; }
       return;
     }
     const pal = paletteOf(tr);
@@ -213,6 +227,7 @@ const Render = (() => {
       g.lineCap = 'round';
       g.lineWidth = Wd; g.strokeStyle = pal.road; g.stroke(path);
     }
+    flushG(g); yield;
     // Querstreifen und Sprenkel (Tempogefühl)
     g.lineCap = 'butt';
     for (let i = 0; i < n; i += 8) {
@@ -275,6 +290,7 @@ const Render = (() => {
         g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
       }
     }
+    flushG(g); yield;
     // Startlinie (Schachbrett) und Startplätze
     const sq = 10, cols = Math.floor(Wd / sq);
     for (let r = 0; r < 2; r++) {
@@ -293,6 +309,7 @@ const Render = (() => {
       g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c2[0], c2[1]); g.lineTo(d2[0], d2[1]); g.stroke();
     }
 
+    flushG(g); yield;
     // Mip-Stufen
     const levels = [];
     let src = c;
@@ -305,6 +322,7 @@ const Render = (() => {
         cg.drawImage(src, 0, 0, sz, sz);
       }
       const data = new Uint32Array(cv.getContext('2d').getImageData(0, 0, sz, sz).data.buffer);
+      yield;
       levels.push({ size: sz, data, tile: (BL * s * sz / TEX) | 0, scale: s * sz / TEX });
       src = cv;
     }
@@ -336,12 +354,43 @@ const Render = (() => {
 
     world.pylons = pylons; world.mini = mini;
     baked.set(tr.id, world);
-    while (baked.size > BAKED_MAX) baked.delete(baked.keys().next().value);
+    // älteste zuerst verwerfen, aber nie die gerade gezeigte
+    for (const k of [...baked.keys()]) {
+      if (baked.size <= BAKED_MAX) break;
+      if (k !== tr.id && k !== keepId) baked.delete(k);
+    }
   }
+  let keepId = null;
+
+  /**
+   * Strecke im Voraus backen, ohne die gezeigte zu wechseln – je Aufruf nur ein Schritt, zuletzt der Himmel.
+   * @returns {boolean} ob noch Arbeit getan wurde
+   */
+  let pre = null;
+  function prebake(tr) {
+    const ready = baked.get(tr.id);
+    const skyOk = ready && (!W || ready.skyKey === geoKey + ':' + skyGen);
+    if ((ready && skyOk) || (world && world.trackId === tr.id)) return false;
+    const keep = { world, pylons, mini, haze, pano, sky };
+    keepId = world && world.trackId;
+    if (!ready) {
+      if (!pre || pre.id !== tr.id) pre = { id: tr.id, steps: bakeSteps(tr) };
+      world = null;
+      if (pre.steps.next().done) pre = null;
+    } else {                                   // Himmel für die aktuelle Puffergröße
+      world = ready; haze = ready.pal.haze;
+      buildSky(tr);
+      ready.pano = pano; ready.sky = sky; ready.skyKey = geoKey + ':' + skyGen;
+    }
+    keepId = null;
+    ({ world, pylons, mini, haze, pano, sky } = keep);
+    return true;
+  }
+  const isBaked = id => baked.has(id) || (world && world.trackId === id);
 
   // ---------- Himmel ----------
   function loadImage(src) {
-    if (!images[src]) { const im = new Image(); im.onload = () => { pano = null; }; im.src = src; images[src] = im; }
+    if (!images[src]) { const im = new Image(); im.onload = () => { pano = null; skyGen++; }; im.src = src; images[src] = im; }
     return images[src];
   }
 
@@ -957,7 +1006,10 @@ const Render = (() => {
   function frame(race, view, me, t, tilt) {
     if (!W) resize();
     bake(race.track);
-    if (!pano) buildSky(race.track);
+    if (!pano) {
+      buildSky(race.track);
+      world.pano = pano; world.sky = sky; world.skyKey = geoKey + ':' + skyGen;
+    }
     const t0 = performance.now();
     const back = CAM_BACK * (1 + view.boost * 0.18);
     camHgt = CAM_H + Math.max(0, view.z || 0) * 0.9;
@@ -1052,5 +1104,5 @@ const Render = (() => {
     }
   }
 
-  return { init, setTarget, resize, frame, minimap, bake, loadImage, preview, get quality() { return { RS, W, H }; } };
+  return { init, setTarget, resize, frame, prebake, isBaked, minimap, bake, loadImage, preview, get quality() { return { RS, W, H }; } };
 })();

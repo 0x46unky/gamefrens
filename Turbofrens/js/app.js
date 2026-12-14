@@ -1,6 +1,6 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 16;
+  const APP_VERSION = 17;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
@@ -521,9 +521,13 @@ const App = (() => {
       list.appendChild(el);
       return { id: d.id, def: d, el, cv: el.querySelector('canvas'), still: false };
     });
+    // Schon während des Wischens wechseln, wenn die Strecke vorbereitet ist; sonst erst, wenn die Liste steht
     list.addEventListener('scroll', () => {
+      if (!picker) return;
+      picker.lastScroll = performance.now();
       clearTimeout(list._t);
       list._t = setTimeout(updateFocus, 110);
+      if (!list._raf) list._raf = requestAnimationFrame(() => { list._raf = 0; updateFocus(true); });
     }, { passive: true });
   }
 
@@ -572,7 +576,7 @@ const App = (() => {
     else list.scrollTo({ top: list.scrollTop + r.top + r.height / 2 - (lr.top + list.clientHeight / 2), behavior });
   }
 
-  function updateFocus() {
+  function updateFocus(onlyReady = false) {
     if (!picker) return;
     const list = $('track-list'), lr = list.getBoundingClientRect(), h = horiz();
     const mid = h ? lr.left + list.clientWidth / 2 : lr.top + list.clientHeight / 2;
@@ -581,19 +585,22 @@ const App = (() => {
       const r = c.el.getBoundingClientRect(), dd = Math.abs(h ? r.left + r.width / 2 - mid : r.top + r.height / 2 - mid);
       if (dd < bd) { bd = dd; best = k; }
     });
+    if (onlyReady && !Render.isBaked(cardEls[best].id)) return;
     setFocus(best);
   }
 
   function setFocus(k) {
     if (!picker || picker.focus === k) return;
+    if (picker.focus >= 0 && race && race.track.id === cardEls[picker.focus].id) cardEls[picker.focus].race = race;   // hält an
     picker.focus = k;
     cardEls.forEach((c, i) => c.el.classList.toggle('focus', i === k));
     const c = cardEls[k];
     Render.setTarget(c.cv);
     c.still = true;                            // bekommt ab jetzt laufend Bilder
-    newAttract(c.id);
-    // Karte wächst noch (Übergang) – danach Puffergröße anpassen
-    setTimeout(() => { if (picker && picker.focus === k) Render.resize(); }, 260);
+    // Rennen läuft dort weiter, wo das Standbild steht
+    if (c.race && !c.race.cars.every(x => x.finished)) { attractTrack = c.id; begin(c.race, null, 'attract'); }
+    else newAttract(c.id);
+    c.race = race;
   }
 
   function openTracks() {
@@ -614,6 +621,7 @@ const App = (() => {
 
   function closeTracks(id) {
     if (!picker) return;
+    if (picker.focus >= 0 && race && race.track.id === cardEls[picker.focus].id) cardEls[picker.focus].race = race;
     picker = null;
     cardEls.forEach(c => c.el.classList.remove('focus'));
     if (id) { settings.track = id; localStorage.setItem('turbo.track', id); }
@@ -625,8 +633,19 @@ const App = (() => {
     buildMenu();
   }
 
-  /** Je Bild höchstens ein Standbild für eine Karte ohne Bild rechnen (nächste zur Mitte zuerst). */
+  /**
+   * Vorarbeit in Ruhephasen (nicht beim Wischen), je Bild höchstens ein Schritt: erst Standbilder für Karten
+   * ohne Bild (nächste zur Mitte zuerst), danach die Nachbarn der Mitte vorab backen.
+   */
   function pickerStill() {
+    if (performance.now() - (picker.lastScroll || 0) < 300) return;
+    if (pickerStillOne()) return;
+    for (const d of [1, -1]) {
+      const c = cardEls[picker.focus + d];
+      if (c && Render.prebake(Engine.track(c.id))) return;
+    }
+  }
+  function pickerStillOne() {
     let k = -1, bd = Infinity;
     cardEls.forEach((c, i) => {
       if (c.still) return;
@@ -635,7 +654,7 @@ const App = (() => {
       const dd = Math.abs(i - picker.focus);
       if (dd < bd) { bd = dd; k = i; }
     });
-    if (k < 0) return;
+    if (k < 0) return false;
     const c = cardEls[k];
     c.still = true;
     const r = Engine.createRace({ trackId: c.id, entries: [], seed: 7 + k, difficulty: 'hard' });
@@ -643,10 +662,12 @@ const App = (() => {
     for (let i = 0; i < 60 * 4; i++) Engine.step(r, () => ({ steer: 0 }));
     r.events.length = 0;
     for (const car of r.cars) { car.rx = car.x; car.ry = car.y; car.rh = car.h; }
-    const lead = Engine.rank(r)[2] || r.cars[0];
+    const lead = r.cars[0];                    // dieselbe Kamera wie später im laufenden Rennen
     Render.setTarget(c.cv);
     Render.frame(r, { x: lead.rx, y: lead.ry, h: lead.rh, boost: 0, z: Math.max(0, lead.z || 0) }, lead, clock, 0);
     Render.setTarget(cardEls[picker.focus].cv);
+    c.race = r;
+    return true;
   }
 
   function pickerKey(e) {
