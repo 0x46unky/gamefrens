@@ -38,6 +38,7 @@ Lenkung), Panzerung teilt den Schaden. Die Computer-Fahrer nehmen zuerst die nic
 - **Minen** (rotes Blinklicht): −7 % Energie, Tempo auf ein Drittel, Dreher; nach 7 s wieder da. Im Sprung fliegt man darüber.
 - Auf **Frostkanal** (Eis) und **Rotstaub** (Staub) greift der Gleiter schlechter.
 - Streckenauswahl als Liste laufender Demo-Rennen: das Rennen in der Mitte läuft, Antippen wählt die Strecke.
+- Zeitfahren mit Geist: allein gegen die eigene beste Fahrt, mit laufendem Abstand und Zwischenzeiten.
 - Bestzeit und beste Runde je Strecke werden im Browser gespeichert.
 
 ## Mehrspieler

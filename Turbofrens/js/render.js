@@ -987,12 +987,23 @@ const Render = (() => {
       const z = (c.rx - cam.x) * cam.fx + (c.ry - cam.y) * cam.fy;
       if (z > 6 && z < FAR) items.push({ z, c });
     }
+    for (const c of race.ghosts || []) {           // Geist im Zeitfahren (fährt durch alles hindurch)
+      const z = (c.rx - cam.x) * cam.fx + (c.ry - cam.y) * cam.fy;
+      if (z > 10 && z < FAR) items.push({ z, c });
+    }
     items.sort((a, b) => b.z - a.z);
     tags.length = 0;
     for (const it of items) {
       if (it.m) drawMine(it.m, t);
       else if (it.p) { if (it.p.gate) drawGate(it.p, t, race.time); else drawPylon(it.p); }
       else {
+        if (it.c.ghost) {
+          // näher als ~60 Einheiten blendet er aus, damit er den eigenen Gleiter nicht verdeckt
+          bctx.globalAlpha = 0.42 * Math.max(0, Math.min(1, (it.z - 20) / 50));
+          if (bctx.globalAlpha > 0.02) drawCar(it.c, t, false);
+          bctx.globalAlpha = 1;
+          continue;
+        }
         const tag = drawCar(it.c, t, it.c === me);
         if (tag && it.c !== me && it.c.human && it.z < 900) tags.push({ ...tag, c: it.c });
       }

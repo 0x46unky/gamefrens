@@ -1,6 +1,6 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 11;
+  const APP_VERSION = 12;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
@@ -24,6 +24,8 @@ const App = (() => {
   let wakeLock = null;
   let attractTrack = settings.track;   // Strecke des Demo-Rennens
   let picker = null;                   // offene Streckenauswahl: { cards, focus, pending }
+  let tt = null;                       // Zeitfahren: { rec, ghost, gcar, pmax, saved }
+  const single = () => kind === 'solo' || kind === 'tt';
 
   // ---------- Hilfen ----------
   const fmt = s => {
@@ -61,6 +63,18 @@ const App = (() => {
   const bestKey = id => 'turbo.best.' + id;
   const readBest = id => { try { return JSON.parse(localStorage.getItem(bestKey(id))) || {}; } catch (_) { return {}; } };
 
+  // Geist: je Strecke die beste Zeitfahrt, alle 0,1 s eine Probe [x, y, h·1000, z, Fortschritt, Lenkung·100]
+  const GHOST_DT = 0.1, GS = 6;
+  const ghostKey = id => 'turbo.ghost.' + id;
+  function loadGhost(id) {
+    try {
+      const g = JSON.parse(localStorage.getItem(ghostKey(id)));
+      if (g && g.v === 1 && Array.isArray(g.s) && g.s.length >= GS * 2 && g.t > 0) return g;
+    } catch (_) { /* kaputt */ }
+    return null;
+  }
+  const fmtD = d => (d < 0 ? '−' : '+') + Math.abs(d).toFixed(2);
+
   // ---------- Menü ----------
   function buildMenu() {
     const k = Tracks.DEFS.findIndex(d => d.id === settings.track);
@@ -74,9 +88,11 @@ const App = (() => {
     document.querySelectorAll('.sens-opt').forEach(el => el.classList.toggle('hidden', settings.steer !== 'tilt'));
     syncSens();
     $('controls-hint').textContent = t_(settings.steer === 'tilt' ? 'ctlTilt' : settings.steer === 'touch' ? 'ctlZones' : 'ctlKeys');
-    const best = readBest(settings.track);
-    $('menu-best').textContent = best.race
-      ? `${t_('bestTime')} ${fmt(best.race)} · ${t_('bestLap')} ${fmt(best.lap)}` : '';
+    const best = readBest(settings.track), gh = loadGhost(settings.track);
+    const lines = [];
+    if (best.race) lines.push(`${t_('bestTime')} ${fmt(best.race)} · ${t_('bestLap')} ${fmt(best.lap)}`);
+    if (gh) lines.push(`${t_('ttRecord')} ${fmt(gh.t)} (${Engine.CRAFTS[gh.craft] ? Engine.CRAFTS[gh.craft].name : '?'})`);
+    $('menu-best').textContent = lines.join('\n');
     if (!$('input-name').value) $('input-name').value = playerName();
   }
 
@@ -93,9 +109,10 @@ const App = (() => {
       });
     }
     $('btn-solo').addEventListener('click', async () => { await prepareControls(); startSolo(); });
+    $('btn-tt').addEventListener('click', async () => { await prepareControls(); startTT(); });
     $('btn-create').addEventListener('click', () => joinRoom(''));
     $('form-join').addEventListener('submit', e => { e.preventDefault(); joinRoom($('input-room').value); });
-    $('btn-again').addEventListener('click', () => { if (kind === 'mp') toLobby(); else startSolo(); });
+    $('btn-again').addEventListener('click', () => { if (kind === 'mp') toLobby(); else if (kind === 'tt') startTT(); else startSolo(); });
     $('btn-menu').addEventListener('click', toMenu);
     $('btn-resume').addEventListener('click', () => setPaused(false));
     $('btn-quit').addEventListener('click', toMenu);
@@ -177,7 +194,10 @@ const App = (() => {
     for (const id of ['ov-pause', 'ov-result']) show(id, false);
     if (k !== 'attract') for (const id of ['ov-menu', 'ov-lobby']) show(id, false);
     show('hud', k !== 'attract');
-    $('btn-pause').classList.toggle('hidden', k !== 'solo');
+    $('btn-pause').classList.toggle('hidden', !single());
+    $('hud-place').parentElement.classList.toggle('hidden', k === 'tt');
+    document.querySelector('.hud-delta').classList.toggle('hidden', !(k === 'tt' && tt && tt.ghost));
+    if (k !== 'tt') tt = null;
     show('pads', k !== 'attract' && (isTouch || Input.mode !== 'keys'));
     if (k === 'attract') { Sound.engineOff(); leaveRaceScreen(); }
     else { Sound.engineOn(); enterRaceScreen(); }
@@ -207,13 +227,75 @@ const App = (() => {
     begin(r, r.cars.find(c => c.id === 'me'), 'solo');
   }
 
+  /** Zeitfahren: allein auf der Strecke, gegen den eigenen Geist der bisher besten Fahrt. */
+  function startTT() {
+    const name = $('input-name').value.trim() || playerName() || 'Du';
+    const r = Engine.createRace({
+      trackId: settings.track, difficulty: 'normal', seed: (Math.random() * 1e9) | 0, fill: false,
+      entries: [{ id: 'me', name, human: true, local: true, craft: settings.craft }],
+    });
+    const g = loadGhost(settings.track);
+    tt = { rec: [], ghost: g, gcar: null, pmax: null, saved: false };
+    if (g) {
+      const n = g.s.length / GS;
+      tt.pmax = new Float64Array(n);
+      for (let i = 0, m = -Infinity; i < n; i++) { m = Math.max(m, g.s[i * GS + 4]); tt.pmax[i] = m; }
+      tt.gcar = { id: 'ghost', ghost: true, craft: g.craft, color: g.color || '#e6dcf7', slot: 0, rx: g.s[0], ry: g.s[1], rh: g.s[2] / 1000, z: 0, steer: 0, fallT: 0 };
+      r.ghosts = [tt.gcar];
+    }
+    begin(r, r.cars[0], 'tt');
+    setTimeout(() => { if (kind === 'tt') toast(g ? t_('ttGhostOf', { t: fmt(g.t) }) : t_('ttNoGhost'), false, 2200); }, 400);
+  }
+
+  /** Geist zur Rennzeit t auf seine aufgezeichnete Stelle setzen; nach seinem Ziel verschwindet er. */
+  function ghostPose(t) {
+    const g = tt.ghost, s = g.s, n = s.length / GS;
+    const f = Math.max(0, t) / GHOST_DT;
+    if (f > n - 1 + 5) { race.ghosts = []; return; }
+    const i = Math.min(n - 2, Math.floor(f)), u = Math.min(1, f - i);
+    const a = i * GS, b = a + GS, c = tt.gcar;
+    const lerp = k => s[a + k] + (s[b + k] - s[a + k]) * u;
+    // Sprung nach Absturz/Bergung nicht verschmieren
+    const jump = Math.hypot(s[b] - s[a], s[b + 1] - s[a + 1]) > 200;
+    c.rx = jump ? s[a] : lerp(0); c.ry = jump ? s[a + 1] : lerp(1);
+    c.rh = s[a + 2] / 1000 + Engine.wrapA((s[b + 2] - s[a + 2]) / 1000) * u;
+    c.z = lerp(3); c.steer = lerp(5) / 100;
+  }
+
+  /** Abstand zum Geist in Sekunden (negativ = vorn): wann war der Geist da, wo ich jetzt bin? */
+  function ghostDelta() {
+    const p = me.prog, P = tt.pmax, n = P.length;
+    if (p <= P[0]) return null;
+    if (p > P[n - 1]) return null;
+    let lo = 0, hi = n - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m] >= p) hi = m; else lo = m; }
+    const u = P[hi] > P[lo] ? (p - P[lo]) / (P[hi] - P[lo]) : 0;
+    return race.time - (lo + u) * GHOST_DT;
+  }
+
+  function ttRecord() {
+    if (!me || me.finished || me.retired) return;
+    const k = Math.round(race.time / DT);
+    if (k < 0 || k % Math.round(GHOST_DT / DT)) return;
+    tt.rec.push(Math.round(me.x), Math.round(me.y), Math.round(me.h * 1000), Math.round(me.z || 0), Math.round(me.prog), Math.round((me.steer || 0) * 100));
+  }
+
+  function saveTT() {
+    if (!tt || !me || !me.finished) return;
+    const g = tt.ghost;
+    if (g && me.finishTime >= g.t) return;
+    tt.rec.push(Math.round(me.x), Math.round(me.y), Math.round(me.h * 1000), Math.round(me.z || 0), Math.round(me.prog), 0);
+    const data = { v: 1, t: me.finishTime, craft: me.craft, color: me.color, name: me.name, laps: me.lapTimes.slice(), s: tt.rec };
+    try { localStorage.setItem(ghostKey(race.track.id), JSON.stringify(data)); tt.saved = true; } catch (_) { /* Speicher voll */ }
+  }
+
   function toMenu() {
     if (Versus.room) { Versus.leave(); history.replaceState(null, '', location.pathname); }
     startAttract();
   }
 
   function setPaused(p) {
-    if (kind !== 'solo' || resultShown) return;
+    if (!single() || resultShown) return;
     paused = p;
     show('ov-pause', p);
     document.querySelectorAll('.sens-opt').forEach(el => el.classList.toggle('hidden', Input.mode !== 'tilt'));
@@ -442,6 +524,7 @@ const App = (() => {
     const before = race.time;
     Engine.step(race, c => (c === me ? myInput() : { steer: 0 }));
     stepCount++;
+    if (kind === 'tt' && tt) ttRecord();
     if (kind !== 'attract') {
       countdown(before, race.time);
       handleEvents();
@@ -471,7 +554,17 @@ const App = (() => {
         case 'bump': Sound.bump(); vibrate(25); break;
         case 'boost': Sound.boost(); vibrate(40); break;
         case 'dash': Sound.dash(); break;
-        case 'lap': Sound.lap(); toast(t_('lapMsg', { n: Engine.lapOf(race, me) })); break;
+        case 'lap': {
+          Sound.lap();
+          let msg = t_('lapMsg', { n: Engine.lapOf(race, me) });
+          const done = me.lapTimes.length;
+          if (kind === 'tt' && tt && tt.ghost && tt.ghost.laps && tt.ghost.laps.length >= done && done > 0) {
+            const mine = me.lapTimes.reduce((a, b) => a + b, 0), his = tt.ghost.laps.slice(0, done).reduce((a, b) => a + b, 0);
+            msg += ' · ' + fmtD(mine - his);
+          }
+          toast(msg);
+          break;
+        }
         case 'final': Sound.final(); toast(t_('finalLap')); break;
         case 'finish': Sound.finish(); banner(t_('finish'), true, 1500); vibrate([60, 40, 60]); myDone(); break;
         case 'jump': Sound.jump(); break;
@@ -496,7 +589,10 @@ const App = (() => {
 
   function myDone() {
     myDoneAt = clock;
-    if (kind === 'solo') {
+    if (kind === 'tt') {
+      saveTT();
+      setTimeout(() => showResult(), 1600);
+    } else if (kind === 'solo') {
       saveBest();
       setTimeout(() => showResult(), 1600);
     } else {
@@ -520,16 +616,23 @@ const App = (() => {
     $('toast').classList.remove('show');
     show('ov-result', true);
     $('ov-result').classList.add('see-through');
-    show('result-best', kind === 'solo' && newBest);
+    $('ov-result').querySelector('.ov-title').textContent = t_(kind === 'tt' ? 'ttTitle' : 'results');
+    show('result-best', (kind === 'solo' && newBest) || kind === 'tt');
+    $('result-best').textContent = t_('newBest');
+    if (kind === 'tt') {
+      const g = tt && tt.ghost;
+      $('result-best').textContent = !me.finished ? t_('retired') : (tt && tt.saved) || !g ? t_('ttSaved') : t_('ttMissed', { d: (me.finishTime - g.t).toFixed(2) + ' s' });
+    }
     $('btn-again').textContent = t_(kind === 'mp' ? 'backLobby' : 'again');
     $('btn-menu').classList.toggle('hidden', false);
     renderResult();
   }
 
   function renderResult() {
-    const order = Engine.rank(race);
     const ol = $('result-list');
     ol.innerHTML = '';
+    if (kind === 'tt') { renderTTResult(ol); return; }
+    const order = Engine.rank(race);
     for (const c of order) {
       const li = document.createElement('li');
       if (c === me) li.className = 'me';
@@ -541,6 +644,29 @@ const App = (() => {
       li.querySelector('.tm').textContent = time;
       ol.appendChild(li);
     }
+  }
+
+  /** Zeitfahren: Rundenzeiten mit Abstand zum Geist (oder zur vorigen Bestfahrt). */
+  function renderTTResult(ol) {
+    const g = tt && tt.ghost, gl = (g && g.laps) || [];
+    const row = (pl, name, time, d, cls) => {
+      const li = document.createElement('li');
+      if (cls) li.className = cls;
+      li.innerHTML = '<span class="pl"></span><span class="nm"><span></span></span><span class="tm"></span>';
+      li.querySelector('.pl').textContent = pl;
+      li.querySelector('.nm span').textContent = name;
+      li.querySelector('.tm').textContent = time;
+      if (d != null) {
+        const sp = document.createElement('span');
+        sp.className = 'sp ' + (d < 0 ? 'ahead' : 'behind');
+        sp.textContent = fmtD(d);
+        li.querySelector('.tm').appendChild(sp);
+      }
+      ol.appendChild(li);
+    };
+    me.lapTimes.forEach((lt, k) => row(k + 1, t_('lapMsg', { n: k + 1 }), fmt(lt), gl[k] ? lt - gl[k] : null, lt === me.bestLap ? 'me' : ''));
+    row('Σ', `${t_('total')} · ${Engine.CRAFTS[me.craft].name}`, me.finished ? fmt(me.finishTime) : t_('retired'),
+      g && me.finished ? me.finishTime - g.t : null, 'total');
   }
 
   // ---------- Zeichnen ----------
@@ -563,6 +689,7 @@ const App = (() => {
     boostVis += (boosting - boostVis) * (1 - Math.exp(-4 * dt));
     const roll = (c === me ? steerSm : c.steer || 0) * 0.03;
     camZ += (Math.max(0, c.z || 0) - camZ) * (1 - Math.exp(-10 * dt));
+    if (kind === 'tt' && tt && tt.gcar && race.ghosts && race.ghosts.length) ghostPose(race.time - (1 - a) * DT);
     Render.frame(race, { x: c.rx, y: c.ry, h: camH, boost: boostVis, z: camZ }, c, clock, roll);
     if (kind !== 'attract') hud(now);
   }
@@ -572,6 +699,13 @@ const App = (() => {
   function hud(now) {
     const c = me || camCar;
     setText('hud-place', String(c.place));
+    if (kind === 'tt' && tt && tt.ghost) {
+      const d = c.finished ? c.finishTime - tt.ghost.t : race.time > 0.5 ? ghostDelta() : null;
+      setText('hud-delta', d == null ? '–' : fmtD(d));
+      const el = $('hud-delta');
+      el.classList.toggle('ahead', d != null && d < 0);
+      el.classList.toggle('behind', d != null && d > 0);
+    }
     setText('hud-lap', `${Engine.lapOf(race, c)}/${race.laps}`);
     setText('hud-time', fmt(Math.max(0, c.finished ? c.finishTime : race.time)) === '–' ? '0:00.00' : fmt(c.finished ? c.finishTime : race.time));
     setText('hud-best', c.bestLap ? `${t_('bestLap')} ${fmt(c.bestLap)}` : '');
@@ -748,7 +882,7 @@ const App = (() => {
     Input.bind($('stage'));
     Input.setHandlers({
       active: () => kind !== 'attract' && !paused && !resultShown,
-      pause: () => { if (kind === 'solo') setPaused(!paused); },
+      pause: () => { if (single()) setPaused(!paused); },
     });
     Input.setMode(settings.steer === 'tilt' ? 'keys' : settings.steer);
     bindMenu();
@@ -758,7 +892,7 @@ const App = (() => {
     window.addEventListener('resize', () => { if (picker) layoutTracks(); Render.resize(); });
     document.addEventListener('keydown', pickerKey);
     if (screen.orientation) screen.orientation.addEventListener('change', () => setTimeout(() => Render.resize(), 200));
-    document.addEventListener('visibilitychange', () => { if (document.hidden && kind === 'solo' && !resultShown) setPaused(true); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && single() && !resultShown) setPaused(true); });
     const room = new URLSearchParams(location.search).get('raum');
     if (room) $('input-room').value = Versus.normalizeCode(room);
     startAttract();
