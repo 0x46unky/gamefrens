@@ -3,6 +3,7 @@ const I18n = (() => {
   const T = {
     de: {
       tagline: 'Schwebegleiter-Rennen in Neon – 1 bis 8 Spieler.',
+      reset: 'Zurücksetzen', resetSure: 'Wirklich löschen?', soloShort: 'Solo',
       back: 'Zurück', chooseTrack: 'Strecke wählen', tapToPick: 'Antippen zum Fahren', picked: 'gewählt',
       f_jump: 'Schanze', f_gap: 'Lücke', f_norail: 'ohne Leitplanke', f_mines: 'Minen', f_ice: 'glatt', f_dusty: 'rutschig',
       track: 'Strecke', difficulty: 'Gegner', easy: 'Leicht', normal: 'Normal', hard: 'Schwer',
@@ -36,6 +37,7 @@ const I18n = (() => {
     },
     en: {
       tagline: 'Neon hover racing – 1 to 8 players.',
+      reset: 'Reset', resetSure: 'Really delete?', soloShort: 'Solo',
       back: 'Back', chooseTrack: 'Choose track', tapToPick: 'Tap to race here', picked: 'selected',
       f_jump: 'jump', f_gap: 'gap', f_norail: 'no rails', f_mines: 'mines', f_ice: 'icy', f_dusty: 'slippery',
       track: 'Track', difficulty: 'Rivals', easy: 'Easy', normal: 'Normal', hard: 'Hard',

@@ -132,7 +132,13 @@ body.racing .stage { border: 0; border-radius: 0; }
 .small { font-size: .8rem; }
 .accent { color: var(--teal); font-weight: 700; }
 .error { color: #ff8a8a; min-height: 1em; font-size: .85rem; }
-#menu-best { white-space: pre-line; }
+#menu-best { display: flex; flex-direction: column; gap: .2rem; width: 100%; }
+#menu-best:empty { display: none; }
+.stat-row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; font-size: .8rem; color: var(--muted);
+  border: 1px solid var(--border); border-radius: 8px; padding: .3rem .6rem; text-align: left; }
+.stat-row b { color: var(--text); }
+.stat-row .stat-reset { font-size: .75rem; flex: none; color: var(--muted); }
+.stat-row .stat-reset.armed { color: #ff8a8a; font-weight: 700; }
 .controls-hint { font-size: .72rem; color: var(--muted); }
 .opt { display: flex; align-items: center; justify-content: space-between; gap: .6rem; width: 100%; }
 .opt-label { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }

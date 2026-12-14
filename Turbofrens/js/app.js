@@ -1,6 +1,6 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 14;
+  const APP_VERSION = 15;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
@@ -88,12 +88,39 @@ const App = (() => {
     document.querySelectorAll('.sens-opt').forEach(el => el.classList.toggle('hidden', settings.steer !== 'tilt'));
     syncSens();
     $('controls-hint').textContent = t_(settings.steer === 'tilt' ? 'ctlTilt' : settings.steer === 'touch' ? 'ctlZones' : 'ctlKeys');
-    const best = readBest(settings.track), gh = loadGhost(settings.track);
-    const lines = [];
-    if (best.race) lines.push(`${t_('bestTime')} ${fmt(best.race)} · ${t_('bestLap')} ${fmt(best.lap)}`);
-    if (gh) lines.push(`${t_('ttRecord')} ${fmt(gh.t)} (${Engine.CRAFTS[gh.craft] ? Engine.CRAFTS[gh.craft].name : '?'})`);
-    $('menu-best').textContent = lines.join('\n');
+    renderStats();
     if (!$('input-name').value) $('input-name').value = playerName();
+  }
+
+  // Eigene Bestwerte der gewählten Strecke, je Modus mit „Zurücksetzen“ (zweiter Tipp bestätigt)
+  function renderStats() {
+    const id = settings.track, best = readBest(id), gh = loadGhost(id);
+    const box = $('menu-best');
+    box.innerHTML = '';
+    const row = (mode, label, text) => {
+      const r = document.createElement('div');
+      r.className = 'stat-row';
+      r.innerHTML = '<span class="stat-txt"><b></b> <span></span></span><button type="button" class="link stat-reset"></button>';
+      r.querySelector('b').textContent = label;
+      r.querySelector('.stat-txt span').textContent = text;
+      const btn = r.querySelector('button');
+      btn.textContent = t_('reset');
+      btn.addEventListener('click', () => {
+        if (!btn.classList.contains('armed')) {
+          btn.classList.add('armed');
+          btn.textContent = t_('resetSure');
+          clearTimeout(btn._t);
+          btn._t = setTimeout(() => { btn.classList.remove('armed'); btn.textContent = t_('reset'); }, 3000);
+          return;
+        }
+        localStorage.removeItem(mode === 'tt' ? ghostKey(id) : bestKey(id));
+        renderStats();
+        if (cardEls) cardEls.forEach(fillCard);
+      });
+      box.appendChild(r);
+    };
+    if (best.race || best.lap) row('solo', t_('soloShort'), `${fmt(best.race)} · ${t_('bestLap')} ${fmt(best.lap)}`);
+    if (gh) row('tt', t_('ttTitle'), `${fmt(gh.t)} · ${Engine.CRAFTS[gh.craft] ? Engine.CRAFTS[gh.craft].name : '?'}`);
   }
 
   function bindMenu() {
