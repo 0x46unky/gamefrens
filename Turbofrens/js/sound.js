@@ -80,6 +80,10 @@ const Sound = (() => {
     finish: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.25, 'triangle', 0.14), i * 140)); },
     retire: () => { noise(1.2, 0.5, 200, 0.5, -150); tone(200, 1, 'sawtooth', 0.1, -170); },
     low: () => tone(1200, 0.08, 'square', 0.06),
+    jump: () => { tone(300, 0.35, 'triangle', 0.1, 500); noise(0.3, 0.15, 1500, 1, 1500); },
+    land: () => { noise(0.15, 0.3, 250, 0.8); tone(80, 0.12, 'square', 0.08, -30); },
+    fall: () => { tone(700, 1.2, 'sawtooth', 0.08, -620); noise(1.2, 0.2, 600, 0.6, -450); },
+    mine: () => { noise(0.6, 0.6, 180, 0.5, -100); tone(120, 0.4, 'square', 0.12, -80); },
   };
 
   return {

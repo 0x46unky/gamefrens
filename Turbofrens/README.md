@@ -1,7 +1,8 @@
 # Turbofrens
 
-Schwebegleiter-Rennen in Mode-7-Optik (Retro-3D mit flachem, gedrehtem Boden) für 1–8 Spieler. Erste Strecke:
-**Neonstadt** – Nachtflug-Look wie in der Berater-Grußdemo mit Synthwave-Sonne, Skyline und Cyan-Raster.
+Schwebegleiter-Rennen in Mode-7-Optik (Retro-3D mit flachem, gedrehtem Boden) für 1–8 Spieler. Acht Strecken:
+**Neonstadt** (Nachtflug-Look wie in der Berater-Grußdemo) und sieben Strecken nach dem Vorbild von VELOCITY –
+Dünenstadt, Frostkanal, Orbitalring, Stahlwerk, Dschungeltal, Rotstaub und Sternenmeer, je mit eigenem Himmel und Skyline.
 Solo gegen 7 Computer-Fahrer oder im Mehrspieler-Raum mit Freunden (freie Plätze füllen Computer-Fahrer).
 
 **Spielen:** https://0x46unky.github.io/gamefrens/Turbofrens/
@@ -17,6 +18,10 @@ Solo gegen 7 Computer-Fahrer oder im Mehrspieler-Raum mit Freunden (freie Plätz
 - **Energie** sinkt an der Leitplanke und beim Rempeln. In der **Box** (türkiser Streifen links nach der
   Ziellinie) lädt sie wieder auf. Bei 0 scheidest du aus.
 - **Boost** ab Runde 2, kostet 16 % Energie. **Beschleunigerfelder** (gelbe Pfeile) geben kostenlos Tempo.
+- **Schanzen** (weiß-farbige Querstreifen) tragen ab ~210 km/h über **Lücken**. Abschnitte **ohne Leitplanke**
+  (gelb-schwarze Kante): wer darüber gerät, stürzt ab und wird hinter der Gefahr wieder abgesetzt (−20 % Energie).
+- **Minen** (rotes Blinklicht): −7 % Energie, Tempo auf ein Drittel, Dreher; nach 7 s wieder da. Im Sprung fliegt man darüber.
+- Auf **Frostkanal** (Eis) und **Rotstaub** (Staub) greift der Gleiter schlechter.
 - Bestzeit und beste Runde je Strecke werden im Browser gespeichert.
 
 ## Mehrspieler

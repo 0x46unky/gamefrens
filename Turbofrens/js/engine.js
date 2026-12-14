@@ -18,6 +18,9 @@ const Engine = (() => {
     coast: 0.22,        // Ausrollen ohne Gas (je s, plus 20 Einheiten/s²)
     carDmg: 0.008,
     pitRate: 35,
+    // Schanzen, Abstürze, Minen (wie in VELOCITY: Absturz 200 von 1000 Energie, Mine 70)
+    jumpMinV: 280, jumpV: 480, gravity: 900, fallTime: 1.7, fallCost: 20,
+    mineDmg: 7, mineR: 22, mineRespawn: 7,
     countdown: 3,
   };
   const turnRate = v => {
@@ -67,6 +70,7 @@ const Engine = (() => {
     const race = {
       track: tr, laps: laps || tr.laps, time: -RULES.countdown, steps: 0, cars: [], events: [], seed,
       over: false,
+      mines: tr.mines.map(m => ({ x: m.x, y: m.y, t: 0 })),
     };
     // Farben: vorgegebene behalten, die übrigen der Reihe nach vergeben
     const used = new Set(list.map(e => e.color).filter(Boolean));
@@ -85,6 +89,7 @@ const Engine = (() => {
         h: Math.atan2(tr.TY[i], tr.TX[i]), vx: 0, vy: 0, vf: 0,
         idx: i, lat, lap: -1, s: 0, prog: 0,
         energy: 100, boostT: 0, dashT: 0, wallT: 0, inPit: false,
+        z: 0, vz: 0, fallT: 0, fallIdx: 0, spinT: 0,
         steer: 0, brake: false, boost: false,
         finished: false, finishTime: 0, retired: false,
         lapStart: 0, lapTimes: [], bestLap: 0,
@@ -163,7 +168,23 @@ const Engine = (() => {
         break;
       }
     }
-    want = clamp(want, -tr.width / 2 + 22, tr.width / 2 - 22);
+    // ohne Leitplanke und vor Schanzen/Lücken: mittig bleiben
+    let edge = tr.width / 2 - 22, jumpAhead = false;
+    for (let k = 0; k <= 40; k += 4) {
+      const q = (car.idx + k) % n;
+      if (!tr.rail[q]) edge = Math.min(edge, tr.width * 0.18);
+      if (tr.gap[q]) jumpAhead = true;
+    }
+    for (const jp of tr.jumps) { const d = (jp.i0 - car.idx + n) % n; if (d < 70) { jumpAhead = true; edge = Math.min(edge, 20); } }
+    for (const m of race.mines) {
+      if (m.t > 0) continue;
+      const dx = m.x - car.x, dy = m.y - car.y;
+      if (dx * dx + dy * dy < 160 * 160 && dx * Math.cos(car.h) + dy * Math.sin(car.h) > 0) {
+        const ml = (m.x - tr.X[car.idx]) * tr.NX[car.idx] + (m.y - tr.Y[car.idx]) * tr.NY[car.idx];
+        if (Math.abs(want - ml) < 40) want = ml + (ml > 0 ? -45 : 45);
+      }
+    }
+    want = clamp(want, -edge, edge);
     ai.lane += clamp(want - ai.lane, -90 * DT, 90 * DT);
     const look = Math.round((50 + v * 0.3) / tr.step);
     const j = (car.idx + look) % n;
@@ -174,7 +195,9 @@ const Engine = (() => {
     let vs = Infinity;
     for (let k = 2; k <= 10; k += 2) vs = Math.min(vs, tr.vsafe[(car.idx + k) % n]);
     const top = RULES.vmax * ai.skill * ai.rubber;
-    car.brake = car.vf > Math.min(vs * (0.92 + ai.skill * 0.1), top * 1.6) + 15;
+    const careful = edge < tr.width * 0.2 && !jumpAhead ? 0.88 : 1;   // ohne Leitplanke vorsichtiger
+    car.brake = car.vf > Math.min(vs * (0.92 + ai.skill * 0.1) * careful, top * 1.6) + 15;
+    if (jumpAhead) car.brake = false;
     car.topMul = ai.skill * ai.rubber;
     car.gas = true;
     // Boost auf langen Geraden
@@ -195,6 +218,14 @@ const Engine = (() => {
       car.vf = Math.hypot(car.vx, car.vy);
       return;
     }
+    if (car.fallT > 0) {                       // stürzt ab
+      car.fallT -= DT;
+      car.vz -= RULES.gravity * DT; car.z += car.vz * DT;
+      car.x += car.vx * DT * 0.6; car.y += car.vy * DT * 0.6;
+      if (car.fallT <= 0) recover(race, car);
+      return;
+    }
+    const air = car.z > 0 || car.vz > 0;
     const fx = Math.cos(car.h), fy = Math.sin(car.h);
     let vf = car.vx * fx + car.vy * fy;
     let vl = -car.vx * fy + car.vy * fx;
@@ -211,7 +242,7 @@ const Engine = (() => {
     if (car.dashT > 0) { target = Math.max(target, RULES.dashV); car.dashT -= DT; }
     if (race.time < 0) target = 0;
     const gas = car.gas || car.boostT > 0 || car.dashT > 0;
-    if (brake) vf = Math.max(0, vf - RULES.brake * DT);
+    if (air) { /* in der Luft bleibt das Tempo */ } else if (brake) vf = Math.max(0, vf - RULES.brake * DT);
     else if (!gas) vf = Math.max(0, vf - (vf * RULES.coast + 20) * DT);
     else if (vf < target) {
       const extra = car.boostT > 0 || car.dashT > 0 ? 3 : 1;
@@ -219,8 +250,9 @@ const Engine = (() => {
     } else vf -= (vf - target) * RULES.drag * DT;
     if (vf < 0) vf *= 0.9;
     // Lenken
-    car.h = wrapA(car.h + car.steer * turnRate(vf) * (brake ? RULES.brakeTurn : 1) * DT);
-    vl *= Math.exp(-(brake ? RULES.brakeGrip : RULES.grip) * DT);
+    if (car.spinT > 0) { car.spinT -= DT; car.h = wrapA(car.h + 9 * DT); }
+    else car.h = wrapA(car.h + car.steer * turnRate(vf) * (brake ? RULES.brakeTurn : 1) * (air ? 0.5 : 1) * DT);
+    vl *= Math.exp(-(air ? 1.5 : (brake ? RULES.brakeGrip : RULES.grip) * tr.grip) * DT);
     const nfx = Math.cos(car.h), nfy = Math.sin(car.h);
     // Geschwindigkeit bleibt beim Lenken erhalten; der Seitenanteil baut sich über die Haftung ab
     car.vx = fx * vf - fy * vl;
@@ -230,11 +262,50 @@ const Engine = (() => {
     car.vf = vf2;
     car.x += car.vx * DT;
     car.y += car.vy * DT;
+    if (air) {
+      car.vz -= RULES.gravity * DT;
+      car.z += car.vz * DT;
+      if (car.z <= 0) { car.z = 0; car.vz = 0; race.events.push({ type: 'land', car }); }
+    }
     updateTrackPos(race, car);
+    if (car.z > 0) return;                     // in der Luft: keine Leitplanken, Felder, Minen
+    // Abgrund: Lücke oder über den Rand ohne Leitplanke
+    if (tr.gap[car.idx] || (!tr.rail[car.idx] && Math.abs(car.lat) > tr.width / 2)) {
+      car.fallT = RULES.fallTime; car.fallIdx = car.idx; car.vz = -60; car.boostT = 0; car.dashT = 0;
+      race.events.push({ type: 'fall', car });
+      return;
+    }
+    // Schanze
+    if (car.vf >= RULES.jumpMinV) {
+      for (const jp of tr.jumps) {
+        if ((car.idx - jp.i0 + tr.n) % tr.n <= jp.len) {
+          // die Schanze richtet die Flugbahn halb zur Fahrbahn aus
+          const sp = Math.max(car.vf, RULES.jumpV), i = car.idx;
+          const mv = Math.atan2(car.vy, car.vx), ta = Math.atan2(tr.TY[i], tr.TX[i]);
+          const dirA = mv + wrapA(ta - mv) * 0.5;
+          car.vx = Math.cos(dirA) * sp; car.vy = Math.sin(dirA) * sp; car.vf = sp;
+          car.vz = 160 + car.vf * 0.25; car.z = 0.01;
+          race.events.push({ type: 'jump', car });
+          return;
+        }
+      }
+    }
+    // Minen
+    for (const m of race.mines) {
+      if (m.t > 0) continue;
+      const dx = m.x - car.x, dy = m.y - car.y;
+      if (dx * dx + dy * dy < RULES.mineR * RULES.mineR) {
+        m.t = RULES.mineRespawn;
+        car.energy -= RULES.mineDmg;
+        car.vx /= 3; car.vy /= 3; car.vf /= 3; car.boostT = 0;
+        car.spinT = 0.6;
+        race.events.push({ type: 'mine', car, mine: m });
+      }
+    }
     // Leitplanken
     const lim = tr.width / 2 - RULES.radius;
     car.wallT -= DT;
-    if (Math.abs(car.lat) > lim) {
+    if (tr.rail[car.idx] && Math.abs(car.lat) > lim) {
       const sg = Math.sign(car.lat), i = car.idx;
       const nx = tr.NX[i] * sg, ny = tr.NY[i] * sg;
       const over = Math.abs(car.lat) - lim;
@@ -278,7 +349,25 @@ const Engine = (() => {
     }
   }
 
+  /** Bergung nach Absturz: auf der Ideallinie hinter der Gefahr absetzen. */
+  function recover(race, car) {
+    const tr = race.track, n = tr.n;
+    let j = (car.fallIdx + 10) % n;
+    for (let k = 0; k < n && (tr.gap[j] || tr.gap[(j + 4) % n]); k++) j = (j + 1) % n;
+    for (const jp of tr.jumps) if ((j - jp.i0 + n) % n <= jp.len) j = (jp.i0 + jp.len + 30) % n;
+    car.x = tr.X[j]; car.y = tr.Y[j];
+    car.h = Math.atan2(tr.TY[j], tr.TX[j]);
+    car.vx = Math.cos(car.h) * 150; car.vy = Math.sin(car.h) * 150; car.vf = 150;
+    car.z = 0; car.vz = 0; car.fallT = 0; car.spinT = 0;
+    if (car.ai) car.ai.lane = 0;
+    updateTrackPos(race, car);
+    car.energy -= RULES.fallCost;
+    race.events.push({ type: 'recover', car });
+    if (car.energy <= 0 && !car.finished) { car.energy = 0; car.retired = true; race.events.push({ type: 'retire', car }); }
+  }
+
   function collide(race, a, b) {
+    if (a.z > 4 || b.z > 4 || a.fallT > 0 || b.fallT > 0) return;
     const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy, min = RULES.radius * 2;
     if (d2 >= min * min || d2 === 0) return;
     const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, over = min - d;
@@ -304,6 +393,7 @@ const Engine = (() => {
     const cars = race.cars;
     race.time += DT;
     race.steps++;
+    for (const m of race.mines) if (m.t > 0) m.t -= DT;
     // Gummiband: Computer-Fahrer weit vor dem besten Menschen werden etwas langsamer, weit dahinter schneller
     let lead = -Infinity;
     for (const c of cars) if (c.human && !c.retired) lead = Math.max(lead, c.prog);

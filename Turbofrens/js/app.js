@@ -1,6 +1,6 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 4;
+  const APP_VERSION = 5;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
@@ -8,7 +8,7 @@ const App = (() => {
   const isTouch = Input.hasTouch();
 
   const settings = {
-    track: 'neon',
+    track: Tracks.DEFS.some(d => d.id === localStorage.getItem('turbo.track')) ? localStorage.getItem('turbo.track') : 'neon',
     diff: localStorage.getItem('turbo.diff') || 'normal',
     steer: localStorage.getItem('turbo.steer') || (isTouch ? 'tilt' : 'keys'),
   };
@@ -17,7 +17,7 @@ const App = (() => {
   // Zustand
   let race = null, me = null, kind = 'attract';   // attract | solo | mp
   let paused = false, acc = 0, last = 0, clock = 0;
-  let camH = 0, camCar = null, steerSm = 0, boostVis = 0;
+  let camH = 0, camZ = 0, camCar = null, steerSm = 0, boostVis = 0;
   let resultShown = false, resultFinal = false, myDoneAt = 0, stepCount = 0;
   let lowBeep = 0, boostTold = false, pitTold = 0, lastCount = null, bannerUntil = 0;
   let wakeLock = null;
@@ -60,14 +60,15 @@ const App = (() => {
 
   // ---------- Menü ----------
   function buildMenu() {
-    const segT = $('seg-track');
-    segT.innerHTML = '';
-    for (const d of Tracks.DEFS) {
-      const b = document.createElement('button');
-      b.type = 'button'; b.dataset.v = d.id; b.textContent = d.name[I18n.lang] || d.name.de;
-      segT.appendChild(b);
-    }
-    for (const [id, key] of [['seg-track', 'track'], ['seg-diff', 'diff'], ['seg-steer', 'steer']]) {
+    const sel = $('sel-track');
+    sel.innerHTML = '';
+    Tracks.DEFS.forEach((d, k) => {
+      const o = document.createElement('option');
+      o.value = d.id; o.textContent = `${k + 1}. ${d.name[I18n.lang] || d.name.de}`;
+      sel.appendChild(o);
+    });
+    sel.value = settings.track;
+    for (const [id, key] of [['seg-diff', 'diff'], ['seg-steer', 'steer']]) {
       $(id).querySelectorAll('button').forEach(b => {
         b.classList.toggle('active', b.dataset.v === settings[key]);
         if (id === 'seg-steer' && b.dataset.v === 'tilt') b.disabled = !isTouch;
@@ -83,7 +84,13 @@ const App = (() => {
   }
 
   function bindMenu() {
-    for (const [id, key] of [['seg-track', 'track'], ['seg-diff', 'diff'], ['seg-steer', 'steer']]) {
+    $('sel-track').addEventListener('change', e => {
+      settings.track = e.target.value;
+      localStorage.setItem('turbo.track', settings.track);
+      buildMenu();
+      if (kind === 'attract') newAttract();       // Demo-Rennen zeigt die gewählte Strecke
+    });
+    for (const [id, key] of [['seg-diff', 'diff'], ['seg-steer', 'steer']]) {
       $(id).addEventListener('click', e => {
         const b = e.target.closest('button');
         if (!b || b.disabled) return;
@@ -182,10 +189,14 @@ const App = (() => {
     $('hud-of').textContent = '/' + race.cars.length;
   }
 
-  function startAttract() {
-    const r = Engine.createRace({ entries: [], seed: (Math.random() * 1e9) | 0, difficulty: 'hard' });
+  function newAttract() {
+    const r = Engine.createRace({ trackId: settings.track, entries: [], seed: (Math.random() * 1e9) | 0, difficulty: 'hard' });
     r.time = -0.5;
     begin(r, null, 'attract');
+  }
+
+  function startAttract() {
+    newAttract();
     show('ov-menu', true);
     buildMenu();
   }
@@ -277,6 +288,10 @@ const App = (() => {
         case 'lap': Sound.lap(); toast(t_('lapMsg', { n: Engine.lapOf(race, me) })); break;
         case 'final': Sound.final(); toast(t_('finalLap')); break;
         case 'finish': Sound.finish(); banner(t_('finish'), true, 1500); vibrate([60, 40, 60]); myDone(); break;
+        case 'jump': Sound.jump(); break;
+        case 'land': Sound.land(); vibrate(30); break;
+        case 'fall': Sound.fall(); toast(t_('fallMsg'), true, 1800); vibrate(200); break;
+        case 'mine': Sound.mine(); toast(t_('mineMsg'), true, 1200); vibrate(150); break;
         case 'retire': Sound.retire(); toast(t_('retiredMsg'), true, 2500); vibrate(300); myDone(); break;
       }
     }
@@ -361,7 +376,8 @@ const App = (() => {
     const boosting = c.boostT > 0 || c.dashT > 0 ? 1 : 0;
     boostVis += (boosting - boostVis) * (1 - Math.exp(-4 * dt));
     const roll = (c === me ? steerSm : c.steer || 0) * 0.03;
-    Render.frame(race, { x: c.rx, y: c.ry, h: camH, boost: boostVis }, c, clock, roll);
+    camZ += (Math.max(0, c.z || 0) - camZ) * (1 - Math.exp(-10 * dt));
+    Render.frame(race, { x: c.rx, y: c.ry, h: camH, boost: boostVis, z: camZ }, c, clock, roll);
     if (kind !== 'attract') hud(now);
   }
 
@@ -406,11 +422,7 @@ const App = (() => {
 
   function toLobby() {
     if (!Versus.room) { toMenu(); return; }
-    if (kind !== 'attract') {
-      const r = Engine.createRace({ entries: [], seed: (Math.random() * 1e9) | 0, difficulty: 'hard' });
-      r.time = -0.5;
-      begin(r, null, 'attract');
-    }
+    if (kind !== 'attract') newAttract();
     show('ov-menu', false);
     show('ov-lobby', true);
     renderLobby();
@@ -456,6 +468,7 @@ const App = (() => {
         p: Math.round(me.prog), l: me.lap, e: Math.round(me.energy), st: Math.round(me.steer * 100) / 100,
         b: me.boostT > 0 || me.dashT > 0 ? 1 : 0, f: me.finished ? Math.round(me.finishTime * 1000) : 0,
         r: me.retired ? 1 : 0, bl: Math.round((me.bestLap || 0) * 1000),
+        z: Math.round(me.z || 0), fa: me.fallT > 0 ? 1 : 0,
       });
     } else if (me && stepCount % 60 === 0) {
       Versus.send('car', { x: R1(me.x), y: R1(me.y), h: me.h, vx: 0, vy: 0, p: Math.round(me.prog), l: me.lap, e: Math.round(me.energy),
@@ -467,7 +480,7 @@ const App = (() => {
         Versus.send('bots', {
           c: bots.map(b => [R1(b.x), R1(b.y), Math.round(b.h * 1000) / 1000, R1(b.vx), R1(b.vy), Math.round(b.prog), b.lap,
             Math.round(b.energy), Math.round(b.steer * 100) / 100, b.boostT > 0 || b.dashT > 0 ? 1 : 0,
-            b.finished ? Math.round(b.finishTime * 1000) : 0, b.retired ? 1 : 0]),
+            b.finished ? Math.round(b.finishTime * 1000) : 0, b.retired ? 1 : 0, Math.round(b.z || 0), b.fallT > 0 ? 1 : 0]),
         });
       }
     }
@@ -485,6 +498,7 @@ const App = (() => {
     if (d.f && !c.finished) { c.finished = true; c.finishTime = num(d.f) / 1000; }
     if (d.r) c.retired = true;
     if (d.bl) c.bestLap = num(d.bl) / 1000;
+    c.z = num(d.z); c.fallT = d.fa ? 1 : 0;
   }
 
   function netSmooth(c, dt, now) {
@@ -527,7 +541,7 @@ const App = (() => {
       d.c.forEach((a, i) => {
         const c = bots[i];
         if (!c || c.local || !Array.isArray(a)) return;
-        applyNet(c, { x: a[0], y: a[1], h: a[2], vx: a[3], vy: a[4], p: a[5], l: a[6], e: a[7], st: a[8], b: a[9], f: a[10], r: a[11] });
+        applyNet(c, { x: a[0], y: a[1], h: a[2], vx: a[3], vy: a[4], p: a[5], l: a[6], e: a[7], st: a[8], b: a[9], f: a[10], r: a[11], z: a[12], fa: a[13] });
       });
     });
     Versus.on('gone', id => {

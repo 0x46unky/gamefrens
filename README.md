@@ -17,7 +17,7 @@ Supabase-Projekt, daher gilt ein Spieler-Code überall.
 | Tankfrens | Panzer im Labyrinth mit abprallenden Geschossen, Mehrspieler 2–8 | [Tankfrens/](Tankfrens/) |
 | Jumpfrens | Endlos-Läufer mit Doppelsprung, Tageslauf gegen die Geister der Freunde | [Jumpfrens/](Jumpfrens/) |
 | Bombfrens | Bomben-Labyrinth mit Extras, solo gegen Computer oder Mehrspieler 2–8 | [Bombfrens/](Bombfrens/) |
-| Turbofrens | Neon-Gleiterrennen in Mode-7-Optik, Neigungssteuerung, solo gegen Computer oder Mehrspieler 2–8 | [Turbofrens/](Turbofrens/) |
+| Turbofrens | Neon-Gleiterrennen in Mode-7-Optik mit 8 Strecken, Neigungssteuerung, solo gegen Computer oder Mehrspieler 2–8 | [Turbofrens/](Turbofrens/) |
 | 10 Jahre Die Unternehmensberater | Grußvideo als Retro-3D-Demo (kein Spiel), lässt sich als Video speichern | [Berater/](Berater/) |
 
 ## Lokal starten

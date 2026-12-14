@@ -155,6 +155,8 @@ button.link { background: none; border: 0; color: var(--teal); text-decoration: 
 .result-list li .nm { flex: 1; text-align: left; display: flex; align-items: center; gap: .4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .result-list li .tm { font-variant-numeric: tabular-nums; }
 .dot { width: .7rem; height: .7rem; border-radius: 50%; display: inline-block; flex: none; }
+.sel { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: .4rem .6rem;
+  font: inherit; font-weight: 700; font-size: .9rem; min-width: 11rem; }
 .sens { display: flex; align-items: center; gap: .5rem; }
 .sens-range { width: 9rem; accent-color: var(--accent); padding: 0; }
 .sens-val { font-size: .75rem; color: var(--muted); min-width: 4.6rem; text-align: right; font-variant-numeric: tabular-nums; }

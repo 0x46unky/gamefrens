@@ -4,7 +4,8 @@
 const Render = (() => {
   const CAM_H = 30, CAM_BACK = 62, FAR = 3000, FOG0 = 600;
   const TEX = 2048;                      // Texturgröße (Texel) für die ganze Welt
-  const HAZE = [86, 22, 112];            // Nebelfarbe am Horizont
+  let haze = [86, 22, 112];              // Nebelfarbe am Horizont (je Strecke)
+  const images = {};                     // Skyline-Bilder: src -> Image
   const MAG = '#ff2bd6', CYAN = '#29f0ff';
 
   let canvas, ctx, buf, bctx, img, pix, W = 0, H = 0, HY = 0, F = 1;
@@ -53,125 +54,231 @@ const Render = (() => {
   }
 
   // ---------- Strecke backen ----------
+  // Farbpalette je Strecke: Neonstadt eigene Werte (Berater-Look), sonst aus den VELOCITY-Farben
+  function paletteOf(tr) {
+    const th = tr.theme;
+    if (!th) {
+      return {
+        neon: true, glow: 'rgba(255,43,214,.12)', shoulder: '#0b0516', railA: MAG, seam: '#3a0f5a', railB: CYAN,
+        road: '#241640', stripe: 'rgba(167,123,243,', speck: ['rgba(10,4,20,.5)', 'rgba(167,123,243,.18)'],
+        lane: 'rgba(241,236,250,.32)', pit0: 'rgba(46,196,182,.30)', pit1: '#2ec4b6', chkW: '#f1ecfa', chkB: '#12081f',
+        lampA: MAG, lampB: CYAN, haze: [86, 22, 112], horizon: 'rgba(255,90,220,.75)',
+      };
+    }
+    const C = th.colors, h = hex(th.sky[th.sky.length - 1][1]);
+    return {
+      neon: false, glow: rgba(hex(C.glowA), 0.35), shoulder: C.rframe, railA: C.lampA, seam: C.rframe, railB: C.lampB,
+      road: C.asph0, stripe: `rgba(${hex(C.edge).join(',')},`,
+      speck: [rgba(hex(C.asph1), 0.9), rgba(hex(C.dot), 0.5)], lane: rgba(hex(C.edge), 0.35),
+      pit0: rgba(hex(C.pit0), 0.75), pit1: C.pit1, chkW: C.chkW, chkB: C.chkB,
+      lampA: C.lampA, lampB: C.lampB, haze: h, horizon: rgba(mix(h, [255, 255, 255], 0.35), 0.6),
+      floor0: C.f0, floor1: C.f1, rim: C.frim, metal: C.rmetal, below: th.below, w: [C.w0, C.w1, C.w2, C.w3],
+    };
+  }
+
+  /** Zusammenhängende Bereiche mit arr[i] === v (ringförmig) als [i0, i1]. */
+  function runs(arr, v) {
+    const n = arr.length, out = [];
+    let start = -1;
+    for (let k = 0; k <= n; k++) {
+      const on = k < n && arr[k] === v;
+      if (on && start < 0) start = k;
+      if (!on && start >= 0) { out.push([start, k - 1]); start = -1; }
+    }
+    if (out.length > 1 && out[0][0] === 0 && out[out.length - 1][1] === n - 1) {   // über den Nullpunkt
+      const last = out.pop(); out[0][0] = last[0] - n;
+    }
+    return out;
+  }
+
   function bake(tr) {
     if (world && world.trackId === tr.id) return;
-    const size = tr.size, s = TEX / size;
+    pano = null; sky = null;
+    const pal = paletteOf(tr);
+    haze = pal.haze;
+    const size = tr.size, s = TEX / size, Wd = tr.width, n = tr.n;
     const c = document.createElement('canvas');
     c.width = c.height = TEX;
     const g = c.getContext('2d');
     const R = Engine.rng(52375);
     g.scale(s, s);
-    // Stadtboden: Blöcke mit Dächern, Straßen mit Cyan-Raster
-    g.fillStyle = '#120820'; g.fillRect(0, 0, size, size);
     const BL = 256;
-    for (let bx = 0; bx < size; bx += BL) {
-      for (let by = 0; by < size; by += BL) {
-        const cols = ['#1d0f33', '#221238', '#190c2c', '#25143f'];
-        const split = R() < 0.5;
-        const parts = split ? [[bx + 26, by + 26, BL / 2 - 34, BL - 52], [bx + BL / 2 + 8, by + 26, BL / 2 - 34, BL - 52]]
-          : [[bx + 26, by + 26, BL - 52, BL - 52]];
-        for (const [x, y, w, h] of parts) {
-          g.fillStyle = cols[(R() * cols.length) | 0]; g.fillRect(x, y, w, h);
-          g.strokeStyle = 'rgba(167,123,243,.18)'; g.lineWidth = 3; g.strokeRect(x + 4, y + 4, w - 8, h - 8);
-          // Dachaufbauten und Lichter
-          for (let k = 0; k < 3; k++) {
-            g.fillStyle = 'rgba(10,4,20,.55)';
-            g.fillRect(x + 12 + R() * (w - 50), y + 12 + R() * (h - 50), 14 + R() * 24, 14 + R() * 24);
-          }
-          for (let k = 0; k < 6; k++) {
-            g.fillStyle = R() < 0.5 ? 'rgba(41,240,255,.8)' : R() < 0.5 ? 'rgba(255,43,214,.8)' : 'rgba(228,208,255,.7)';
-            g.fillRect(x + 8 + R() * (w - 16), y + 8 + R() * (h - 16), 5, 5);
+    const at = (i, lat) => { i = ((i % n) + n) % n; return [tr.X[i] + tr.NX[i] * lat, tr.Y[i] + tr.NY[i] * lat]; };
+    const path = new Path2D();
+    path.moveTo(tr.X[0], tr.Y[0]);
+    for (let i = 1; i < n; i++) path.lineTo(tr.X[i], tr.Y[i]);
+    path.closePath();
+    const sub = ([i0, i1]) => {
+      const p = new Path2D();
+      for (let i = i0; i <= i1; i++) { const q = at(i, 0); i === i0 ? p.moveTo(q[0], q[1]) : p.lineTo(q[0], q[1]); }
+      return p;
+    };
+    const quad = (i0, i1, l0, l1) => {
+      g.beginPath();
+      for (let i = i0; i <= i1; i++) { const q = at(i, l0); g.lineTo(q[0], q[1]); }
+      for (let i = i1; i >= i0; i--) { const q = at(i, l1); g.lineTo(q[0], q[1]); }
+      g.closePath();
+    };
+
+    if (pal.neon) {
+      // Stadtboden: Blöcke mit Dächern, Straßen mit Cyan-Raster
+      g.fillStyle = '#120820'; g.fillRect(0, 0, size, size);
+      for (let bx = 0; bx < size; bx += BL) {
+        for (let by = 0; by < size; by += BL) {
+          const cols = ['#1d0f33', '#221238', '#190c2c', '#25143f'];
+          const split = R() < 0.5;
+          const parts = split ? [[bx + 26, by + 26, BL / 2 - 34, BL - 52], [bx + BL / 2 + 8, by + 26, BL / 2 - 34, BL - 52]]
+            : [[bx + 26, by + 26, BL - 52, BL - 52]];
+          for (const [x, y, w, h] of parts) {
+            g.fillStyle = cols[(R() * cols.length) | 0]; g.fillRect(x, y, w, h);
+            g.strokeStyle = 'rgba(167,123,243,.18)'; g.lineWidth = 3; g.strokeRect(x + 4, y + 4, w - 8, h - 8);
+            for (let k = 0; k < 3; k++) {
+              g.fillStyle = 'rgba(10,4,20,.55)';
+              g.fillRect(x + 12 + R() * (w - 50), y + 12 + R() * (h - 50), 14 + R() * 24, 14 + R() * 24);
+            }
+            for (let k = 0; k < 6; k++) {
+              g.fillStyle = R() < 0.5 ? 'rgba(41,240,255,.8)' : R() < 0.5 ? 'rgba(255,43,214,.8)' : 'rgba(228,208,255,.7)';
+              g.fillRect(x + 8 + R() * (w - 16), y + 8 + R() * (h - 16), 5, 5);
+            }
           }
         }
       }
+      g.strokeStyle = 'rgba(41,240,255,.28)'; g.lineWidth = 4;
+      g.beginPath();
+      for (let v = 0; v <= size; v += BL) { g.moveTo(v, 0); g.lineTo(v, size); g.moveTo(0, v); g.lineTo(size, v); }
+      g.stroke();
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      const layer = (w, col) => { g.lineWidth = w; g.strokeStyle = col; g.stroke(path); };
+      layer(Wd + 90, 'rgba(255,43,214,.10)');
+      layer(Wd + 60, 'rgba(255,43,214,.14)');
+      layer(Wd + 40, pal.shoulder);
+      layer(Wd + 24, pal.railA);
+      layer(Wd + 14, pal.seam);
+      layer(Wd + 8, pal.railB);
+      layer(Wd, pal.road);
+    } else {
+      // Außenfläche (Wasser, Sand, Eis, Schlacke, All …): Grundfarbe mit Flecken und Glanzpunkten
+      g.fillStyle = pal.w[1]; g.fillRect(0, 0, size, size);
+      for (let k = 0; k < 1600; k++) {
+        g.fillStyle = pal.w[R() < 0.5 ? 0 : 2];
+        g.globalAlpha = 0.35 + R() * 0.4;
+        const w = 30 + R() * 160, h = 8 + R() * 30;
+        g.fillRect(R() * size, R() * size, w, h);
+      }
+      g.globalAlpha = 1;
+      for (let k = 0; k < 2500; k++) {
+        g.fillStyle = R() < 0.7 ? pal.w[3] : pal.w[2];
+        g.fillRect(R() * size, R() * size, 6, 6);
+      }
+      // Plattform und Leitplanken nur dort, wo es Leitplanken gibt
+      const railRuns = runs(tr.rail, 1), openRuns = runs(tr.rail, 0);
+      g.lineJoin = 'round';
+      const closed = openRuns.length === 0;
+      const strokeRail = (w, col) => {
+        g.lineWidth = w; g.strokeStyle = col;
+        if (closed) g.stroke(path); else for (const r of railRuns) g.stroke(sub(r));
+      };
+      g.lineCap = closed ? 'round' : 'butt';
+      strokeRail(Wd + 236, pal.rim);
+      strokeRail(Wd + 226, pal.floor0);
+      // Plattform-Raster
+      g.save();
+      g.lineWidth = Wd + 220; g.strokeStyle = pal.floor1;
+      g.setLineDash([12, 52]);
+      if (closed) g.stroke(path); else for (const r of railRuns) g.stroke(sub(r));
+      g.restore();
+      strokeRail(Wd + 52, pal.glow);
+      strokeRail(Wd + 28, pal.railA);
+      strokeRail(Wd + 18, pal.seam);
+      strokeRail(Wd + 12, pal.metal);
+      strokeRail(Wd + 6, pal.railB);
+      // ohne Leitplanke: gelb-schwarze Gefahrenkante
+      for (const r of openRuns) {
+        const p = sub(r);
+        g.lineCap = 'butt';
+        g.lineWidth = Wd + 12; g.strokeStyle = '#f8d020'; g.stroke(p);
+        g.save(); g.setLineDash([18, 18]); g.strokeStyle = '#181008'; g.stroke(p); g.restore();
+      }
+      g.lineCap = 'round';
+      g.lineWidth = Wd; g.strokeStyle = pal.road; g.stroke(path);
     }
-    g.strokeStyle = 'rgba(41,240,255,.28)'; g.lineWidth = 4;
-    g.beginPath();
-    for (let v = 0; v <= size; v += BL) { g.moveTo(v, 0); g.lineTo(v, size); g.moveTo(0, v); g.lineTo(size, v); }
-    g.stroke();
-
-    // Straße
-    const path = new Path2D();
-    path.moveTo(tr.X[0], tr.Y[0]);
-    for (let i = 1; i < tr.n; i++) path.lineTo(tr.X[i], tr.Y[i]);
-    path.closePath();
-    const Wd = tr.width;
-    g.lineJoin = 'round'; g.lineCap = 'round';
-    const layer = (w, col) => { g.lineWidth = w; g.strokeStyle = col; g.stroke(path); };
-    layer(Wd + 90, 'rgba(255,43,214,.10)');
-    layer(Wd + 60, 'rgba(255,43,214,.14)');
-    layer(Wd + 40, '#0b0516');
-    layer(Wd + 24, MAG);
-    layer(Wd + 14, '#3a0f5a');
-    layer(Wd + 8, CYAN);
-    layer(Wd, '#241640');
     // Querstreifen und Sprenkel (Tempogefühl)
-    const at = (i, lat) => [tr.X[i] + tr.NX[i] * lat, tr.Y[i] + tr.NY[i] * lat];
     g.lineCap = 'butt';
-    for (let i = 0; i < tr.n; i += 8) {
+    for (let i = 0; i < n; i += 8) {
       const a = at(i, -Wd / 2 + 2), b = at(i, Wd / 2 - 2);
-      g.strokeStyle = (i / 8) % 4 === 0 ? 'rgba(167,123,243,.20)' : 'rgba(167,123,243,.08)';
+      g.strokeStyle = pal.stripe + ((i / 8) % 4 === 0 ? '.20)' : '.08)');
       g.lineWidth = (i / 8) % 4 === 0 ? 6 : 3;
       g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
     }
-    for (let k = 0; k < tr.n * 3; k++) {
-      const i = (R() * tr.n) | 0, p = at(i, (R() - 0.5) * (Wd - 10));
-      g.fillStyle = R() < 0.5 ? 'rgba(10,4,20,.5)' : 'rgba(167,123,243,.18)';
+    for (let k = 0; k < n * 3; k++) {
+      const i = (R() * n) | 0, p = at(i, (R() - 0.5) * (Wd - 10));
+      g.fillStyle = pal.speck[R() < 0.5 ? 0 : 1];
       g.fillRect(p[0], p[1], 4, 4);
     }
     // Fahrbahnmarkierung
-    g.strokeStyle = 'rgba(241,236,250,.32)'; g.lineWidth = 3;
+    g.strokeStyle = pal.lane; g.lineWidth = 3;
     for (const lat of [-Wd / 6, Wd / 6]) {
-      for (let i = 0; i < tr.n; i += 10) {
-        const a = at(i, lat), b = at((i + 4) % tr.n, lat);
+      for (let i = 0; i < n; i += 10) {
+        const a = at(i, lat), b = at(i + 4, lat);
         g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
       }
     }
     // Box
     const p = tr.pit;
-    g.fillStyle = 'rgba(46,196,182,.30)';
-    g.beginPath();
-    for (let i = p.i0; i <= p.i1; i++) { const q = at(i, p.lat0); g.lineTo(q[0], q[1]); }
-    for (let i = p.i1; i >= p.i0; i--) { const q = at(i, p.lat1); g.lineTo(q[0], q[1]); }
-    g.closePath(); g.fill();
-    g.strokeStyle = '#2ec4b6'; g.lineWidth = 3; g.stroke();
-    g.strokeStyle = 'rgba(46,196,182,.75)'; g.lineWidth = 5;
+    g.fillStyle = pal.pit0;
+    quad(p.i0, p.i1, p.lat0, p.lat1); g.fill();
+    g.strokeStyle = pal.pit1; g.lineWidth = 3; g.stroke();
+    g.lineWidth = 5;
     for (let i = p.i0 + 4; i < p.i1 - 2; i += 6) {
       const a = at(i, p.lat0 + 10), b = at(i + 3, p.lat1 - 8);
       g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
     }
     // Beschleunigerfelder: gelbe Pfeile
     for (const d of tr.dash) {
-      const i0 = d.i, i1 = (d.i + d.len) % tr.n;
       g.fillStyle = '#4a2a10';
-      g.beginPath();
-      for (const [i, l] of [[i0, d.lat - 22], [i1, d.lat - 22], [i1, d.lat + 22], [i0, d.lat + 22]]) { const q = at(i, l); g.lineTo(q[0], q[1]); }
-      g.closePath(); g.fill();
+      quad(d.i, d.i + d.len, d.lat - 22, d.lat + 22); g.fill();
       g.strokeStyle = '#f08a4b'; g.lineWidth = 3; g.stroke();
       g.strokeStyle = '#f4b942'; g.lineWidth = 6; g.lineJoin = 'miter';
       for (let k = 0; k < 3; k++) {
-        const ib = (d.i + k * 2) % tr.n, it = (ib + 2) % tr.n;
+        const ib = d.i + k * 2, it = ib + 2;
         const a = at(ib, d.lat - 16), m = at(it, d.lat), b = at(ib, d.lat + 16);
         g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(m[0], m[1]); g.lineTo(b[0], b[1]); g.stroke();
       }
       g.lineJoin = 'round';
     }
-    // Startlinie (Schachbrett) und Startplätze
-    const sq = 10, rows = 2, cols = Math.floor(Wd / sq);
-    for (let r = 0; r < rows; r++) {
-      for (let k = 0; k < cols; k++) {
-        g.fillStyle = (r + k) % 2 ? '#f1ecfa' : '#12081f';
-        const lat = -Wd / 2 + k * sq, i = (r === 0 ? 0 : tr.n - 1);
-        const a = at(i, lat), b = at(i, lat + sq), c2 = at((i + 1) % tr.n, lat + sq), d2 = at((i + 1) % tr.n, lat);
-        g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c2[0], c2[1]); g.lineTo(d2[0], d2[1]); g.fill();
+    // Schanzen: Querstreifen Weiß/Lampenfarbe
+    for (const j of tr.jumps) {
+      for (let k = 0; k <= j.len; k += 2) {
+        g.fillStyle = (k / 2) % 2 ? pal.lampA : '#f8f8f8';
+        quad(j.i0 + k, j.i0 + k + 2, -Wd / 2, Wd / 2); g.fill();
       }
     }
-    g.strokeStyle = 'rgba(241,236,250,.55)'; g.lineWidth = 3;
+    // Lücken: dunkle Schlucht quer über Fahrbahn und Plattform, mit Gefahrenkanten
+    for (const [i0, i1] of runs(tr.gap, 1)) {
+      g.fillStyle = '#08060f'; quad(i0, i1 + 1, -Wd / 2 - 125, Wd / 2 + 125); g.fill();
+      g.fillStyle = '#100c1c';
+      for (let i = i0 + 2; i < i1; i += 3) { quad(i, i + 1, -Wd / 2 - 125, Wd / 2 + 125); g.fill(); }
+      for (const e of [i0, i1 + 1]) {
+        g.strokeStyle = '#f8d020'; g.lineWidth = 6;
+        const a = at(e, -Wd / 2), b = at(e, Wd / 2);
+        g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+      }
+    }
+    // Startlinie (Schachbrett) und Startplätze
+    const sq = 10, cols = Math.floor(Wd / sq);
+    for (let r = 0; r < 2; r++) {
+      for (let k = 0; k < cols; k++) {
+        g.fillStyle = (r + k) % 2 ? pal.chkW : pal.chkB;
+        const lat = -Wd / 2 + k * sq, i = (r === 0 ? 0 : n - 1);
+        quad(i, i + 1, lat, lat + sq); g.fill();
+      }
+    }
+    g.strokeStyle = pal.lane; g.lineWidth = 3;
     for (let k = 0; k < 8; k++) {
       const row = k >> 1, side = k & 1 ? 1 : -1;
       const back = 40 + row * 46 + (k & 1) * 18 - 16;
-      const i = (tr.n - Math.round(back / tr.step)) % tr.n;
-      const a = at((i + 3) % tr.n, side * 34 - 12), b = at(i, side * 34 - 12), c2 = at(i, side * 34 + 12), d2 = at((i + 3) % tr.n, side * 34 + 12);
+      const i = n - Math.round(back / tr.step);
+      const a = at(i + 3, side * 34 - 12), b = at(i, side * 34 - 12), c2 = at(i, side * 34 + 12), d2 = at(i + 3, side * 34 + 12);
       g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c2[0], c2[1]); g.lineTo(d2[0], d2[1]); g.stroke();
     }
 
@@ -190,17 +297,17 @@ const Render = (() => {
       levels.push({ size: sz, data, tile: (BL * s * sz / TEX) | 0, scale: s * sz / TEX });
       src = cv;
     }
-    world = { trackId: tr.id, levels };
+    world = { trackId: tr.id, levels, pal };
 
-    // Leuchtpfosten
+    // Leuchtpfosten (nur an Leitplanken)
     pylons = [];
-    for (let i = 0; i < tr.n; i += 24) {
+    for (let i = 0; i < n; i += 24) {
+      if (!tr.rail[i] || tr.gap[i]) continue;
       for (const sd of [-1, 1]) {
         const lat = sd * (Wd / 2 + 16);
-        pylons.push({ x: tr.X[i] + tr.NX[i] * lat, y: tr.Y[i] + tr.NY[i] * lat, col: sd < 0 ? MAG : CYAN, gate: false });
+        pylons.push({ x: tr.X[i] + tr.NX[i] * lat, y: tr.Y[i] + tr.NY[i] * lat, col: hex(sd < 0 ? pal.lampA : pal.lampB), gate: false });
       }
     }
-    // Starttor
     const gl = at(4, -Wd / 2 - 18), gr = at(4, Wd / 2 + 18);
     pylons.push({ gate: true, a: gl, b: gr });
 
@@ -210,7 +317,7 @@ const Render = (() => {
     const m = mini.getContext('2d'), ms = 140 / size;
     m.translate(10, 10); m.scale(ms, ms);
     m.lineJoin = 'round';
-    m.strokeStyle = 'rgba(255,43,214,.5)'; m.lineWidth = Wd + 120; m.stroke(path);
+    m.strokeStyle = rgba(hex(pal.lampA), 0.5); m.lineWidth = Wd + 120; m.stroke(path);
     m.strokeStyle = '#f1ecfa'; m.lineWidth = Wd + 20; m.stroke(path);
     m.strokeStyle = '#2a1c45'; m.lineWidth = Wd - 30; m.stroke(path);
     const st = at(0, -Wd / 2), en = at(0, Wd / 2);
@@ -218,7 +325,13 @@ const Render = (() => {
   }
 
   // ---------- Himmel ----------
-  function buildSky() {
+  function loadImage(src) {
+    if (!images[src]) { const im = new Image(); im.onload = () => { pano = null; }; im.src = src; images[src] = im; }
+    return images[src];
+  }
+
+  function buildSky(tr) {
+    if (tr.theme) return buildThemedSky(tr.theme);
     sky = document.createElement('canvas');
     sky.width = 4; sky.height = Math.max(1, HY + 2);
     const g = sky.getContext('2d');
@@ -285,14 +398,38 @@ const Render = (() => {
     p.fillStyle = hz; p.fillRect(0, 0, PW, HY);
   }
 
+  /** Himmel aus den VELOCITY-Verlaufsfarben, darüber die Skyline als 360°-Panorama (pixelig hochskaliert). */
+  function buildThemedSky(th) {
+    sky = document.createElement('canvas');
+    sky.width = 4; sky.height = Math.max(1, HY + 2);
+    const g = sky.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, HY);
+    for (const [f, col] of th.sky) gr.addColorStop(f, col);
+    g.fillStyle = gr; g.fillRect(0, 0, 4, HY + 2);
+    const PW = Math.round(Math.PI * 2 * F);
+    pano = document.createElement('canvas');
+    pano.width = PW; pano.height = Math.max(1, HY);
+    const p = pano.getContext('2d');
+    const im = loadImage(th.skyline);
+    if (!im.complete || !im.naturalWidth) return;          // wird nach dem Laden neu gebaut
+    // ganze Anzahl Kacheln je Vollkreis, damit nichts springt; Höhe = Himmel bis zum Horizont
+    const h = HY, w0 = im.naturalWidth * h / im.naturalHeight;
+    const reps = Math.max(1, Math.round(PW / w0)), w = PW / reps;
+    p.imageSmoothingEnabled = false;
+    for (let k = 0; k < reps; k++) p.drawImage(im, Math.round(k * w), 0, Math.ceil(w) + 1, h);
+    const hz = p.createLinearGradient(0, HY * 0.8, 0, HY);
+    hz.addColorStop(0, rgba(haze, 0)); hz.addColorStop(1, rgba(haze, 0.45));
+    p.fillStyle = hz; p.fillRect(0, 0, PW, HY);
+  }
+
   // ---------- Boden ----------
   function floor(cx, cy, ch) {
     const fx = Math.cos(ch), fy = Math.sin(ch), rx = -fy, ry = fx;
     const L = world.levels;
-    const hr = HAZE[0], hg = HAZE[1], hb = HAZE[2];
+    const hr = haze[0] | 0, hg = haze[1] | 0, hb = haze[2] | 0;
     const hazeC = 0xff000000 | (hb << 16) | (hg << 8) | hr;
     for (let y = HY + 1; y < H; y++) {
-      const dy = y - HY, z = CAM_H * F / dy;
+      const dy = y - HY, z = camHgt * F / dy;
       let row = y * W;
       if (z > FAR) { pix.fill(hazeC, row, row + W); continue; }
       let fog = (z - FOG0) / (FAR - FOG0);
@@ -342,11 +479,12 @@ const Render = (() => {
 
   // ---------- Projektion ----------
   let cam = { x: 0, y: 0, h: 0, fx: 1, fy: 0 };
+  let camHgt = CAM_H;                     // Kamerahöhe: steigt mit dem eigenen Gleiter im Sprung
   function proj(x, y, w) {
     const dx = x - cam.x, dy = y - cam.y;
     const z = dx * cam.fx + dy * cam.fy;
     const xr = -dx * cam.fy + dy * cam.fx;
-    return [W / 2 + xr * F / z, HY + (CAM_H - w) * F / z, z];
+    return [W / 2 + xr * F / z, HY + (camHgt - w) * F / z, z];
   }
 
   // Gleiter-Modell: [vorwärts, rechts, hoch]
@@ -369,7 +507,8 @@ const Render = (() => {
     const col = hex(c.color);
     const h = c.rh, ch = Math.cos(h), sh = Math.sin(h);
     const roll = -(c.steer || 0) * 0.32, cr = Math.cos(roll), sr = Math.sin(roll);
-    const bob = 1.5 + Math.sin(t * 7 + c.slot) * 0.6;
+    if (c.fallT > 0 && (c.z || 0) < -12) return null;         // ist in der Tiefe verschwunden
+    const bob = 1.5 + Math.sin(t * 7 + c.slot) * 0.6 + (c.z || 0);
     const P = MV.map(([u, v, w]) => {
       const v2 = v * cr - (w - 3) * sr, w2 = v * sr + (w - 3) * cr + 3 + bob;
       return proj(c.rx + ch * u - sh * v2, c.ry + sh * u + ch * v2, w2);
@@ -377,15 +516,17 @@ const Render = (() => {
     if (P.some(p => p[2] < 4)) return null;
     const fog = Math.max(0, Math.min(1, (P[7][2] - FOG0) / (FAR - FOG0)));
     // Schatten
-    const sp = [[16, 0], [-14, -14], [-14, 14]].map(([u, v]) => proj(c.rx + ch * u - sh * v, c.ry + sh * u + ch * v, 0));
-    bctx.fillStyle = 'rgba(5,0,12,.45)';
-    bctx.beginPath(); sp.forEach(p => bctx.lineTo(p[0], p[1])); bctx.fill();
+    if (!(c.fallT > 0)) {
+      const sp = [[16, 0], [-14, -14], [-14, 14]].map(([u, v]) => proj(c.rx + ch * u - sh * v, c.ry + sh * u + ch * v, 0));
+      bctx.fillStyle = `rgba(5,0,12,${(0.45 / (1 + (c.z || 0) / 40)).toFixed(3)})`;
+      bctx.beginPath(); sp.forEach(p => bctx.lineTo(p[0], p[1])); bctx.fill();
+    }
     const faces = MF.map(([idx, sh2, kind]) => ({ idx, sh2, kind, z: idx.reduce((s, i) => s + P[i][2], 0) / idx.length }));
     faces.sort((a, b) => b.z - a.z);
-    const edge = rgba(mix(mix(col, [255, 255, 255], 0.55), HAZE, fog), 1);
+    const edge = rgba(mix(mix(col, [255, 255, 255], 0.55), haze, fog), 1);
     for (const f of faces) {
       let base = f.kind === 1 ? [41, 200, 240] : f.kind === 2 ? [30, 16, 48] : f.kind === 3 ? mix(col, [20, 10, 40], 0.45) : f.kind === 4 ? mix(col, [20, 10, 40], 0.6) : col;
-      base = mix(base.map(v => Math.min(255, v * f.sh2)), HAZE, fog);
+      base = mix(base.map(v => Math.min(255, v * f.sh2)), haze, fog);
       bctx.fillStyle = rgba(base, 1);
       bctx.beginPath();
       for (const i of f.idx) bctx.lineTo(P[i][0], P[i][1]);
@@ -413,16 +554,42 @@ const Render = (() => {
     if (a[0] < -20 || a[0] > W + 20) return;
     const fog = Math.max(0, Math.min(1, (a[2] - FOG0) / (FAR - FOG0)));
     const s = F / a[2];
-    bctx.strokeStyle = rgba(mix([109, 77, 149], HAZE, fog), 1);
+    bctx.strokeStyle = rgba(mix([109, 77, 149], haze, fog), 1);
     bctx.lineWidth = Math.max(1, 2 * s);
     bctx.beginPath(); bctx.moveTo(a[0], a[1]); bctx.lineTo(b[0], b[1]); bctx.stroke();
     const r = Math.max(0.8, 2.6 * s);
     bctx.globalCompositeOperation = 'lighter';
-    bctx.fillStyle = p.col === MAG ? rgba([255, 43, 214], 0.35 * (1 - fog)) : rgba([41, 240, 255], 0.35 * (1 - fog));
+    bctx.fillStyle = rgba(p.col, 0.35 * (1 - fog));
     bctx.beginPath(); bctx.arc(b[0], b[1], r * 1.6, 0, Math.PI * 2); bctx.fill();
     bctx.fillStyle = rgba([255, 255, 255], 0.9 * (1 - fog));
     bctx.beginPath(); bctx.arc(b[0], b[1], r * 0.8, 0, Math.PI * 2); bctx.fill();
     bctx.globalCompositeOperation = 'source-over';
+  }
+
+  function drawMine(m, t) {
+    if (m.t > 0) return;
+    const a = proj(m.x, m.y, 6);
+    if (a[2] < 8 || a[2] > FAR) return;
+    const s = F / a[2], fog = Math.max(0, Math.min(1, (a[2] - FOG0) / (FAR - FOG0)));
+    const r = Math.max(1, 7 * s);
+    bctx.fillStyle = rgba(mix([120, 118, 135], haze, fog), 1);
+    bctx.strokeStyle = rgba(mix([40, 40, 50], haze, fog), 1); bctx.lineWidth = Math.max(1, 2 * s);
+    bctx.beginPath();
+    for (let k = 0; k < 8; k++) {
+      const an = k * Math.PI / 4 + t;
+      bctx.moveTo(a[0] + Math.cos(an) * r * 0.8, a[1] + Math.sin(an) * r * 0.8);
+      bctx.lineTo(a[0] + Math.cos(an) * r * 1.5, a[1] + Math.sin(an) * r * 1.5);
+    }
+    bctx.stroke();
+    bctx.beginPath(); bctx.arc(a[0], a[1], r, 0, Math.PI * 2); bctx.fill();
+    if (Math.floor(t * 3) % 2 === 0) {
+      bctx.globalCompositeOperation = 'lighter';
+      bctx.fillStyle = rgba([255, 40, 40], 0.9 * (1 - fog));
+      bctx.beginPath(); bctx.arc(a[0], a[1] - r * 0.9, Math.max(1, r * 0.45), 0, Math.PI * 2); bctx.fill();
+      bctx.fillStyle = rgba([255, 40, 40], 0.3 * (1 - fog));
+      bctx.beginPath(); bctx.arc(a[0], a[1] - r * 0.9, r * 1.4, 0, Math.PI * 2); bctx.fill();
+      bctx.globalCompositeOperation = 'source-over';
+    }
   }
 
   function drawGate(gt, t) {
@@ -432,22 +599,23 @@ const Render = (() => {
     const a2 = proj(gt.a[0], gt.a[1], H1 - 16), b2 = proj(gt.b[0], gt.b[1], H1 - 16);
     if (a0[2] < 6 || b0[2] < 6 || a0[2] > FAR) return;
     const s = F / ((a0[2] + b0[2]) / 2);
+    const pa = world.pal.lampA, pb = world.pal.lampB;
     bctx.fillStyle = '#2a1c45';
-    bctx.strokeStyle = CYAN; bctx.lineWidth = Math.max(1, s);
+    bctx.strokeStyle = pb; bctx.lineWidth = Math.max(1, s);
     for (const [p, q] of [[a0, a1], [b0, b1]]) {
       bctx.fillRect(p[0] - 3 * s, q[1], 6 * s, p[1] - q[1]);
       bctx.strokeRect(p[0] - 3 * s, q[1], 6 * s, p[1] - q[1]);
     }
     bctx.beginPath(); bctx.moveTo(a1[0], a1[1]); bctx.lineTo(b1[0], b1[1]); bctx.lineTo(b2[0], b2[1]); bctx.lineTo(a2[0], a2[1]); bctx.closePath();
     bctx.fillStyle = '#170a2a'; bctx.fill();
-    bctx.strokeStyle = MAG; bctx.stroke();
+    bctx.strokeStyle = pa; bctx.stroke();
     // Schachbrett-Lichter
     const n = 12;
     for (let k = 0; k < n; k++) {
       const u = (k + 0.5) / n;
       const x = a1[0] + (b1[0] - a1[0]) * u, y = a1[1] + (b1[1] - a1[1]) * u + (a2[1] - a1[1]) * 0.5;
       const on = ((k + Math.floor(t * 4)) & 1) === 0;
-      bctx.fillStyle = on ? MAG : CYAN;
+      bctx.fillStyle = on ? pa : pb;
       bctx.fillRect(x - s * 2, y - s * 2, s * 4, s * 4);
     }
   }
@@ -459,9 +627,10 @@ const Render = (() => {
   function frame(race, view, me, t, tilt) {
     if (!W) resize();
     bake(race.track);
-    if (!pano) buildSky();
+    if (!pano) buildSky(race.track);
     const t0 = performance.now();
     const back = CAM_BACK * (1 + view.boost * 0.18);
+    camHgt = CAM_H + Math.max(0, view.z || 0) * 0.9;
     cam.h = view.h; cam.fx = Math.cos(view.h); cam.fy = Math.sin(view.h);
     cam.x = view.x - cam.fx * back; cam.y = view.y - cam.fy * back;
     floor(cam.x, cam.y, cam.h);
@@ -471,7 +640,7 @@ const Render = (() => {
     let off = (W / 2 - (((cam.h % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) * F) % PW;
     if (off > 0) off -= PW;
     for (let x = off; x < W; x += PW) bctx.drawImage(pano, Math.round(x), 0);
-    bctx.fillStyle = 'rgba(255,90,220,.75)'; bctx.fillRect(0, HY, W, 1);
+    bctx.fillStyle = world.pal.horizon; bctx.fillRect(0, HY, W, Math.max(1, RS >> 1));
 
     // Objekte nach Entfernung
     const items = [];
@@ -480,6 +649,10 @@ const Render = (() => {
       const z = (px - cam.x) * cam.fx + (py - cam.y) * cam.fy;
       if (z > 6 && z < FAR) items.push({ z, p });
     }
+    for (const m of race.mines || []) {
+      const z = (m.x - cam.x) * cam.fx + (m.y - cam.y) * cam.fy;
+      if (z > 8 && z < FAR) items.push({ z, m });
+    }
     for (const c of race.cars) {
       const z = (c.rx - cam.x) * cam.fx + (c.ry - cam.y) * cam.fy;
       if (z > 6 && z < FAR) items.push({ z, c });
@@ -487,7 +660,8 @@ const Render = (() => {
     items.sort((a, b) => b.z - a.z);
     tags.length = 0;
     for (const it of items) {
-      if (it.p) { if (it.p.gate) drawGate(it.p, t); else drawPylon(it.p); }
+      if (it.m) drawMine(it.m, t);
+      else if (it.p) { if (it.p.gate) drawGate(it.p, t); else drawPylon(it.p); }
       else {
         const tag = drawCar(it.c, t, it.c === me);
         if (tag && it.c !== me && it.c.human && it.z < 900) tags.push({ ...tag, c: it.c });
@@ -537,5 +711,5 @@ const Render = (() => {
     }
   }
 
-  return { init, resize, frame, minimap, bake, get quality() { return { RS, W, H }; } };
+  return { init, resize, frame, minimap, bake, loadImage, get quality() { return { RS, W, H }; } };
 })();

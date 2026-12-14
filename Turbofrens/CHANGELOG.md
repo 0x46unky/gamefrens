@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Turbofrens vN�
 
 | Version | Neu |
 |---|---|
+| **v5** | Sieben neue Strecken nach VELOCITY: Dünenstadt, Frostkanal (Eis, wenig Griff), Orbitalring, Stahlwerk, Dschungeltal, Rotstaub (Staub), Sternenmeer (offene Glasbahn) – je eigener Himmel, Farben und Skyline (Gemini-Bilder, freigestellt). Neu: Sprungschanzen über Lücken (Kamera fliegt mit), Abschnitte ohne Leitplanke mit Absturz und Bergung (−20 % Energie), Minen (−7 %, Tempo ⅓, Dreher, nach 7 s wieder da). Streckenauswahl als Liste; das Demo-Rennen im Menü zeigt die gewählte Strecke. |
 | **v4** | Regler für die Empfindlichkeit der Neigung (50–250 %, im Menü und in der Pause, wird gespeichert). Grafik bis zur dreifachen Ursprungsauflösung (720 Zeilen), passt sich an Displaygröße und Rechenleistung an. Boden dicht vor dem Gleiter weich gefiltert statt blockig. |
 | **v3** | Mode-7-Grafik in doppelter Auflösung (480 statt 240 Zeilen), Skyline und Sterne entsprechend feiner. Neigungssteuerung empfindlicher: voller Einschlag schon bei 15° statt 24°, kleinere Totzone (1°). |
 | **v2** | Gas- und Bremsknopf über dem Spielfeld (rechts/links unten), kein automatisches Gas mehr (ohne Gas rollt man aus). Gas zweimal tippen = Boost. Deutlich weniger Energieverlust an der Leitplanke (etwa ⅓), beim Schleifen und beim Rempeln. Tempo, Energie und Minikarte neu angeordnet. Tastatur: ↑ Gas, Leertaste Boost. |

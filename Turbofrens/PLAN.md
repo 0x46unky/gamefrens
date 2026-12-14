@@ -33,7 +33,7 @@ Supabase-Realtime für Räume, Deutsch/Englisch.
 5. ✅ Solo-Rennen mit Countdown, Ergebnis, Bestzeiten im Browser
 6. ✅ Mehrspieler-Räume (Lobby, Start, Positionen, Ergebnis)
 7. ⬜ Auf echten Handys testen (Neigungsgefühl, Tempo, Schwierigkeit)
-8. ⬜ Weitere Strecken (z. B. Wüstenhafen, Eisring) mit eigenem Himmel/Boden
+8. ✅ Sieben weitere Strecken nach VELOCITY (Strecken 2–8 aus `velocity/gen_art.py`): Themenfarben, Skyline-Bilder (`img/`, grün freigestellt), Griff, Schanzen, Lücken, Abschnitte ohne Leitplanke, Minen
 9. ⬜ Bestenliste (Rundenrekorde je Strecke) in Supabase
 10. ⬜ Geister der eigenen Bestzeit
 
@@ -43,7 +43,8 @@ index.html          Oberfläche
 css/style.css       Gestaltung
 js/config.js        Supabase-Projekt und öffentlicher Schlüssel
 js/i18n.js          Texte DE/EN
-js/tracks.js        Streckendaten und Streckenaufbau (ohne DOM)
+js/tracks.js        Streckendaten und Streckenaufbau (ohne DOM); Strecken 2–8 aus VELOCITY übernommen
+img/skyline_*.webp  Skylines der Strecken 2–8 (aus velocity/assets/gemini, Grün freigestellt)
 js/engine.js        Fahrphysik, Runden, Computer-Fahrer (ohne DOM)
 js/render.js        Mode-7-Darstellung
 js/input.js         Neigung, Touch, Tastatur
