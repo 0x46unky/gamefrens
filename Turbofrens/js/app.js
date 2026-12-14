@@ -1,6 +1,6 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 12;
+  const APP_VERSION = 13;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
@@ -388,22 +388,30 @@ const App = (() => {
     const list = $('track-list'), c = cardEls[0].el;
     const extra = c.offsetHeight - c.querySelector('.tc-view').offsetHeight;   // Titel (+ Merkmale)
     const short = list.clientHeight < 470;
-    const w = Math.min(list.clientWidth - (short ? 24 : 32), short ? 1000 : 640, (list.clientHeight - extra - (short ? 10 : 40)) * 16 / 9);
+    // nebeneinander: Nachbarn links und rechts sollen noch hereinschauen
+    const w = horiz()
+      ? Math.min(list.clientWidth * 0.76, (list.clientHeight - extra - 16) * 16 / 9)
+      : Math.min(list.clientWidth - (short ? 24 : 32), short ? 1000 : 640, (list.clientHeight - extra - (short ? 10 : 40)) * 16 / 9);
     list.style.setProperty('--tcw', Math.max(200, Math.floor(w)) + 'px');
   }
 
+  /** Liste läuft waagerecht (Handy quer)? */
+  const horiz = () => getComputedStyle($('track-list')).flexDirection === 'row';
+
   function scrollToCard(k, smooth) {
-    const list = $('track-list'), el = cardEls[k].el;
-    const top = el.offsetTop - list.offsetTop - (list.clientHeight - el.offsetHeight) / 2;
-    list.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+    const list = $('track-list'), el = cardEls[k].el, lr = list.getBoundingClientRect(), r = el.getBoundingClientRect();
+    const behavior = smooth ? 'smooth' : 'auto';
+    if (horiz()) list.scrollTo({ left: list.scrollLeft + r.left + r.width / 2 - (lr.left + list.clientWidth / 2), behavior });
+    else list.scrollTo({ top: list.scrollTop + r.top + r.height / 2 - (lr.top + list.clientHeight / 2), behavior });
   }
 
   function updateFocus() {
     if (!picker) return;
-    const list = $('track-list'), mid = list.getBoundingClientRect().top + list.clientHeight / 2;
+    const list = $('track-list'), lr = list.getBoundingClientRect(), h = horiz();
+    const mid = h ? lr.left + list.clientWidth / 2 : lr.top + list.clientHeight / 2;
     let best = 0, bd = Infinity;
     cardEls.forEach((c, k) => {
-      const r = c.el.getBoundingClientRect(), dd = Math.abs(r.top + r.height / 2 - mid);
+      const r = c.el.getBoundingClientRect(), dd = Math.abs(h ? r.left + r.width / 2 - mid : r.top + r.height / 2 - mid);
       if (dd < bd) { bd = dd; best = k; }
     });
     setFocus(best);
@@ -477,9 +485,10 @@ const App = (() => {
   function pickerKey(e) {
     if (!picker) return;
     const n = cardEls.length;
-    if (e.code === 'ArrowDown' || e.code === 'ArrowUp') {
+    if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
       e.preventDefault();
-      scrollToCard(Math.max(0, Math.min(n - 1, picker.focus + (e.code === 'ArrowDown' ? 1 : -1))), true);
+      const d = e.code === 'ArrowDown' || e.code === 'ArrowRight' ? 1 : -1;
+      scrollToCard(Math.max(0, Math.min(n - 1, picker.focus + d)), true);
     } else if (e.code === 'Enter' || e.code === 'Space') {
       e.preventDefault();
       closeTracks(cardEls[picker.focus].id);
@@ -889,7 +898,7 @@ const App = (() => {
     document.querySelectorAll('[data-craft-step]').forEach(b => b.addEventListener('click', () => stepCraft(Number(b.dataset.craftStep))));
     renderCraft();
     bindVersus();
-    window.addEventListener('resize', () => { if (picker) layoutTracks(); Render.resize(); });
+    window.addEventListener('resize', () => { if (picker) { layoutTracks(); scrollToCard(picker.focus, false); } Render.resize(); });
     document.addEventListener('keydown', pickerKey);
     if (screen.orientation) screen.orientation.addEventListener('change', () => setTimeout(() => Render.resize(), 200));
     document.addEventListener('visibilitychange', () => { if (document.hidden && single() && !resultShown) setPaused(true); });

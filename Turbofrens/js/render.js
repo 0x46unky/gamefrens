@@ -845,7 +845,7 @@ const Render = (() => {
   // Startampel. Countdown: drei rote Lampen gehen nacheinander an (3, 2, 1), bei „Los“ springen alle auf Grün und
   // das Tor blitzt auf; danach laufen grüne/farbige Lichter. rt = Rennzeit (negativ im Countdown).
   function drawGate(gt, t, rt) {
-    const H1 = 74, ax = gt.a[0], ay = gt.a[1], bx = gt.b[0], by = gt.b[1];
+    const H1 = 100, ax = gt.a[0], ay = gt.a[1], bx = gt.b[0], by = gt.b[1];
     const gp = (u, h) => proj(ax + (bx - ax) * u, ay + (by - ay) * u, h);
     const c0 = gp(-0.04, 0), c1 = gp(1.04, 0);
     if (c0[2] < 8 || c1[2] < 8 || c0[2] > FAR) return;
