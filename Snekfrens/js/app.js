@@ -1,6 +1,6 @@
 // Oberfläche: verbindet Spiel, Zeichnen, Eingabe, Bestenliste und Mehrspieler.
 (() => {
-  const APP_VERSION = 7; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 8; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const LANG_KEY = 'snek.lang';
   const GUEST_NAME_KEY = 'snek.guestName';
   const LOCAL_KEY = 'snek.local';       // + .<spieler|guest>: { best, games, vsWins }
@@ -138,7 +138,7 @@
     const availH = window.innerHeight - document.querySelector('.topbar').offsetHeight - touchH - sidesH - 36;
     const sidesW = narrow ? 0 : $('side-left').offsetWidth + (Versus.room ? $('side-right').offsetWidth : 0) + 40;
     const availW = window.innerWidth - sidesW - 24;
-    cell = Math.max(6, Math.min(64, Math.floor(availH / g.h), Math.floor(availW / g.w)));
+    cell = Math.max(6, Math.min(Math.floor(availH / g.h), Math.floor(availW / g.w)));
     draw();
   }
 
