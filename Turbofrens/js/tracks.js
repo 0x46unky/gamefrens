@@ -1,5 +1,5 @@
 // Strecken: geschlossene Mittellinie in Welt-Einheiten (y nach unten), Extras darauf abgebildet.
-// Strecke 1 (Neonstadt) ist eine Spline; die Strecken 2–8 folgen den Strecken 2–8 aus VELOCITY
+// Strecke 1 (Neon-Hafen) ist eine Spline mit eigenem Look (Berater-Demo) und der Hafen-Skyline aus VELOCITY; die Strecken 2–8 folgen den Strecken 2–8 aus VELOCITY
 // (velocity/gen_art.py, COURSES): achteckige Linienführung mit abgerundeten Ecken, je Thema eigene Farben,
 // Himmel, Skyline und Griff, dazu Schanzen, Lücken, Abschnitte ohne Leitplanke und Minen.
 // buildTrack() tastet die Mittellinie gleichmäßig ab (STEP) und rechnet Tangenten, Normalen (zeigen nach
@@ -38,8 +38,9 @@ const Tracks = (() => {
 
   const DEFS = [
     {
-      id: 'neon',
-      name: { de: 'Neonstadt', en: 'Neon City' },
+      id: 'neon',                                   // Kennung bleibt (Bestzeiten)
+      name: { de: 'Neon-Hafen', en: 'Neon Harbor' },
+      skyline: 'img/skyline_hafen.webp',          // Hintergrund aus VELOCITY
       size: 4096, width: 150, laps: 3, shape: 'spline', grip: 1,
       pts: [
         [1500, 3550], [2300, 3500], [3000, 3400], [3500, 3100], [3650, 2600], [3400, 2150], [2900, 2000],

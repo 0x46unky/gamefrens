@@ -54,7 +54,7 @@ const Render = (() => {
   }
 
   // ---------- Strecke backen ----------
-  // Farbpalette je Strecke: Neonstadt eigene Werte (Berater-Look), sonst aus den VELOCITY-Farben
+  // Farbpalette je Strecke: Neon-Hafen eigene Werte (Berater-Look), sonst aus den VELOCITY-Farben
   function paletteOf(tr) {
     const th = tr.theme;
     if (!th) {
@@ -350,6 +350,8 @@ const Render = (() => {
       p.fillStyle = q < 0.15 ? 'rgba(41,240,255,.9)' : q > 0.88 ? 'rgba(255,43,214,.9)' : `rgba(241,236,250,${(0.3 + R() * 0.6).toFixed(2)})`;
       p.fillRect(x | 0, y | 0, q > 0.95 ? RS + 1 : RS, q > 0.95 ? RS + 1 : RS);
     }
+    // Level 1: Skyline „Neon-Hafen“ aus der Vorlage; bis das Bild geladen ist, die gezeichnete Ersatz-Skyline
+    if (tr.def.skyline && drawSkyline(p, tr.def.skyline, PW)) return;
     // Sonne (Richtung 0 = Osten) – zweimal, damit sie am Rand weiterläuft
     const Rs = HY * 0.55;
     for (const cx of [0, PW]) {
@@ -410,16 +412,22 @@ const Render = (() => {
     pano = document.createElement('canvas');
     pano.width = PW; pano.height = Math.max(1, HY);
     const p = pano.getContext('2d');
-    const im = loadImage(th.skyline);
-    if (!im.complete || !im.naturalWidth) return;          // wird nach dem Laden neu gebaut
-    // ganze Anzahl Kacheln je Vollkreis, damit nichts springt; Höhe = Himmel bis zum Horizont
+    drawSkyline(p, th.skyline, PW);
+  }
+
+  /** Skyline-Bild als 360°-Panorama: ganze Anzahl Kacheln je Vollkreis (nichts springt), Höhe = Himmel bis zum
+   *  Horizont, geglättet gezeichnet (Bilder liegen in doppelter Auflösung vor). false = Bild noch nicht geladen. */
+  function drawSkyline(p, src, PW) {
+    const im = loadImage(src);
+    if (!im.complete || !im.naturalWidth) return false;   // wird nach dem Laden neu gebaut
     const h = HY, w0 = im.naturalWidth * h / im.naturalHeight;
     const reps = Math.max(1, Math.round(PW / w0)), w = PW / reps;
-    p.imageSmoothingEnabled = false;
-    for (let k = 0; k < reps; k++) p.drawImage(im, Math.round(k * w), 0, Math.ceil(w) + 1, h);
+    p.imageSmoothingEnabled = true; p.imageSmoothingQuality = 'high';
+    for (let k = 0; k < reps; k++) p.drawImage(im, k * w, 0, w + 0.5, h);
     const hz = p.createLinearGradient(0, HY * 0.8, 0, HY);
     hz.addColorStop(0, rgba(haze, 0)); hz.addColorStop(1, rgba(haze, 0.45));
     p.fillStyle = hz; p.fillRect(0, 0, PW, HY);
+    return true;
   }
 
   // ---------- Boden ----------

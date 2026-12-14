@@ -1,7 +1,7 @@
 # Turbofrens
 
 Schwebegleiter-Rennen in Mode-7-Optik (Retro-3D mit flachem, gedrehtem Boden) für 1–8 Spieler. Acht Strecken:
-**Neonstadt** (Nachtflug-Look wie in der Berater-Grußdemo) und sieben Strecken nach dem Vorbild von VELOCITY –
+**Neon-Hafen** (Nachtflug-Look wie in der Berater-Grußdemo, Skyline aus VELOCITY) und sieben Strecken nach dem Vorbild von VELOCITY –
 Dünenstadt, Frostkanal, Orbitalring, Stahlwerk, Dschungeltal, Rotstaub und Sternenmeer, je mit eigenem Himmel und Skyline.
 Solo gegen 7 Computer-Fahrer oder im Mehrspieler-Raum mit Freunden (freie Plätze füllen Computer-Fahrer).
 
