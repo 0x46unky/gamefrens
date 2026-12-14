@@ -30,6 +30,14 @@ const Render = (() => {
     bctx = buf.getContext('2d');
   }
 
+  /** Anderes Ziel-Canvas (z. B. Vorschau in der Streckenauswahl); das alte behält sein letztes Bild. */
+  function setTarget(el) {
+    if (el === canvas) return;
+    canvas = el;
+    ctx = canvas.getContext('2d');
+    resize();
+  }
+
   // ---------- Größe ----------
   function resize() {
     const r = canvas.getBoundingClientRect();
@@ -91,9 +99,18 @@ const Render = (() => {
     return out;
   }
 
+  // Zuletzt gebackene Strecken bleiben im Speicher, damit das Blättern in der Streckenauswahl nicht neu backt
+  const baked = new Map();
+  const BAKED_MAX = 3;
   function bake(tr) {
     if (world && world.trackId === tr.id) return;
     pano = null; sky = null;
+    const hit = baked.get(tr.id);
+    if (hit) {
+      baked.delete(tr.id); baked.set(tr.id, hit);
+      world = hit; pylons = hit.pylons; mini = hit.mini; haze = hit.pal.haze;
+      return;
+    }
     const pal = paletteOf(tr);
     haze = pal.haze;
     const size = tr.size, s = TEX / size, Wd = tr.width, n = tr.n;
@@ -315,6 +332,10 @@ const Render = (() => {
     m.strokeStyle = '#2a1c45'; m.lineWidth = Wd - 30; m.stroke(path);
     const st = at(0, -Wd / 2), en = at(0, Wd / 2);
     m.strokeStyle = '#7bd389'; m.lineWidth = 90; m.beginPath(); m.moveTo(st[0], st[1]); m.lineTo(en[0], en[1]); m.stroke();
+
+    world.pylons = pylons; world.mini = mini;
+    baked.set(tr.id, world);
+    while (baked.size > BAKED_MAX) baked.delete(baked.keys().next().value);
   }
 
   // ---------- Himmel ----------
@@ -938,5 +959,5 @@ const Render = (() => {
     }
   }
 
-  return { init, resize, frame, minimap, bake, loadImage, preview, get quality() { return { RS, W, H }; } };
+  return { init, setTarget, resize, frame, minimap, bake, loadImage, preview, get quality() { return { RS, W, H }; } };
 })();

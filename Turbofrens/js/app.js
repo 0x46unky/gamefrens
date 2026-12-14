@@ -1,6 +1,6 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 9;
+  const APP_VERSION = 10;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
@@ -22,6 +22,8 @@ const App = (() => {
   let resultShown = false, resultFinal = false, myDoneAt = 0, stepCount = 0;
   let lowBeep = 0, boostTold = false, pitTold = 0, lastCount = null, bannerUntil = 0;
   let wakeLock = null;
+  let attractTrack = settings.track;   // Strecke des Demo-Rennens
+  let picker = null;                   // offene Streckenauswahl: { cards, focus, pending }
 
   // ---------- Hilfen ----------
   const fmt = s => {
@@ -61,14 +63,8 @@ const App = (() => {
 
   // ---------- Menü ----------
   function buildMenu() {
-    const sel = $('sel-track');
-    sel.innerHTML = '';
-    Tracks.DEFS.forEach((d, k) => {
-      const o = document.createElement('option');
-      o.value = d.id; o.textContent = `${k + 1}. ${d.name[I18n.lang] || d.name.de}`;
-      sel.appendChild(o);
-    });
-    sel.value = settings.track;
+    const k = Tracks.DEFS.findIndex(d => d.id === settings.track);
+    $('btn-track-name').textContent = `${k + 1}. ${trackName(Tracks.DEFS[k])}`;
     for (const [id, key] of [['seg-diff', 'diff'], ['seg-steer', 'steer']]) {
       $(id).querySelectorAll('button').forEach(b => {
         b.classList.toggle('active', b.dataset.v === settings[key]);
@@ -85,12 +81,8 @@ const App = (() => {
   }
 
   function bindMenu() {
-    $('sel-track').addEventListener('change', e => {
-      settings.track = e.target.value;
-      localStorage.setItem('turbo.track', settings.track);
-      buildMenu();
-      if (kind === 'attract') newAttract();       // Demo-Rennen zeigt die gewählte Strecke
-    });
+    $('btn-track').addEventListener('click', openTracks);
+    $('btn-tracks-back').addEventListener('click', () => closeTracks(null));
     for (const [id, key] of [['seg-diff', 'diff'], ['seg-steer', 'steer']]) {
       $(id).addEventListener('click', e => {
         const b = e.target.closest('button');
@@ -192,14 +184,15 @@ const App = (() => {
     $('hud-of').textContent = '/' + race.cars.length;
   }
 
-  function newAttract() {
-    const r = Engine.createRace({ trackId: settings.track, entries: [], seed: (Math.random() * 1e9) | 0, difficulty: 'hard' });
+  function newAttract(trackId = attractTrack) {
+    attractTrack = trackId;
+    const r = Engine.createRace({ trackId, entries: [], seed: (Math.random() * 1e9) | 0, difficulty: 'hard' });
     r.time = -0.5;
     begin(r, null, 'attract');
   }
 
   function startAttract() {
-    newAttract();
+    newAttract(settings.track);
     show('ov-lobby', false);
     show('ov-menu', true);
     buildMenu();
@@ -243,6 +236,7 @@ const App = (() => {
       if (n === 8) acc = 0;
     }
     draw(dt, now);
+    if (picker) pickerStill();
     // Gleiter-Vorschau im Menü bzw. in der Lobby
     for (const id of ['ov-menu', 'ov-lobby']) {
       const ov = $(id);
@@ -250,6 +244,162 @@ const App = (() => {
         const cv = ov.querySelector('.craft-canvas');
         if (cv) Render.preview(cv, settings.craft, Engine.CRAFTS[settings.craft].color, clock);
       }
+    }
+  }
+
+  // ---------- Streckenauswahl ----------
+  // Alle Strecken als Demo-Rennen untereinander. Das Rennen in der Mitte läuft (Darstellung wird in sein Canvas
+  // umgelenkt), die anderen zeigen ein Standbild.
+  const trackName = d => d.name[I18n.lang] || d.name.de;
+  let cardEls = null;
+
+  function buildCards() {
+    const list = $('track-list');
+    list.innerHTML = '';
+    cardEls = Tracks.DEFS.map((d, k) => {
+      const el = document.createElement('div');
+      el.className = 'track-card';
+      el.tabIndex = 0;
+      el.setAttribute('role', 'button');
+      el.innerHTML = '<div class="tc-title"><span class="tc-num"></span><span class="tc-name"></span><span class="tc-pick"></span></div>'
+        + '<div class="tc-view"><canvas></canvas><span class="tc-paused">❚❚</span><span class="tc-hint"></span></div><div class="tc-info"></div>';
+      el.querySelector('.tc-num').textContent = k + 1;
+      el.addEventListener('click', () => {
+        if (!picker) return;
+        if (picker.focus === k) closeTracks(d.id);
+        else scrollToCard(k, true);
+      });
+      list.appendChild(el);
+      return { id: d.id, def: d, el, cv: el.querySelector('canvas'), still: false };
+    });
+    list.addEventListener('scroll', () => {
+      clearTimeout(list._t);
+      list._t = setTimeout(updateFocus, 110);
+    }, { passive: true });
+  }
+
+  function fillCard(c) {
+    const d = c.def;
+    c.el.querySelector('.tc-name').textContent = trackName(d);
+    c.el.querySelector('.tc-pick').textContent = d.id === settings.track ? '✓ ' + t_('picked') : '';
+    c.el.classList.toggle('chosen', d.id === settings.track);
+    c.el.querySelector('.tc-hint').textContent = t_('tapToPick');
+    const tags = [];
+    if (d.grip < 0.7) tags.push(t_('f_ice')); else if (d.grip < 1) tags.push(t_('f_dusty'));
+    if (d.jumps && d.jumps.length) tags.push(t_('f_jump'));
+    if (d.gaps && d.gaps.length) tags.push(t_('f_gap'));
+    if (d.norail && d.norail.length) tags.push(t_('f_norail'));
+    if (d.mines && d.mines.length) tags.push(t_('f_mines'));
+    const info = c.el.querySelector('.tc-info');
+    info.innerHTML = '';
+    for (const x of tags) { const sp = document.createElement('span'); sp.textContent = x; info.appendChild(sp); }
+    const best = readBest(d.id);
+    if (best.race) {
+      const sp = document.createElement('span'); sp.className = 'tc-best';
+      sp.textContent = `${t_('bestTime')} ${fmt(best.race)}`;
+      info.appendChild(sp);
+    }
+  }
+
+  /** Kartengröße so wählen, dass eine Karte samt Titel ganz in die Liste passt. */
+  function layoutTracks() {
+    const list = $('track-list');
+    const w = Math.min(list.clientWidth - 32, 560, (list.clientHeight - 100) * 16 / 9);
+    list.style.setProperty('--tcw', Math.max(200, Math.floor(w)) + 'px');
+  }
+
+  function scrollToCard(k, smooth) {
+    const list = $('track-list'), el = cardEls[k].el;
+    const top = el.offsetTop - list.offsetTop - (list.clientHeight - el.offsetHeight) / 2;
+    list.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+  }
+
+  function updateFocus() {
+    if (!picker) return;
+    const list = $('track-list'), mid = list.getBoundingClientRect().top + list.clientHeight / 2;
+    let best = 0, bd = Infinity;
+    cardEls.forEach((c, k) => {
+      const r = c.el.getBoundingClientRect(), dd = Math.abs(r.top + r.height / 2 - mid);
+      if (dd < bd) { bd = dd; best = k; }
+    });
+    setFocus(best);
+  }
+
+  function setFocus(k) {
+    if (!picker || picker.focus === k) return;
+    picker.focus = k;
+    cardEls.forEach((c, i) => c.el.classList.toggle('focus', i === k));
+    const c = cardEls[k];
+    Render.setTarget(c.cv);
+    c.still = true;                            // bekommt ab jetzt laufend Bilder
+    newAttract(c.id);
+    // Karte wächst noch (Übergang) – danach Puffergröße anpassen
+    setTimeout(() => { if (picker && picker.focus === k) Render.resize(); }, 260);
+  }
+
+  function openTracks() {
+    if (kind !== 'attract') return;
+    if (!cardEls) buildCards();
+    cardEls.forEach(fillCard);
+    for (const d of Tracks.DEFS) if (d.skyline) Render.loadImage(d.skyline);
+    show('ov-menu', false);
+    show('ov-tracks', true);
+    layoutTracks();
+    const k = Math.max(0, Tracks.DEFS.findIndex(d => d.id === settings.track));
+    picker = { focus: -1 };
+    scrollToCard(k, false);
+    setFocus(k);
+    cardEls[k].el.focus({ preventScroll: true });
+  }
+
+  function closeTracks(id) {
+    if (!picker) return;
+    picker = null;
+    cardEls.forEach(c => c.el.classList.remove('focus'));
+    if (id) { settings.track = id; localStorage.setItem('turbo.track', id); }
+    show('ov-tracks', false);
+    show('ov-menu', true);
+    Render.setTarget($('screen'));
+    if (kind === 'attract') newAttract(settings.track);
+    buildMenu();
+  }
+
+  /** Je Bild höchstens ein Standbild für eine Karte ohne Bild rechnen (nächste zur Mitte zuerst). */
+  function pickerStill() {
+    let k = -1, bd = Infinity;
+    cardEls.forEach((c, i) => {
+      if (c.still) return;
+      const sky = c.def.skyline && Render.loadImage(c.def.skyline);
+      if (sky && !sky.complete) return;
+      const dd = Math.abs(i - picker.focus);
+      if (dd < bd) { bd = dd; k = i; }
+    });
+    if (k < 0) return;
+    const c = cardEls[k];
+    c.still = true;
+    const r = Engine.createRace({ trackId: c.id, entries: [], seed: 7 + k, difficulty: 'hard' });
+    r.time = -0.5;
+    for (let i = 0; i < 60 * 4; i++) Engine.step(r, () => ({ steer: 0 }));
+    r.events.length = 0;
+    for (const car of r.cars) { car.rx = car.x; car.ry = car.y; car.rh = car.h; }
+    const lead = Engine.rank(r)[2] || r.cars[0];
+    Render.setTarget(c.cv);
+    Render.frame(r, { x: lead.rx, y: lead.ry, h: lead.rh, boost: 0, z: Math.max(0, lead.z || 0) }, lead, clock, 0);
+    Render.setTarget(cardEls[picker.focus].cv);
+  }
+
+  function pickerKey(e) {
+    if (!picker) return;
+    const n = cardEls.length;
+    if (e.code === 'ArrowDown' || e.code === 'ArrowUp') {
+      e.preventDefault();
+      scrollToCard(Math.max(0, Math.min(n - 1, picker.focus + (e.code === 'ArrowDown' ? 1 : -1))), true);
+    } else if (e.code === 'Enter' || e.code === 'Space') {
+      e.preventDefault();
+      closeTracks(cardEls[picker.focus].id);
+    } else if (e.code === 'Escape') {
+      e.preventDefault();
+      closeTracks(null);
     }
   }
 
@@ -454,7 +604,7 @@ const App = (() => {
 
   function toLobby() {
     if (!Versus.room) { toMenu(); return; }
-    if (kind !== 'attract') newAttract();
+    if (kind !== 'attract') newAttract(settings.track);
     show('ov-menu', false);
     show('ov-lobby', true);
     renderLobby();
@@ -601,7 +751,8 @@ const App = (() => {
     document.querySelectorAll('[data-craft-step]').forEach(b => b.addEventListener('click', () => stepCraft(Number(b.dataset.craftStep))));
     renderCraft();
     bindVersus();
-    window.addEventListener('resize', () => Render.resize());
+    window.addEventListener('resize', () => { if (picker) layoutTracks(); Render.resize(); });
+    document.addEventListener('keydown', pickerKey);
     if (screen.orientation) screen.orientation.addEventListener('change', () => setTimeout(() => Render.resize(), 200));
     document.addEventListener('visibilitychange', () => { if (document.hidden && kind === 'solo' && !resultShown) setPaused(true); });
     const room = new URLSearchParams(location.search).get('raum');
