@@ -1,6 +1,6 @@
 // Oberfläche: verbindet Spiel, Zeichnen, Eingabe, Bestenliste und Mehrspieler.
 (() => {
-  const APP_VERSION = 1; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 2; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const LANG_KEY = 'bomb.lang';
   const GUEST_NAME_KEY = 'bomb.guestName';
   const LOCAL_KEY = 'bomb.local';       // + .<spieler|guest>: { best (Punkte), games, vsWins }
@@ -145,10 +145,10 @@
     const touch = $('touch');
     const touchH = getComputedStyle(touch).display === 'none' ? 0 : touch.offsetHeight + 12;
     const sidesH = narrow ? $('side-left').offsetHeight + (Versus.room ? $('side-right').offsetHeight : 0) + 16 : 0;
-    const availH = window.innerHeight - document.querySelector('.topbar').offsetHeight - touchH - sidesH - 50;
+    const availH = window.innerHeight - document.querySelector('.topbar').offsetHeight - touchH - sidesH - 36;
     const sidesW = narrow ? 0 : $('side-left').offsetWidth + (Versus.room ? $('side-right').offsetWidth : 0) + 40;
     const availW = window.innerWidth - sidesW - 24;
-    scale = Math.max(0.3, Math.min(2, availH / g.h, availW / g.w));
+    scale = Math.max(0.3, Math.min(4, availH / g.h, availW / g.w));
     draw();
   }
 

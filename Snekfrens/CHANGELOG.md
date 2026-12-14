@@ -5,6 +5,7 @@ und im Namen zugehöriger SQL-Dateien (`supabase/vN_….sql`).
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v7** | Spielfeld wird auf großen Bildschirmen deutlich größer dargestellt (höherer Maximalzoom, weniger Rand) | – |
 | **v6** | Ergebnisse werden wieder zuverlässig gesendet (die Warteschlange hing nach dem Start fest und schickte nichts mehr) | – |
 | **v5** | Tempo steigt sanfter: solo 7 ms je Level (statt 10), Mehrspieler 4 ms alle 20 s (statt 5) | – |
 | **v4** | Startgeschwindigkeit 20 % langsamer (solo 175 ms, Mehrspieler 150 ms je Schritt) | – |

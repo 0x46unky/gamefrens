@@ -5,6 +5,7 @@ und im Namen zugehöriger SQL-Dateien (`supabase/vN_….sql`).
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v2** | Spielfeld wird auf großen Bildschirmen deutlich größer dargestellt (höherer Maximalzoom, weniger Rand) | – |
 | **v1** | Bomben-Labyrinth mit Kettenreaktionen, Extras (Bomben, Reichweite, Tempo), schrumpfendem Feld; Solo gegen Computer-Gegner mit Leveln und Leben; Mehrspieler 2–8 (Gastgeber rechnet, wer zuerst 3 Runden gewinnt); Bestenliste Solo/Mehrspieler; Touch-Steuerkreuz; eigene Töne | `schema.sql` (Grundlage) |
 
 ## Neue Version veröffentlichen
