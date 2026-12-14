@@ -1,0 +1,11 @@
+# Änderungen
+
+Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Turbofrens vN“) und als Git-Tag (`turbofrens-vN`).
+
+| Version | Neu |
+|---|---|
+| **v1** | Erste Version: Mode-7-Renderer (Streckentextur mit Mip-Stufen, Nebel, Panorama-Himmel mit Synthwave-Sonne und Skyline, 3D-Gleiter, Leuchtpfosten, Starttor), Strecke „Neonstadt“, Fahrphysik mit Driften, Energie, Box, Boost, Beschleunigerfelder, 7 Computer-Fahrer in drei Stärken, Neigungssteuerung mit automatischem Gas, Tippen = bremsen, Doppeltipp = Boost, Tastatur, Mehrspieler-Räume 2–8 über Supabase Realtime, Demo-Rennen im Menü, Bestzeiten im Browser, DE/EN. |
+
+## Neue Version veröffentlichen
+1. `APP_VERSION` in `js/app.js` und alle `?v=` in `index.html` auf die neue Nummer setzen.
+2. Diese Tabelle ergänzen, committen, Git-Tag setzen (`git tag -a turbofrens-vN -m turbofrens-vN`) und hochladen (`git push --follow-tags`).

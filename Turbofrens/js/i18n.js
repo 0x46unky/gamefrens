@@ -1,0 +1,78 @@
+// Texte Deutsch/Englisch. Elemente mit data-i18n bekommen den Text, data-i18n-placeholder/-title entsprechend.
+const I18n = (() => {
+  const T = {
+    de: {
+      tagline: 'Schwebegleiter-Rennen in Neon – 1 bis 8 Spieler.',
+      track: 'Strecke', difficulty: 'Gegner', easy: 'Leicht', normal: 'Normal', hard: 'Schwer',
+      steering: 'Lenkung', tilt: 'Neigen', zones: 'Tippen', keys: 'Tasten',
+      soloRace: 'Solo-Rennen', vsTitle: 'Mehrspieler', yourName: 'Dein Name',
+      createRoom: 'Raum erstellen', joinRoom: 'Beitreten', roomCode: 'Raumcode',
+      ctlTilt: 'Handy neigen = lenken · Gas geht von allein · Finger aufs Bild = bremsen · zweimal tippen = Boost (ab Runde 2)',
+      ctlZones: 'Linkes/rechtes Drittel halten = lenken · Mitte halten = bremsen · Mitte zweimal tippen = Boost (ab Runde 2)',
+      ctlKeys: '← → lenken · ↓ oder Leertaste bremsen · ↑ oder Umschalt = Boost (ab Runde 2) · Esc Pause',
+      bestTime: 'Bestzeit', bestLap: 'Beste Runde', none: '–',
+      paused: 'Pause', resume: 'Weiter', quit: 'Zum Menü',
+      room: 'Raum', copyLink: 'Link kopieren', copied: 'Kopiert!', start: 'Rennen starten', leave: 'Raum verlassen',
+      fillBots: 'Freie Plätze mit Computer-Fahrern füllen',
+      waitHost: 'Warte, bis {name} das Rennen startet …', needTwo: 'Warte auf mindestens einen Mitspieler …',
+      busy: 'Es läuft gerade ein Rennen – du bist beim nächsten dabei.', spectating: 'Du schaust zu (Raum voll).',
+      results: 'Ergebnis', again: 'Nochmal', menu: 'Menü', backLobby: 'Zur Lobby',
+      newBest: 'Neue Bestzeit!', retired: 'Ausgeschieden', racing: 'fährt noch …', gone: 'weg',
+      lap: 'Runde', place: 'Platz', time: 'Zeit', energy: 'Energie',
+      lapMsg: 'Runde {n}', finalLap: 'Letzte Runde!', finish: 'Ziel!', boostReady: 'Boost bereit!',
+      boostHintTilt: 'zweimal tippen', boostHintKeys: '↑ drücken', pit: 'Box: Energie lädt',
+      lowEnergy: 'Energie knapp – ab in die Box!', retiredMsg: 'Energie leer – ausgeschieden',
+      go: 'LOS!', tiltFail: 'Kein Neigungssensor – Lenkung über Tippen.', tiltHold: 'Handy quer halten wie ein Lenkrad',
+      hostLeft: 'Der Gastgeber ist weg.', connErr: 'Keine Verbindung zum Raum.', roomFull: 'Raum ist voll.',
+      sound: 'Ton', fullscreen: 'Vollbild', playerN: '{n} Spieler', computer: 'Computer',
+    },
+    en: {
+      tagline: 'Neon hover racing – 1 to 8 players.',
+      track: 'Track', difficulty: 'Rivals', easy: 'Easy', normal: 'Normal', hard: 'Hard',
+      steering: 'Steering', tilt: 'Tilt', zones: 'Tap', keys: 'Keys',
+      soloRace: 'Solo race', vsTitle: 'Multiplayer', yourName: 'Your name',
+      createRoom: 'Create room', joinRoom: 'Join', roomCode: 'Room code',
+      ctlTilt: 'Tilt phone = steer · throttle is automatic · finger on screen = brake · double tap = boost (from lap 2)',
+      ctlZones: 'Hold left/right third = steer · hold middle = brake · double tap middle = boost (from lap 2)',
+      ctlKeys: '← → steer · ↓ or space brake · ↑ or shift = boost (from lap 2) · Esc pause',
+      bestTime: 'Best time', bestLap: 'Best lap', none: '–',
+      paused: 'Paused', resume: 'Resume', quit: 'Quit to menu',
+      room: 'Room', copyLink: 'Copy link', copied: 'Copied!', start: 'Start race', leave: 'Leave room',
+      fillBots: 'Fill empty slots with computer racers',
+      waitHost: 'Waiting for {name} to start the race …', needTwo: 'Waiting for at least one more player …',
+      busy: 'A race is running – you will join the next one.', spectating: 'You are watching (room full).',
+      results: 'Results', again: 'Race again', menu: 'Menu', backLobby: 'Back to lobby',
+      newBest: 'New best time!', retired: 'Retired', racing: 'still racing …', gone: 'left',
+      lap: 'Lap', place: 'Place', time: 'Time', energy: 'Energy',
+      lapMsg: 'Lap {n}', finalLap: 'Final lap!', finish: 'Finish!', boostReady: 'Boost ready!',
+      boostHintTilt: 'double tap', boostHintKeys: 'press ↑', pit: 'Pit: recharging',
+      lowEnergy: 'Low energy – go to the pit!', retiredMsg: 'Out of energy – retired',
+      go: 'GO!', tiltFail: 'No tilt sensor – steering by tapping.', tiltHold: 'Hold the phone sideways like a wheel',
+      hostLeft: 'The host has left.', connErr: 'Could not connect to the room.', roomFull: 'Room is full.',
+      sound: 'Sound', fullscreen: 'Fullscreen', playerN: '{n} players', computer: 'Computer',
+    },
+  };
+  let lang = localStorage.getItem('turbo.lang') || ((navigator.language || 'de').startsWith('de') ? 'de' : 'en');
+
+  function t(key, vars) {
+    let s = (T[lang] && T[lang][key]) ?? T.de[key] ?? key;
+    if (vars) for (const k in vars) s = s.replace(`{${k}}`, vars[k]);
+    return s;
+  }
+
+  function apply(root = document) {
+    document.documentElement.lang = lang;
+    root.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    root.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+    root.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+    root.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+  }
+
+  function set(l) {
+    lang = l === 'en' ? 'en' : 'de';
+    localStorage.setItem('turbo.lang', lang);
+    apply();
+  }
+
+  return { t, apply, set, get lang() { return lang; } };
+})();

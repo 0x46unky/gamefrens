@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1c1230">
+  <title>Turbofrens</title>
+  <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="logo"><a href="../" title="Gamefrens">Turbofrens</a></h1>
+    <div class="actions">
+      <button type="button" id="btn-mute" class="icon-btn" data-i18n-title="sound" title="Ton">🔊</button>
+      <button type="button" id="btn-full" class="icon-btn" data-i18n-title="fullscreen" title="Vollbild">⛶</button>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" data-lang="en">EN</button>
+        <button type="button" data-lang="de">DE</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="stage" class="stage">
+      <canvas id="screen" aria-label="Rennstrecke"></canvas>
+      <div class="scanlines"></div>
+
+      <!-- Anzeige im Rennen -->
+      <div id="hud" class="hud hidden">
+        <div class="hud-place"><span id="hud-place">8</span><small id="hud-of">/8</small></div>
+        <div class="hud-lap"><span data-i18n="lap">Runde</span> <b id="hud-lap">1/3</b></div>
+        <div class="hud-time"><b id="hud-time">0:00.00</b><small id="hud-best"></small></div>
+        <button type="button" id="btn-pause" class="hud-pause" aria-label="Pause">❚❚</button>
+        <canvas id="minimap" class="minimap" width="160" height="160"></canvas>
+        <div class="hud-speed">
+          <div><b id="hud-speed">0</b> <small>km/h</small></div>
+          <div class="energy"><div id="hud-energy" class="energy-fill"></div></div>
+          <div id="hud-boost" class="boost-hint"></div>
+        </div>
+        <div class="steer-bar"><div id="hud-steer" class="steer-dot"></div></div>
+        <div id="toast" class="toast" role="status"></div>
+        <div id="banner" class="banner"></div>
+      </div>
+
+      <!-- Menü -->
+      <div id="ov-menu" class="overlay">
+        <div class="panel">
+          <h2 class="ov-title">TURBOFRENS</h2>
+          <p class="muted" data-i18n="tagline"></p>
+          <div class="opt">
+            <span class="opt-label" data-i18n="track">Strecke</span>
+            <div class="seg" id="seg-track"></div>
+          </div>
+          <div class="opt">
+            <span class="opt-label" data-i18n="difficulty">Gegner</span>
+            <div class="seg" id="seg-diff">
+              <button type="button" data-v="easy" data-i18n="easy">Leicht</button>
+              <button type="button" data-v="normal" data-i18n="normal">Normal</button>
+              <button type="button" data-v="hard" data-i18n="hard">Schwer</button>
+            </div>
+          </div>
+          <div class="opt">
+            <span class="opt-label" data-i18n="steering">Lenkung</span>
+            <div class="seg" id="seg-steer">
+              <button type="button" data-v="tilt" data-i18n="tilt">Neigen</button>
+              <button type="button" data-v="touch" data-i18n="zones">Tippen</button>
+              <button type="button" data-v="keys" data-i18n="keys">Tasten</button>
+            </div>
+          </div>
+          <p id="menu-best" class="muted small"></p>
+          <button type="button" id="btn-solo" class="primary big" data-i18n="soloRace">Solo-Rennen</button>
+          <hr>
+          <h3 data-i18n="vsTitle">Mehrspieler</h3>
+          <label class="field">
+            <span data-i18n="yourName">Dein Name</span>
+            <input id="input-name" maxlength="20" autocomplete="nickname">
+          </label>
+          <div class="row">
+            <button type="button" id="btn-create" class="secondary" data-i18n="createRoom">Raum erstellen</button>
+          </div>
+          <form id="form-join" class="row">
+            <input id="input-room" maxlength="6" autocomplete="off" spellcheck="false" data-i18n-placeholder="roomCode">
+            <button type="submit" class="secondary" data-i18n="joinRoom">Beitreten</button>
+          </form>
+          <p id="menu-error" class="error" role="alert"></p>
+          <p id="controls-hint" class="controls-hint"></p>
+        </div>
+      </div>
+
+      <!-- Lobby -->
+      <div id="ov-lobby" class="overlay hidden">
+        <div class="panel">
+          <span class="muted" data-i18n="room">Raum</span>
+          <h2 class="ov-title room-code" id="lobby-code">----</h2>
+          <button type="button" id="btn-copy" class="link" data-i18n="copyLink">Link kopieren</button>
+          <ul id="lobby-players" class="lobby-players"></ul>
+          <label id="lobby-bots" class="check hidden"><input type="checkbox" id="chk-bots" checked> <span data-i18n="fillBots"></span></label>
+          <p id="lobby-info" class="muted"></p>
+          <button type="button" id="btn-start" class="primary big hidden" data-i18n="start">Rennen starten</button>
+          <button type="button" id="btn-leave" class="secondary" data-i18n="leave">Raum verlassen</button>
+        </div>
+      </div>
+
+      <!-- Pause -->
+      <div id="ov-pause" class="overlay hidden">
+        <div class="panel">
+          <h2 class="ov-title" data-i18n="paused">Pause</h2>
+          <button type="button" id="btn-resume" class="primary big" data-i18n="resume">Weiter</button>
+          <button type="button" id="btn-quit" class="secondary" data-i18n="quit">Zum Menü</button>
+        </div>
+      </div>
+
+      <!-- Ergebnis -->
+      <div id="ov-result" class="overlay hidden">
+        <div class="panel">
+          <h2 class="ov-title" data-i18n="results">Ergebnis</h2>
+          <p id="result-best" class="accent hidden" data-i18n="newBest">Neue Bestzeit!</p>
+          <ol id="result-list" class="result-list"></ol>
+          <button type="button" id="btn-again" class="primary big" data-i18n="again">Nochmal</button>
+          <button type="button" id="btn-menu" class="secondary big" data-i18n="menu">Menü</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <p id="footer" class="footer">Turbofrens</p>
+
+  <script src="js/config.js?v=1"></script>
+  <script src="js/i18n.js?v=1"></script>
+  <script src="js/tracks.js?v=1"></script>
+  <script src="js/engine.js?v=1"></script>
+  <script src="js/render.js?v=1"></script>
+  <script src="js/input.js?v=1"></script>
+  <script src="js/sound.js?v=1"></script>
+  <script src="js/realtime.js?v=1"></script>
+  <script src="js/versus.js?v=1"></script>
+  <script src="js/app.js?v=1"></script>
+</body>
+</html>
