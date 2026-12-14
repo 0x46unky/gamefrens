@@ -12,7 +12,7 @@ Supabase-Realtime für Räume, Deutsch/Englisch.
 | Name/Optik | **Turbofrens**, eigene Gleiter (flacher Keil mit Neonkanten in Spielerfarben), eigene Strecken | Spielprinzip frei, keine Übernahme von Namen, Figuren, Strecken oder Aussehen eines bestehenden Spiels |
 | Darstellung | Mode 7 in Software: Boden zeilenweise aus einer vorgerechneten Streckentextur (mit Mip-Stufen gegen Flimmern), Nebel zum Horizont, Himmel als Panorama, Gleiter als kleine 3D-Modelle, Leuchtpfosten als Sprites. Niedrige Auflösung (240 Zeilen), pixelig hochskaliert | Echter Retro-Look, auf Handys flüssig (≈ 70 000 Bodenpunkte je Bild) |
 | Level 1 | **Neonstadt** im Look der Berater-Grußdemo: Nachthimmel Violett → Magenta, gestreifte Synthwave-Sonne, Skyline mit Fenstern, Cyan-Raster am Boden, Leitplanken in Magenta/Cyan | Wunsch des Nutzers |
-| Steuerung Handy | **Neigen** = lenken (Schwerkraft in Bildschirmebene, funktioniert wie ein Lenkrad und auch flach gehalten; voller Einschlag bei ~25°, damit das Display nicht dreht), **automatisches Gas**, **Finger auf dem Bildschirm = bremsen**, **Doppeltipp = Boost** | Wunsch des Nutzers; eine Hand frei von Tasten |
+| Steuerung Handy | **Neigen** = lenken (Schwerkraft in Bildschirmebene, funktioniert wie ein Lenkrad und auch flach gehalten; voller Einschlag bei ~25°, damit das Display nicht dreht), **Gas-Knopf rechts unten, Bremse links unten** über dem Spielfeld, **Gas doppelt tippen = Boost** | v1 hatte automatisches Gas und Tippen = Bremsen; in v2 auf Wunsch durch Knöpfe ersetzt |
 | Steuerung ohne Neigungssensor | Tastatur: ← → lenken, ↓/Leertaste bremsen, ↑/Umschalt Boost. Touch ohne Sensor: linkes/rechtes Drittel lenken, Mitte bremsen | Desktop und abgelehnte Sensor-Freigabe |
 | Rennen | 3 Runden, 8 Gleiter (fehlende Plätze füllen Computer-Fahrer), Start aus der letzten Reihe (solo) | Klassischer Aufholrennen-Ablauf |
 | Energie | 100 %, Schaden an Leitplanke und bei Rempeleien, Boxengasse lädt auf, Boost ab Runde 2 kostet Energie, bei 0 scheidet man aus | Typischer Risiko/Nutzen-Kern des Genres |
@@ -23,6 +23,7 @@ Supabase-Realtime für Räume, Deutsch/Englisch.
 - 60 Schritte/s. Höchsttempo 620 Einheiten/s (Anzeige ×0,75 = km/h), Boost 900, Beschleunigerfeld 960.
 - Streckenbreite 150, Gleiter-Radius 13. Lenkrate 2,6 rad/s langsam → 1,75 rad/s bei Höchsttempo, beim Bremsen ×1,35 (Driften).
 - Boost: ab Runde 2, kostet 16 % Energie, 1,1 s. Box: +35 %/s.
+- Schaden (v2 gesenkt): Leitplanke 0,018 × Aufprallgeschwindigkeit (ab 60), Schleifen 0,6 %/s, Rempeln 0,008 × Relativgeschwindigkeit.
 
 ## Schritte
 1. ✅ Plan

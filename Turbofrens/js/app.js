@@ -1,6 +1,6 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 1;
+  const APP_VERSION = 2;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
@@ -157,6 +157,7 @@ const App = (() => {
     for (const id of ['ov-menu', 'ov-lobby', 'ov-pause', 'ov-result']) show(id, false);
     show('hud', k !== 'attract');
     $('btn-pause').classList.toggle('hidden', k !== 'solo');
+    show('pads', k !== 'attract' && (isTouch || Input.mode !== 'keys'));
     if (k === 'attract') { Sound.engineOff(); leaveRaceScreen(); }
     else { Sound.engineOn(); enterRaceScreen(); }
     $('hud-of').textContent = '/' + race.cars.length;
@@ -215,7 +216,7 @@ const App = (() => {
     // Gegenlenken geht schneller
     const k = Math.sign(raw.steer) !== Math.sign(steerSm) && Input.mode !== 'tilt' ? 2.2 : 1;
     steerSm += Math.max(-rate * k * DT, Math.min(rate * k * DT, d));
-    return { steer: steerSm, brake: raw.brake, boost: raw.boost };
+    return { steer: steerSm, brake: raw.brake, gas: raw.gas, boost: raw.boost };
   }
 
   function stepOnce() {

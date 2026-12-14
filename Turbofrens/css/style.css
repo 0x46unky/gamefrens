@@ -72,18 +72,31 @@ body.racing .stage { border: 0; border-radius: 0; }
 .hud-time small { font-size: .7em; color: var(--muted); }
 .hud-pause { right: max(.6rem, env(safe-area-inset-right)); top: .5rem; pointer-events: auto; width: 2.4rem; height: 2.4rem;
   border-radius: 8px; border: 1px solid var(--border); background: rgba(42,28,69,.7); color: var(--text); font-size: .9rem; cursor: pointer; }
-.minimap { left: max(.6rem, env(safe-area-inset-left)); bottom: max(.6rem, env(safe-area-inset-bottom)); width: clamp(70px, 22vmin, 150px); height: auto; opacity: .9; }
-.hud-speed { right: max(.8rem, env(safe-area-inset-right)); bottom: max(.6rem, env(safe-area-inset-bottom)); text-align: right; min-width: 9rem; }
+.minimap { left: max(.6rem, env(safe-area-inset-left)); top: clamp(3.2rem, 13vmin, 5.4rem); width: clamp(64px, 19vmin, 140px); height: auto; opacity: .9; }
+.hud-speed { left: 50%; transform: translateX(-50%); bottom: max(.5rem, env(safe-area-inset-bottom)); text-align: center; width: clamp(9rem, 30vw, 15rem); }
 .hud-speed b { font-size: clamp(1.4rem, 6vmin, 2.6rem); font-style: italic; }
 .energy { margin-top: .3rem; height: .7rem; border: 1px solid rgba(241,236,250,.7); border-radius: 4px; background: rgba(10,4,20,.6); overflow: hidden; }
 .energy-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--magenta), var(--cyan)); transition: width .15s; }
 .energy-fill.low { background: #ff8a8a; animation: blink .5s steps(2) infinite; }
 .energy-fill.pit { background: var(--teal); }
 .boost-hint { margin-top: .3rem; font-size: .8rem; font-weight: 800; color: #f4b942; min-height: 1rem; }
-.steer-bar { left: 50%; bottom: max(.5rem, env(safe-area-inset-bottom)); width: 30%; height: 4px; transform: translateX(-50%);
+.steer-bar { left: 50%; bottom: calc(max(.5rem, env(safe-area-inset-bottom)) + clamp(4.6rem, 17vmin, 6rem)); width: 30%; height: 4px; transform: translateX(-50%);
   background: rgba(241,236,250,.2); border-radius: 2px; }
 .steer-bar.hidden { display: none; }
 .steer-dot { position: absolute; top: -3px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+/* Gas/Bremse: halbdurchsichtig über dem Spielfeld */
+.pads { position: absolute; inset: 0; pointer-events: none; }
+.pad { position: absolute; bottom: max(.8rem, env(safe-area-inset-bottom)); pointer-events: auto; touch-action: none;
+  width: clamp(5.5rem, 26vmin, 9.5rem); height: clamp(5.5rem, 26vmin, 9.5rem); border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem;
+  color: #fff; font-weight: 900; font-size: clamp(1.4rem, 7vmin, 2.6rem); line-height: 1; text-shadow: 0 1px 4px #000;
+  background: rgba(42, 28, 69, .38); border: 3px solid; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.pad small { font-size: .38em; letter-spacing: .1em; text-transform: uppercase; }
+.pad-brake { left: max(.8rem, env(safe-area-inset-left)); border-color: rgba(255, 43, 214, .75); box-shadow: 0 0 14px rgba(255,43,214,.35); }
+.pad-gas { right: max(.8rem, env(safe-area-inset-right)); border-color: rgba(41, 240, 255, .8); box-shadow: 0 0 14px rgba(41,240,255,.35); }
+.pad-brake.down { background: rgba(255, 43, 214, .45); }
+.pad-gas.down { background: rgba(41, 240, 255, .4); }
 .toast { left: 0; right: 0; top: 22%; text-align: center; font-weight: 800; font-size: clamp(1rem, 4vmin, 1.6rem); opacity: 0; transition: opacity .25s; }
 .toast.show { opacity: 1; }
 .toast.bad { color: #ff8a8a; }

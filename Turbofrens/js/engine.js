@@ -14,8 +14,9 @@ const Engine = (() => {
     turnLow: 2.6, turnHigh: 1.75, brakeTurn: 1.35,
     grip: 7, brakeGrip: 2.4,
     radius: 13,
-    wallBounce: 0.35, wallDmg: 0.05, scrape: 0.9,
-    carDmg: 0.025,
+    wallBounce: 0.35, wallDmg: 0.018, scrape: 0.9, scrapeDmg: 0.6,
+    coast: 0.22,        // Ausrollen ohne Gas (je s, plus 20 Einheiten/s²)
+    carDmg: 0.008,
     pitRate: 35,
     countdown: 3,
   };
@@ -175,6 +176,7 @@ const Engine = (() => {
     const top = RULES.vmax * ai.skill * ai.rubber;
     car.brake = car.vf > Math.min(vs * (0.92 + ai.skill * 0.1), top * 1.6) + 15;
     car.topMul = ai.skill * ai.rubber;
+    car.gas = true;
     // Boost auf langen Geraden
     car.boost = false;
     if (car.lap >= 1 && car.energy > 50 && car.boostT <= 0 && ai.r() < ai.boostChance * DT) {
@@ -208,7 +210,9 @@ const Engine = (() => {
     if (car.boostT > 0) { target = Math.max(target, RULES.boostV); car.boostT -= DT; }
     if (car.dashT > 0) { target = Math.max(target, RULES.dashV); car.dashT -= DT; }
     if (race.time < 0) target = 0;
+    const gas = car.gas || car.boostT > 0 || car.dashT > 0;
     if (brake) vf = Math.max(0, vf - RULES.brake * DT);
+    else if (!gas) vf = Math.max(0, vf - (vf * RULES.coast + 20) * DT);
     else if (vf < target) {
       const extra = car.boostT > 0 || car.dashT > 0 ? 3 : 1;
       vf = Math.min(target, vf + RULES.acc * extra * DT * Math.max(0.12, 1 - vf / target));
@@ -241,7 +245,7 @@ const Engine = (() => {
         car.vx -= nx * vn * (1 + RULES.wallBounce);
         car.vy -= ny * vn * (1 + RULES.wallBounce);
         const dmg = vn * RULES.wallDmg;
-        if (vn > 40) {
+        if (vn > 60) {
           car.energy -= dmg;
           // Nase zur Strecke drehen
           const tang = Math.atan2(tr.TY[i], tr.TX[i]);
@@ -253,7 +257,7 @@ const Engine = (() => {
       // Schleifen bremst und kostet etwas Energie
       car.vx *= 1 - RULES.scrape * DT;
       car.vy *= 1 - RULES.scrape * DT;
-      car.energy -= 2.5 * DT;
+      car.energy -= RULES.scrapeDmg * DT;
     }
     // Box
     const p = tr.pit;
@@ -319,6 +323,7 @@ const Engine = (() => {
         const inp = inputFor(c);
         c.steer = clamp(inp.steer || 0, -1, 1);
         c.brake = !!inp.brake;
+        c.gas = !!inp.gas;
         c.boost = !!inp.boost;
         c.topMul = 1;
       }
