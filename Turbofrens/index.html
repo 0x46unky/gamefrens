@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1c1230">
   <title>Turbofrens</title>
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
   <header class="topbar">
@@ -55,6 +55,16 @@
             <span class="opt-label" data-i18n="track">Strecke</span>
             <select id="sel-track" class="sel"></select>
           </div>
+          <div class="craft-pick">
+            <button type="button" class="craft-arrow" data-craft-step="-1" aria-label="◀">◀</button>
+            <div class="craft-card">
+              <canvas class="craft-canvas"></canvas>
+              <div class="craft-name"></div>
+              <div class="craft-trait muted"></div>
+              <div class="craft-stats"></div>
+            </div>
+            <button type="button" class="craft-arrow" data-craft-step="1" aria-label="▶">▶</button>
+          </div>
           <div class="opt">
             <span class="opt-label" data-i18n="difficulty">Gegner</span>
             <div class="seg" id="seg-diff">
@@ -102,6 +112,16 @@
           <h2 class="ov-title room-code" id="lobby-code">----</h2>
           <button type="button" id="btn-copy" class="link" data-i18n="copyLink">Link kopieren</button>
           <ul id="lobby-players" class="lobby-players"></ul>
+          <div class="craft-pick">
+            <button type="button" class="craft-arrow" data-craft-step="-1" aria-label="◀">◀</button>
+            <div class="craft-card">
+              <canvas class="craft-canvas"></canvas>
+              <div class="craft-name"></div>
+              <div class="craft-trait muted"></div>
+              <div class="craft-stats"></div>
+            </div>
+            <button type="button" class="craft-arrow" data-craft-step="1" aria-label="▶">▶</button>
+          </div>
           <label id="lobby-bots" class="check hidden"><input type="checkbox" id="chk-bots" checked> <span data-i18n="fillBots"></span></label>
           <p id="lobby-info" class="muted"></p>
           <button type="button" id="btn-start" class="primary big hidden" data-i18n="start">Rennen starten</button>
@@ -137,15 +157,15 @@
 
   <p id="footer" class="footer">Turbofrens</p>
 
-  <script src="js/config.js?v=6"></script>
-  <script src="js/i18n.js?v=6"></script>
-  <script src="js/tracks.js?v=6"></script>
-  <script src="js/engine.js?v=6"></script>
-  <script src="js/render.js?v=6"></script>
-  <script src="js/input.js?v=6"></script>
-  <script src="js/sound.js?v=6"></script>
-  <script src="js/realtime.js?v=6"></script>
-  <script src="js/versus.js?v=6"></script>
-  <script src="js/app.js?v=6"></script>
+  <script src="js/config.js?v=7"></script>
+  <script src="js/i18n.js?v=7"></script>
+  <script src="js/tracks.js?v=7"></script>
+  <script src="js/engine.js?v=7"></script>
+  <script src="js/render.js?v=7"></script>
+  <script src="js/input.js?v=7"></script>
+  <script src="js/sound.js?v=7"></script>
+  <script src="js/realtime.js?v=7"></script>
+  <script src="js/versus.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
 </body>
 </html>

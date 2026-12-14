@@ -490,9 +490,14 @@ const Render = (() => {
   // ---------- Gleiter-Modell ----------
   // Koordinaten [vorwärts u, rechts v, hoch w]. Teile aus Querschnitten; jede Fläche kennt ihre Art (Farbe/Material)
   // und ihre nach außen zeigende Normale (beim Aufbau gegen einen Mittelpunkt des Teils ausgerichtet).
-  const MODEL = (() => {
+  /**
+   * Gleiter-Modell aus Parametern (eine Form je Gleiter, siehe Engine.CRAFTS):
+   * nose Länge der Nase, bw/bh Rumpfbreite/-höhe, pods Gondeln (podV Abstand, podR Radius), delta Deltaflügel statt
+   * Gondeln, finPod/finCenter Flossenhöhe (0 = keine), canard Spannweite der Canards (0 = keine), armor Panzerplatten.
+   */
+  function buildModel(p) {
     const V = [], Fc = [];
-    const pt = p => { V.push(p); return V.length - 1; };
+    const pt = q => { V.push(q); return V.length - 1; };
     const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
     function face(idx, kind, center, two = false) {
       const a = V[idx[0]], b = V[idx[1]], c = V[idx[2]];
@@ -505,7 +510,6 @@ const Render = (() => {
       if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) n = n.map(x => -x);
       Fc.push({ idx, kind, n, two });
     }
-    /** Querschnitte verbinden; kinds(k, s) liefert die Art je Seite k und Abschnitt s. Einzelpunkt = Spitze. */
     function loft(secs, kinds, center, capEnd) {
       const S = secs.map(sec => (typeof sec[0] === 'number' ? pt(sec) : sec.map(pt)));
       for (let s = 0; s < S.length - 1; s++) {
@@ -515,45 +519,87 @@ const Render = (() => {
       }
       if (capEnd) face(S[S.length - 1].slice().reverse(), capEnd, center);
     }
+    const bw = p.bw || 1, bh = p.bh || 1, W = w => 3 + (w - 3) * bh;
     // Achteck-Querschnitt: oben ein schmaler, leicht erhöhter Mittelstreifen
-    const hexS = (u, hw, wb, wm, wt, ht) => [[u, -ht, wt], [u, -0.8, wt + 0.25], [u, 0.8, wt + 0.25], [u, ht, wt], [u, hw, wm], [u, hw * 0.7, wb], [u, -hw * 0.7, wb], [u, -hw, wm]];
-    // Rumpf: Spitze → vier Querschnitte, Heckplatte dunkel; oben ein heller Zierstreifen, unten dunkel
-    loft([[19, 0, 3.0], hexS(11, 4.2, 1.8, 3.2, 4.6, 1.8), hexS(2, 6.2, 1.5, 3.6, 5.8, 2.8), hexS(-8, 6.8, 1.5, 3.8, 6.2, 3.2), hexS(-15, 5.6, 1.9, 3.7, 5.6, 2.6)],
-      (k, s) => (k === 1 && s >= 1 ? 'stripe' : k === 5 ? 'dark' : 'body'), [0, 0, 3.6], 'plate');
+    const sec = (u, hw, wb, wm, wt, ht) => {
+      hw *= bw; ht *= bw; wb = W(wb); wm = W(wm); wt = W(wt);
+      return [[u, -ht, wt], [u, -0.8, wt + 0.25], [u, 0.8, wt + 0.25], [u, ht, wt], [u, hw, wm], [u, hw * 0.7, wb], [u, -hw * 0.7, wb], [u, -hw, wm]];
+    };
+    const nose = p.nose || 19, k = (nose - 11) / 8;
+    loft([[nose, 0, W(3.0)], sec(11 - (1 - k) * 2, 4.2, 1.8, 3.2, 4.6, 1.8), sec(2, 6.2, 1.5, 3.6, 5.8, 2.8), sec(-8, 6.8, 1.5, 3.8, 6.2, 3.2), sec(-15, 5.6, 1.9, 3.7, 5.6, 2.6)],
+      (kk, s) => (kk === 1 && s >= 1 ? 'stripe' : kk === 5 ? 'dark' : p.armor && (kk === 4 || kk === 7) && s >= 1 ? 'armor' : 'body'), [0, 0, 3.6], 'plate');
     // Glaskuppel
-    const cc = [0, 0, 5.5];
-    const c0 = pt([9.5, 0, 4.9]), c1 = pt([3, -2.2, 7.6]), c2 = pt([3, 2.2, 7.6]), c3 = pt([-4, -2.4, 8.3]), c4 = pt([-4, 2.4, 8.3]), c5 = pt([-9, 0, 6.8]);
-    const bl1 = pt([4, -2.75, 5.75]), bl2 = pt([-6.5, -3.15, 6.25]), br1 = pt([4, 2.75, 5.75]), br2 = pt([-6.5, 3.15, 6.25]);
+    const cs = p.canopy || 1, ct = W(5.8) - 5.8;
+    const cc = [0, 0, 5.5 + ct];
+    const C = (u, v, w) => pt([u, v * cs * bw, w + ct]);
+    const c0 = C(9.5, 0, 4.9), c1 = C(3, -2.2, 7.6), c2 = C(3, 2.2, 7.6), c3 = C(-4, -2.4, 8.3), c4 = C(-4, 2.4, 8.3), c5 = C(-9, 0, 6.8);
+    const bl1 = C(4, -2.75, 5.75), bl2 = C(-6.5, -3.15, 6.25), br1 = C(4, 2.75, 5.75), br2 = C(-6.5, 3.15, 6.25);
     face([c0, c1, c2], 'glass', cc); face([c1, c3, c4, c2], 'glass', cc); face([c3, c5, c4], 'trim', cc);
     face([c0, bl1, c1], 'glass', cc); face([c1, bl1, bl2, c3], 'glass', cc); face([c3, bl2, c5], 'trim', cc);
     face([c0, c2, br1], 'glass', cc); face([c2, c4, br2, br1], 'glass', cc); face([c4, c5, br2], 'trim', cc);
+    const noz = [[-15.3, 0, 3.7, 3.0 * (p.bigNozzle || 1)]], lights = [];
     for (const s of [-1, 1]) {
-      // Triebwerksgondel
-      const ring = (u, r) => Array.from({ length: 6 }, (_, k) => {
-        const a = (k * 60 + 30) * Math.PI / 180;
-        return [u, s * 11 + r * Math.cos(a) * s, 3.2 + r * Math.sin(a)];
-      });
-      loft([[6, s * 11, 3.1], ring(1, 1.7), ring(-4, 2.5), ring(-13.5, 2.6)],
-        (k, sg) => (sg === 1 ? 'body' : sg === 2 && (k === 4 || k === 5) ? 'stripe' : 'pod'), [-4, s * 11, 3.2], 'plate');
-      // Flügel (oben und unten)
-      const w1 = pt([4, s * 5.6, 3.7]), w2 = pt([-9, s * 6.4, 4.0]), w3 = pt([-11, s * 9.2, 3.6]), w4 = pt([-1, s * 9.2, 3.4]);
-      const u1 = pt([4, s * 5.6, 2.6]), u2 = pt([-9, s * 6.4, 2.6]), u3 = pt([-11, s * 9.2, 2.7]), u4 = pt([-1, s * 9.2, 2.7]);
-      face([w1, w2, w3, w4], 'wing', [-4, s * 7.5, 0]);
-      face([u1, u2, u3, u4], 'dark', [-4, s * 7.5, 6]);
-      face([w4, w3, u3, u4], 'wing', [-4, s * 7, 3]);
-      // Heckflosse auf der Gondel (beidseitig sichtbar)
-      face([pt([-6, s * 11, 5.4]), pt([-13.5, s * 11, 5.6]), pt([-15, s * 11, 10.2])], 'fin', [-11, s * 11 - s, 7], true);
-      // Canard vorn
-      face([pt([12, s * 3.6, 3.0]), pt([8, s * 4.4, 3.2]), pt([7.5, s * 8.5, 2.9])], 'wing', [9, s * 5, 0], true);
+      if (p.pods) {
+        const pv = p.podV, pr = p.podR;
+        const ring = (u, r) => Array.from({ length: 6 }, (_, kk) => {
+          const a = (kk * 60 + 30) * Math.PI / 180;
+          return [u, s * pv + r * Math.cos(a) * s, 3.2 + r * Math.sin(a)];
+        });
+        loft([[p.podFront || 6, s * pv, 3.1], ring(1, pr * 0.68), ring(-4, pr), ring(-13.5, pr * 1.04)],
+          (kk, sg) => (sg === 1 ? 'body' : sg === 2 && (kk === 4 || kk === 5) ? 'stripe' : 'pod'), [-4, s * pv, 3.2], 'plate');
+        const inner = 5.6 * bw, outer = pv - pr * 0.6;
+        const w1 = pt([4, s * inner, 3.7]), w2 = pt([-9, s * (inner + 0.8), 4.0]), w3 = pt([-11, s * outer, 3.6]), w4 = pt([-1, s * outer, 3.4]);
+        const u1 = pt([4, s * inner, 2.6]), u2 = pt([-9, s * (inner + 0.8), 2.6]), u3 = pt([-11, s * outer, 2.7]), u4 = pt([-1, s * outer, 2.7]);
+        face([w1, w2, w3, w4], 'wing', [-4, s * (inner + outer) / 2, 0]);
+        face([u1, u2, u3, u4], 'dark', [-4, s * (inner + outer) / 2, 6]);
+        face([w4, w3, u3, u4], 'wing', [-4, s * inner, 3]);
+        noz.push([-13.8, s * pv, 3.2, pr * 0.85]);
+        if (p.finPod) {
+          face([pt([-6, s * pv, 3.2 + pr + 0.3]), pt([-13.5, s * pv, 3.4 + pr + 0.3]), pt([-15, s * pv, p.finPod])], 'fin', [-11, s * pv - s, 7], true);
+          lights.push([-15, s * pv, p.finPod]);
+        } else lights.push([-12, s * pv, 3.2 + pr + 0.4]);
+      }
+      if (p.delta) {
+        // Deltaflügel bis zur Spitze, dort kleine Düse
+        const tip = p.delta;
+        const a = pt([6, s * 5.2 * bw, 3.8]), b = pt([-12, s * 6.6 * bw, 4.1]), c = pt([-15, s * tip, 3.4]), d = pt([-9, s * tip, 3.3]);
+        const a2 = pt([6, s * 5.2 * bw, 2.7]), b2 = pt([-12, s * 6.6 * bw, 2.8]), c2 = pt([-15, s * tip, 2.8]), d2 = pt([-9, s * tip, 2.8]);
+        face([a, b, c, d], 'wing', [-6, s * 9, 0]);
+        face([a2, b2, c2, d2], 'dark', [-6, s * 9, 6]);
+        face([d, c, c2, d2], 'stripe', [-12, s * (tip - 3), 3]);
+        face([a, d, d2, a2], 'wing', [-12, s * 6, 3]);
+        face([pt([-12, s * (tip - 0.5), 3.6]), pt([-15.5, s * (tip - 0.5), 3.6]), pt([-16, s * (tip - 0.5), 6.5])], 'fin', [-14, s * (tip - 1.5), 4.5], true);
+        noz.push([-15.6, s * (tip - 1.6), 3.1, 1.5]);
+        lights.push([-16, s * (tip - 0.5), 6.5]);
+      }
+      if (p.canard) face([pt([12, s * 3.6 * bw, 3.0]), pt([8, s * 4.4 * bw, 3.2]), pt([7.5, s * p.canard, 2.9])], 'wing', [9, s * 5, 0], true);
+      if (p.armor) {
+        // seitliche Panzerplatten
+        const hw = 6.9 * bw;
+        face([pt([6, s * (hw - 0.6), W(4.4)]), pt([-12, s * (hw + 0.3), W(4.6)]), pt([-12, s * (hw + 0.6), W(2.2)]), pt([6, s * (hw - 0.3), W(2.0)])], 'armor', [-3, 0, 3.5]);
+      }
     }
-    face([pt([-9, 0, 6.3]), pt([-15, 0, 5.6]), pt([-16, 0, 9.4])], 'fin', [-12, 1, 7], true);
-    return { V, F: Fc };
-  })();
+    if (p.finCenter) {
+      face([pt([-9, 0, W(6.3)]), pt([-15, 0, W(5.6)]), pt([-16.5, 0, p.finCenter])], 'fin', [-12, 1, 7], true);
+      if (!lights.length) lights.push([-16.5, 0, p.finCenter]);
+    }
+    return { V, F: Fc, noz, lights };
+  }
+
+  // Formen je Gleiter (Reihenfolge wie Engine.CRAFTS)
+  const MODELS = [
+    { pods: true, podV: 11, podR: 2.5, finPod: 10.2, finCenter: 9.4, canard: 8.5 },                         // NOVA: ausgewogen
+    { pods: true, podV: 13.5, podR: 2.2, finPod: 8.4, finCenter: 0, canard: 11, bw: 0.95, bh: 0.9 },          // AZUR: breit, flach
+    { pods: true, podV: 8.2, podR: 2.0, finPod: 0, finCenter: 11.5, canard: 0, nose: 26, bw: 0.85, bigNozzle: 1.3, podFront: 2 }, // AURUM: Nadelnase
+    { pods: true, podV: 11.5, podR: 3.1, finPod: 11.5, finCenter: 0, canard: 0, nose: 15, bw: 1.05 },        // VIRIDIS: kurz, große Gondeln
+    { pods: true, podV: 9.8, podR: 3.0, finPod: 7.4, finCenter: 7.8, canard: 0, nose: 16, bw: 1.25, bh: 1.2, armor: true, canopy: 0.85 }, // FLAMMA: Panzer
+    { pods: false, delta: 14.5, finCenter: 11.5, canard: 0, bw: 0.8, nose: 21 },                              // LUMEN: Delta
+  ].map(buildModel);
   const LIGHT = (() => { const l = [-0.35, -0.45, 0.82], k = Math.hypot(...l); return l.map(x => x / k); })();
-  const NOZZLES = [[-15.3, 0, 3.7, 3.0], [-13.8, -11, 3.2, 2.1], [-13.8, 11, 3.2, 2.1]];
   const WHITE3 = [255, 255, 255];
 
   function drawCar(c, t, isMe) {
+    const MODEL = MODELS[c.craft] || MODELS[0];
     if (c.fallT > 0 && (c.z || 0) < -12) return null;          // ist in der Tiefe verschwunden
     const col = hex(c.color);
     const h = c.rh, ch = Math.cos(h), sh = Math.sin(h);
@@ -614,6 +660,7 @@ const Render = (() => {
         case 'glass': base = [24, 120, 170]; specK = 1.1; specP = 24; break;
         case 'trim': base = [210, 205, 225]; break;
         case 'pod': base = [74, 70, 96]; specK = 0.5; break;
+        case 'armor': base = mix(col, [60, 56, 80], 0.55); specK = 0.6; specP = 20; break;
         case 'plate': base = [26, 20, 40]; specK = 0; break;
         default: base = [36, 28, 54]; specK = 0.1;
       }
@@ -636,7 +683,7 @@ const Render = (() => {
     const back = Math.max(0, -((cam.x - c.rx) * ch + (cam.y - c.ry) * sh) / (Math.hypot(cam.x - c.rx, cam.y - c.ry) || 1));
     const glowK = 0.25 + 0.75 * Math.min(1, back * 1.6);
     bctx.globalCompositeOperation = 'lighter';
-    for (const [u, v, w, r0] of NOZZLES) {
+    for (const [u, v, w, r0] of MODEL.noz) {
       const p = toWorld(u, v, w, false), q = proj(c.rx + p[0], c.ry + p[1], p[2]);
       if (q[2] < 4) continue;
       const fl = 0.85 + Math.random() * 0.3;
@@ -659,8 +706,9 @@ const Render = (() => {
     }
     // Positionslichter an den Flossen
     if (Math.floor(t * 2 + c.slot * 0.37) % 2 === 0) {
-      for (const sd of [-1, 1]) {
-        const p = toWorld(-15, sd * 11, 10.2, false), q = proj(c.rx + p[0], c.ry + p[1], p[2]);
+      for (const [lu, lv, lw] of MODEL.lights) {
+        const sd = lv < 0 ? -1 : 1;
+        const p = toWorld(lu, lv, lw, false), q = proj(c.rx + p[0], c.ry + p[1], p[2]);
         const r = Math.max(0.8, 0.6 * F / q[2]);
         bctx.fillStyle = sd < 0 ? 'rgba(255,60,90,.9)' : 'rgba(80,255,140,.9)';
         bctx.beginPath(); bctx.arc(q[0], q[1], r, 0, Math.PI * 2); bctx.fill();
@@ -669,6 +717,60 @@ const Render = (() => {
     bctx.globalCompositeOperation = 'source-over';
     const top = proj(c.rx, c.ry, 12 + lift);
     return { x: top[0], y: top[1], z: top[2] };
+  }
+
+  /** Drehende Vorschau eines Gleiters (Gleiterwahl). */
+  function preview(cv, craft, color, t) {
+    const M = MODELS[craft] || MODELS[0];
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cw = Math.round(cv.clientWidth * dpr), chh = Math.round(cv.clientHeight * dpr);
+    if (cv.width !== cw || cv.height !== chh) { cv.width = cw; cv.height = chh; }
+    const g = cv.getContext('2d');
+    g.clearRect(0, 0, cw, chh);
+    const yaw = t * 0.8, cy = Math.cos(yaw), sy = Math.sin(yaw), pitch = 0.42, cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const sc = Math.min(cw / 42, chh / 22);
+    const ox = cw / 2, oy = chh * 0.6;
+    // Modell → Welt (gedreht um die Hochachse), Blick schräg von oben
+    const rot = ([u, v, w]) => [u * cy - v * sy, u * sy + v * cy, w];
+    const view = q => { const depth = q[1] * cp - q[2] * sp; return [ox + q[0] * sc, oy - (q[2] * cp + q[1] * sp - 3) * sc, depth]; };
+    const toCam = [0, -sp, cp];                            // Richtung zur Kamera (Welt)
+    const L = [0.45, -0.55, 0.7], Ll = Math.hypot(...L), Ln = L.map(x => x / Ll);
+    const col = hex(color);
+    const P = M.V.map(v => view(rot(v)));
+    // Boden-Schein
+    const ug = g.createRadialGradient(ox, oy + 2 * sc, 0, ox, oy + 2 * sc, 22 * sc);
+    ug.addColorStop(0, rgba(col, 0.35)); ug.addColorStop(1, rgba(col, 0));
+    g.save(); g.translate(0, oy + 2 * sc); g.scale(1, 0.35); g.translate(0, -(oy + 2 * sc));
+    g.fillStyle = ug; g.beginPath(); g.arc(ox, oy + 2 * sc, 22 * sc, 0, Math.PI * 2); g.fill(); g.restore();
+    const vis = [];
+    for (const f of M.F) {
+      let n = rot(f.n);
+      let d = n[0] * toCam[0] + n[1] * toCam[1] + n[2] * toCam[2];
+      if (d <= 0) { if (!f.two) continue; n = n.map(x => -x); }
+      vis.push({ f, n, z: f.idx.reduce((s2, i) => s2 + P[i][2], 0) / f.idx.length });
+    }
+    vis.sort((a, b) => b.z - a.z);
+    const accent = mix(col, WHITE3, 0.7);
+    for (const { f, n } of vis) {
+      const base = { body: col, stripe: accent, wing: mix(col, [20, 12, 40], 0.3), fin: mix(col, WHITE3, 0.4), glass: [24, 120, 170],
+        trim: [210, 205, 225], pod: [74, 70, 96], plate: [26, 20, 40], armor: mix(col, [60, 56, 80], 0.55) }[f.kind] || [36, 28, 54];
+      const dif = Math.max(0, n[0] * Ln[0] + n[1] * Ln[1] + n[2] * Ln[2]);
+      const hx = Ln[0] + toCam[0], hy = Ln[1] + toCam[1], hz = Ln[2] + toCam[2], hl = Math.hypot(hx, hy, hz);
+      const spec = (f.kind === 'glass' ? 1.1 : 0.3) * Math.pow(Math.max(0, (n[0] * hx + n[1] * hy + n[2] * hz) / hl), f.kind === 'glass' ? 24 : 14);
+      const lit = 0.38 + 0.75 * dif;
+      const css = rgba(base.map(v => Math.min(255, v * lit + 255 * spec)), 1);
+      g.fillStyle = css; g.strokeStyle = css; g.lineWidth = 0.8;
+      g.beginPath(); for (const i of f.idx) g.lineTo(P[i][0], P[i][1]); g.closePath(); g.fill(); g.stroke();
+    }
+    g.globalCompositeOperation = 'lighter';
+    for (const [u, v, w, r0] of M.noz) {
+      const q = view(rot([u - 0.4, v, w]));
+      const r = r0 * sc * (0.35 + 0.85 * Math.max(0, sy)) * (0.9 + Math.random() * 0.2);   // Heck zur Kamera: hell
+      const gr = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], r);
+      gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(0.4, rgba(mix(col, [41, 240, 255], 0.6), 0.7)); gr.addColorStop(1, 'rgba(255,43,214,0)');
+      g.fillStyle = gr; g.fillRect(q[0] - r, q[1] - r, r * 2, r * 2);
+    }
+    g.globalCompositeOperation = 'source-over';
   }
 
   function drawPylon(p) {
@@ -835,5 +937,5 @@ const Render = (() => {
     }
   }
 
-  return { init, resize, frame, minimap, bake, loadImage, get quality() { return { RS, W, H }; } };
+  return { init, resize, frame, minimap, bake, loadImage, preview, get quality() { return { RS, W, H }; } };
 })();

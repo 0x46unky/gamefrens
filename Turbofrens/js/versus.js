@@ -22,10 +22,10 @@ const Versus = (() => {
     b => CODE_CHARS[b % CODE_CHARS.length]).join('');
   const normalizeCode = code => String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 
-  async function join(code, name) {
+  async function join(code, name, craft = 0) {
     await leave();
     room = normalizeCode(code) || newCode();
-    me = { id: uuid(), name: String(name).slice(0, 20), joinedAt: Date.now() };
+    me = { id: uuid(), name: String(name).slice(0, 20), joinedAt: Date.now(), craft: craftNum(craft) };
     peers.clear();
     match = null;
     channel = new Realtime.Channel('turbo-room-' + room);
@@ -44,6 +44,10 @@ const Versus = (() => {
     return room;
   }
 
+  const craftNum = x => (Number.isInteger(+x) && +x >= 0 && +x < 6 ? +x : 0);
+  /** Eigenen Gleiter ändern (Lobby). */
+  function setCraft(k) { if (!me) return; me.craft = craftNum(k); hello(); emit('change'); }
+
   const valid = p => p && match && p.m === match.id && typeof p.id === 'string';
   function touch(id) { const p = peers.get(id); if (p) p.lastSeen = Date.now(); }
 
@@ -57,7 +61,7 @@ const Versus = (() => {
 
   function hello() {
     if (!channel) return;
-    channel.send('hello', { id: me.id, name: me.name, joinedAt: me.joinedAt, matchId: match && !match.ended ? match.id : null });
+    channel.send('hello', { id: me.id, name: me.name, joinedAt: me.joinedAt, craft: me.craft, matchId: match && !match.ended ? match.id : null });
   }
 
   function onHello(p) {
@@ -66,9 +70,10 @@ const Versus = (() => {
     if (!known && peers.size + 1 >= MAX_PLAYERS * 2) return;
     peers.set(p.id, {
       id: String(p.id), name: String(p.name || '?').slice(0, 20), joinedAt: Number(p.joinedAt) || Date.now(),
-      lastSeen: Date.now(), matchId: p.matchId || null,
+      lastSeen: Date.now(), matchId: p.matchId || null, craft: craftNum(p.craft),
     });
-    if (!known) { hello(); emit('change'); }
+    if (!known || known.craft !== craftNum(p.craft)) emit('change');
+    if (!known) hello();
   }
 
   function dropPeer(id) {
@@ -93,7 +98,7 @@ const Versus = (() => {
   /** Gastgeber startet. opts: { track, difficulty, bots } */
   function start(opts) {
     if (!isHost() || busyPeers()) return false;
-    const players = members().slice(0, MAX_PLAYERS).map(p => ({ id: p.id, name: p.name }));
+    const players = members().slice(0, MAX_PLAYERS).map(p => ({ id: p.id, name: p.name, craft: p.craft }));
     if (players.length < 2) return false;
     // Startplätze zufällig
     for (let i = players.length - 1; i > 0; i--) {
@@ -113,7 +118,7 @@ const Versus = (() => {
     if (!p || !p.matchId || !Array.isArray(p.players) || !p.host) return;
     if (match && match.id === p.matchId) return;
     const players = p.players.slice(0, MAX_PLAYERS).filter(x => x && x.id)
-      .map(x => ({ id: String(x.id), name: String(x.name || '?').slice(0, 20) }));
+      .map(x => ({ id: String(x.id), name: String(x.name || '?').slice(0, 20), craft: craftNum(x.craft) }));
     if (players.length < 2) return;
     match = {
       id: p.matchId, seed: Number(p.seed) >>> 0, players, host: String(p.host),
@@ -136,7 +141,7 @@ const Versus = (() => {
   }
 
   return {
-    join, leave, start, send, endMatch, isHost, members, normalizeCode, MAX_PLAYERS,
+    join, leave, start, send, setCraft, endMatch, isHost, members, normalizeCode, MAX_PLAYERS,
     on(event, fn) { listeners[event] = fn; },
     get room() { return room; },
     get me() { return me; },

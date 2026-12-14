@@ -28,6 +28,21 @@ const Engine = (() => {
     return (RULES.turnLow + (RULES.turnHigh - RULES.turnLow) * k) * Math.min(1, 0.25 + v / 160);
   };
 
+  // Gleiter wie in VELOCITY (256 = Grundwert): Tempo skaliert Höchst-, Boost- und Feldtempo, Beschleunigung den
+  // Schub, Griff die Querhaftung (und leicht die Lenkrate), Panzerung teilt den Schaden.
+  const CRAFTS = [
+    { id: 'nova', name: 'NOVA', spd: 256, acc: 256, grip: 256, arm: 256, trait: 'balanced', color: '#7bd389' },
+    { id: 'azur', name: 'AZUR', spd: 250, acc: 252, grip: 310, arm: 250, trait: 'corners', color: '#4d8ef0' },
+    { id: 'aurum', name: 'AURUM', spd: 268, acc: 220, grip: 236, arm: 256, trait: 'topspeed', color: '#f4b942' },
+    { id: 'viridis', name: 'VIRIDIS', spd: 248, acc: 300, grip: 262, arm: 236, trait: 'sprinter', color: '#2ec4b6' },
+    { id: 'flamma', name: 'FLAMMA', spd: 254, acc: 236, grip: 240, arm: 340, trait: 'armored', color: '#e8577e' },
+    { id: 'lumen', name: 'LUMEN', spd: 252, acc: 290, grip: 284, arm: 196, trait: 'nimble', color: '#e6dcf7' },
+  ];
+  const statsOf = k => {
+    const c = CRAFTS[k] || CRAFTS[0];
+    return { spd: c.spd / 256, acc: c.acc / 256, grip: c.grip / 256, turn: 1 + (c.grip / 256 - 1) * 0.3, arm: c.arm / 256 };
+  };
+
   const COLORS = ['#7bd389', '#e8577e', '#f4b942', '#4d8ef0', '#a77bf3', '#f08a4b', '#2ec4b6', '#e6dcf7'];
   const BOT_NAMES = ['Nova', 'Blitz', 'Komet', 'Vega', 'Pixel', 'Zirkon', 'Orbit', 'Quasar', 'Funke', 'Neon'];
   const DIFF = { easy: [0.86, 0.92], normal: [0.92, 0.985], hard: [0.98, 1.03] };
@@ -66,14 +81,26 @@ const Engine = (() => {
     const names = BOT_NAMES.slice().sort(() => R() - 0.5);
     while (fill && list.length < 8) list.push({ id: 'bot' + b, name: names[b++], human: false, local: true });
     if (startBack) list.sort((a, c) => (a.human ? 1 : 0) - (c.human ? 1 : 0));   // Menschen nach hinten
+    // Gleiter: Computer-Fahrer nehmen zuerst die nicht gewählten, danach zufällig
+    const taken = new Set(list.filter(e => Number.isInteger(e.craft)).map(e => e.craft));
+    const spare = CRAFTS.map((_, k) => k).filter(k => !taken.has(k));
+    for (const e of list) {
+      if (Number.isInteger(e.craft) && e.craft >= 0 && e.craft < CRAFTS.length) continue;
+      e.craft = spare.length ? spare.shift() : Math.floor(R() * CRAFTS.length);
+    }
     const [s0, s1] = DIFF[difficulty] || DIFF.normal;
     const race = {
       track: tr, laps: laps || tr.laps, time: -RULES.countdown, steps: 0, cars: [], events: [], seed,
       over: false,
       mines: tr.mines.map(m => ({ x: m.x, y: m.y, t: 0 })),
     };
-    // Farben: vorgegebene behalten, die übrigen der Reihe nach vergeben
+    // Farben: vorgegebene behalten, sonst die Farbe des Gleiters (wenn noch frei), sonst die nächste freie
     const used = new Set(list.map(e => e.color).filter(Boolean));
+    for (const e of list) {
+      if (e.color) continue;
+      const cc = CRAFTS[e.craft].color;
+      if (!used.has(cc)) { e.color = cc; used.add(cc); }
+    }
     const free = COLORS.filter(c => !used.has(c));
     for (const e of list) if (!e.color) e.color = free.shift() || COLORS[0];
     list.forEach((e, k) => {
@@ -84,7 +111,7 @@ const Engine = (() => {
       const lat = side * 34;
       const car = {
         id: e.id, name: e.name, human: !!e.human, local: e.local !== false, slot: k,
-        color: e.color,
+        color: e.color, craft: e.craft, stats: statsOf(e.craft),
         x: tr.X[i] + tr.NX[i] * lat, y: tr.Y[i] + tr.NY[i] * lat,
         h: Math.atan2(tr.TY[i], tr.TX[i]), vx: 0, vy: 0, vf: 0,
         idx: i, lat, lap: -1, s: 0, prog: 0,
@@ -237,22 +264,23 @@ const Engine = (() => {
       race.events.push({ type: 'boost', car });
     }
     car.boost = false;
-    let target = RULES.vmax * (car.topMul || 1);
-    if (car.boostT > 0) { target = Math.max(target, RULES.boostV); car.boostT -= DT; }
-    if (car.dashT > 0) { target = Math.max(target, RULES.dashV); car.dashT -= DT; }
+    const st = car.stats;
+    let target = RULES.vmax * st.spd * (car.topMul || 1);
+    if (car.boostT > 0) { target = Math.max(target, RULES.boostV * st.spd); car.boostT -= DT; }
+    if (car.dashT > 0) { target = Math.max(target, RULES.dashV * st.spd); car.dashT -= DT; }
     if (race.time < 0) target = 0;
     const gas = car.gas || car.boostT > 0 || car.dashT > 0;
     if (air) { /* in der Luft bleibt das Tempo */ } else if (brake) vf = Math.max(0, vf - RULES.brake * DT);
     else if (!gas) vf = Math.max(0, vf - (vf * RULES.coast + 20) * DT);
     else if (vf < target) {
       const extra = car.boostT > 0 || car.dashT > 0 ? 3 : 1;
-      vf = Math.min(target, vf + RULES.acc * extra * DT * Math.max(0.12, 1 - vf / target));
+      vf = Math.min(target, vf + RULES.acc * st.acc * extra * DT * Math.max(0.12, 1 - vf / target));
     } else vf -= (vf - target) * RULES.drag * DT;
     if (vf < 0) vf *= 0.9;
     // Lenken
     if (car.spinT > 0) { car.spinT -= DT; car.h = wrapA(car.h + 9 * DT); }
-    else car.h = wrapA(car.h + car.steer * turnRate(vf) * (brake ? RULES.brakeTurn : 1) * (air ? 0.5 : 1) * DT);
-    vl *= Math.exp(-(air ? 1.5 : (brake ? RULES.brakeGrip : RULES.grip) * tr.grip) * DT);
+    else car.h = wrapA(car.h + car.steer * turnRate(vf) * st.turn * (brake ? RULES.brakeTurn : 1) * (air ? 0.5 : 1) * DT);
+    vl *= Math.exp(-(air ? 1.5 : (brake ? RULES.brakeGrip : RULES.grip) * tr.grip * st.grip) * DT);
     const nfx = Math.cos(car.h), nfy = Math.sin(car.h);
     // Geschwindigkeit bleibt beim Lenken erhalten; der Seitenanteil baut sich über die Haftung ab
     car.vx = fx * vf - fy * vl;
@@ -296,7 +324,7 @@ const Engine = (() => {
       const dx = m.x - car.x, dy = m.y - car.y;
       if (dx * dx + dy * dy < RULES.mineR * RULES.mineR) {
         m.t = RULES.mineRespawn;
-        car.energy -= RULES.mineDmg;
+        car.energy -= RULES.mineDmg / st.arm;
         car.vx /= 3; car.vy /= 3; car.vf /= 3; car.boostT = 0;
         car.spinT = 0.6;
         race.events.push({ type: 'mine', car, mine: m });
@@ -315,7 +343,7 @@ const Engine = (() => {
       if (vn > 0) {
         car.vx -= nx * vn * (1 + RULES.wallBounce);
         car.vy -= ny * vn * (1 + RULES.wallBounce);
-        const dmg = vn * RULES.wallDmg;
+        const dmg = vn * RULES.wallDmg / st.arm;
         if (vn > 60) {
           car.energy -= dmg;
           // Nase zur Strecke drehen
@@ -328,7 +356,7 @@ const Engine = (() => {
       // Schleifen bremst und kostet etwas Energie
       car.vx *= 1 - RULES.scrape * DT;
       car.vy *= 1 - RULES.scrape * DT;
-      car.energy -= RULES.scrapeDmg * DT;
+      car.energy -= RULES.scrapeDmg / st.arm * DT;
     }
     // Box
     const p = tr.pit;
@@ -381,8 +409,8 @@ const Engine = (() => {
       a.vx -= nx * imp * wa; a.vy -= ny * imp * wa;
       b.vx += nx * imp * wb; b.vy += ny * imp * wb;
       if (rel > 30) {
-        if (moveA) a.energy -= rel * RULES.carDmg;
-        if (moveB) b.energy -= rel * RULES.carDmg;
+        if (moveA) a.energy -= rel * RULES.carDmg / a.stats.arm;
+        if (moveB) b.energy -= rel * RULES.carDmg / b.stats.arm;
         race.events.push({ type: 'bump', a, b, power: rel });
       }
     }
@@ -441,6 +469,6 @@ const Engine = (() => {
   const lapOf = (race, car) => Math.max(1, Math.min(race.laps, car.lap + 1));
   const kmh = v => Math.round(Math.abs(v) * 0.75);
 
-  return { DT, RULES, COLORS, track, createRace, step, rank, lapOf, kmh, rng, wrapA, turnRate, updateTrackPos };
+  return { DT, RULES, COLORS, CRAFTS, statsOf, track, createRace, step, rank, lapOf, kmh, rng, wrapA, turnRate, updateTrackPos };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

@@ -13,6 +13,21 @@ Solo gegen 7 Computer-Fahrer oder im Mehrspieler-Raum mit Freunden (freie Plätz
 - **Handy (Tippen):** linke/rechte Bildhälfte halten = lenken, Gas und Bremse wie oben.
 - **Tastatur:** ← → lenken, ↑ Gas, ↓ bremsen, Leertaste oder Umschalt = Boost, Esc Pause.
 
+## Gleiter
+Sechs Gleiter wie in VELOCITY (Werte relativ, 256 = Grundwert):
+
+| Gleiter | Charakter | Tempo | Beschl. | Griff | Panzerung |
+| --- | --- | --- | --- | --- | --- |
+| NOVA | ausgewogen | 256 | 256 | 256 | 256 |
+| AZUR | Kurvenkünstler | 250 | 252 | 310 | 250 |
+| AURUM | Höchsttempo, träge | 268 | 220 | 236 | 256 |
+| VIRIDIS | Sprinter | 248 | 300 | 262 | 236 |
+| FLAMMA | gepanzert | 254 | 236 | 240 | 340 |
+| LUMEN | leicht und wendig, empfindlich | 252 | 290 | 284 | 196 |
+
+Tempo skaliert Höchst-, Boost- und Feldtempo, Beschleunigung den Schub, Griff die Querhaftung (und etwas die
+Lenkung), Panzerung teilt den Schaden. Die Computer-Fahrer nehmen zuerst die nicht gewählten Gleiter.
+
 ## Regeln
 - 3 Runden, 8 Gleiter. Solo startest du von ganz hinten.
 - **Energie** sinkt an der Leitplanke und beim Rempeln. In der **Box** (türkiser Streifen links nach der

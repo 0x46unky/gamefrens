@@ -157,6 +157,20 @@ button.link { background: none; border: 0; color: var(--teal); text-decoration: 
 .dot { width: .7rem; height: .7rem; border-radius: 50%; display: inline-block; flex: none; }
 .sel { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: .4rem .6rem;
   font: inherit; font-weight: 700; font-size: .9rem; min-width: 11rem; }
+.craft-pick { display: flex; align-items: center; gap: .4rem; width: 100%; }
+.craft-arrow { background: var(--key); color: var(--text); border: 0; border-radius: 8px; width: 2.2rem; height: 3.2rem; font-size: 1rem; cursor: pointer; flex: none; }
+.craft-arrow:hover { background: var(--border); }
+.craft-card { flex: 1; min-width: 0; background: rgba(10, 4, 20, .5); border: 1px solid var(--border); border-radius: 10px; padding: .3rem .6rem .5rem;
+  display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "cv cv" "nm nm" "tr tr" "st st"; gap: .1rem .6rem; }
+.craft-canvas { grid-area: cv; width: 100%; height: 5.2rem; }
+.craft-name { grid-area: nm; font-weight: 900; font-style: italic; letter-spacing: .12em; color: var(--accent); font-size: 1.1rem; }
+.craft-trait { grid-area: tr; font-size: .78rem; }
+.craft-stats { grid-area: st; display: grid; grid-template-columns: auto 1fr; gap: .2rem .5rem; align-items: center; margin-top: .25rem; }
+.craft-stats span { font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; text-align: left; }
+.craft-stats i { display: block; height: .45rem; border-radius: 3px; background: rgba(241,236,250,.12); overflow: hidden; }
+.craft-stats i b { display: block; height: 100%; background: linear-gradient(90deg, var(--teal), var(--accent)); }
+.lobby-players li .craft-tag { font-size: .72rem; color: var(--muted); font-style: italic; letter-spacing: .08em; }
+@media (min-height: 521px) and (min-width: 700px) { .craft-canvas { height: 6.5rem; } }
 .sens { display: flex; align-items: center; gap: .5rem; }
 .sens-range { width: 9rem; accent-color: var(--accent); padding: 0; }
 .sens-val { font-size: .75rem; color: var(--muted); min-width: 4.6rem; text-align: right; font-variant-numeric: tabular-nums; }

@@ -1,6 +1,6 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 6;
+  const APP_VERSION = 7;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
@@ -11,6 +11,7 @@ const App = (() => {
     track: Tracks.DEFS.some(d => d.id === localStorage.getItem('turbo.track')) ? localStorage.getItem('turbo.track') : 'neon',
     diff: localStorage.getItem('turbo.diff') || 'normal',
     steer: localStorage.getItem('turbo.steer') || (isTouch ? 'tilt' : 'keys'),
+    craft: Math.max(0, Math.min(Engine.CRAFTS.length - 1, Number(localStorage.getItem('turbo.craft')) || 0)),
   };
   if (!isTouch && settings.steer === 'tilt') settings.steer = 'keys';
 
@@ -121,7 +122,7 @@ const App = (() => {
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {});
     });
-    document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { I18n.set(b.dataset.lang); buildMenu(); renderLobby(); }));
+    document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { I18n.set(b.dataset.lang); buildMenu(); renderLobby(); renderCraft(); }));
   }
   // Empfindlichkeit der Neigung: 50–250 % (voller Einschlag bei 30° … 6°)
   let sens = Math.max(0.5, Math.min(2.5, Number(localStorage.getItem('turbo.sens')) || 1));
@@ -205,7 +206,7 @@ const App = (() => {
     const name = $('input-name').value.trim() || playerName() || 'Du';
     const r = Engine.createRace({
       trackId: settings.track, difficulty: settings.diff, seed: (Math.random() * 1e9) | 0, startBack: true,
-      entries: [{ id: 'me', name, human: true, local: true, color: Engine.COLORS[0] }],
+      entries: [{ id: 'me', name, human: true, local: true, craft: settings.craft }],
     });
     begin(r, r.cars.find(c => c.id === 'me'), 'solo');
   }
@@ -239,6 +240,34 @@ const App = (() => {
       if (n === 8) acc = 0;
     }
     draw(dt, now);
+    // Gleiter-Vorschau im Menü bzw. in der Lobby
+    for (const id of ['ov-menu', 'ov-lobby']) {
+      const ov = $(id);
+      if (!ov.classList.contains('hidden')) {
+        const cv = ov.querySelector('.craft-canvas');
+        if (cv) Render.preview(cv, settings.craft, Engine.CRAFTS[settings.craft].color, clock);
+      }
+    }
+  }
+
+  // ---------- Gleiterwahl ----------
+  function renderCraft() {
+    const c = Engine.CRAFTS[settings.craft];
+    const stats = [['statSpd', c.spd], ['statAcc', c.acc], ['statGrip', c.grip], ['statArm', c.arm]];
+    document.querySelectorAll('.craft-card').forEach(card => {
+      card.querySelector('.craft-name').textContent = c.name;
+      card.querySelector('.craft-trait').textContent = t_('tr_' + c.trait);
+      card.querySelector('.craft-stats').innerHTML = stats.map(([k, v]) =>
+        `<span>${t_(k)}</span><i><b style="width:${Math.round(Math.max(0.08, Math.min(1, (v - 185) / 160)) * 100)}%"></b></i>`).join('');
+      card.querySelector('.craft-name').style.color = c.color;
+    });
+  }
+  function stepCraft(d) {
+    const n = Engine.CRAFTS.length;
+    settings.craft = (settings.craft + d + n) % n;
+    localStorage.setItem('turbo.craft', String(settings.craft));
+    renderCraft();
+    if (Versus.room) Versus.setCraft(settings.craft);
   }
 
   function myInput() {
@@ -351,7 +380,7 @@ const App = (() => {
       li.innerHTML = '<span class="pl"></span><span class="nm"><i class="dot"></i><span></span></span><span class="tm"></span>';
       li.querySelector('.pl').textContent = c.place;
       li.querySelector('.dot').style.background = c.color;
-      li.querySelector('.nm span').textContent = c.name + (c.human || kind === 'solo' ? '' : ' 🤖');
+      li.querySelector('.nm span').textContent = c.name + (c.human || kind === 'solo' ? '' : ' 🤖') + ' · ' + Engine.CRAFTS[c.craft].name;
       li.querySelector('.tm').textContent = time;
       ol.appendChild(li);
     }
@@ -411,7 +440,7 @@ const App = (() => {
     localStorage.setItem('turbo.name', name);
     await prepareControls();
     try {
-      const room = await Versus.join(code, name);
+      const room = await Versus.join(code, name, settings.craft);
       history.replaceState(null, '', `${location.pathname}?raum=${room}`);
       toLobby();
     } catch (err) {
@@ -439,6 +468,8 @@ const App = (() => {
       if (m.id === Versus.me.id) li.className = 'me';
       li.innerHTML = '<span></span><span class="muted small"></span>';
       li.firstChild.textContent = (i === 0 ? '★ ' : '') + m.name;
+      const ct = document.createElement('span'); ct.className = 'craft-tag'; ct.textContent = Engine.CRAFTS[m.craft || 0].name;
+      li.insertBefore(ct, li.lastChild);
       li.lastChild.textContent = i >= Versus.MAX_PLAYERS ? '👀' : '';
       ul.appendChild(li);
     });
@@ -450,7 +481,7 @@ const App = (() => {
   }
 
   function startMp(m) {
-    const entries = m.players.map(p => ({ id: p.id, name: p.name, human: true, local: p.id === Versus.me.id }));
+    const entries = m.players.map(p => ({ id: p.id, name: p.name, human: true, local: p.id === Versus.me.id, craft: p.craft }));
     const r = Engine.createRace({ trackId: m.track, difficulty: m.difficulty, seed: m.seed, entries, fill: m.bots });
     const host = m.host === Versus.me.id;
     for (const c of r.cars) {
@@ -564,6 +595,8 @@ const App = (() => {
     });
     Input.setMode(settings.steer === 'tilt' ? 'keys' : settings.steer);
     bindMenu();
+    document.querySelectorAll('[data-craft-step]').forEach(b => b.addEventListener('click', () => stepCraft(Number(b.dataset.craftStep))));
+    renderCraft();
     bindVersus();
     window.addEventListener('resize', () => Render.resize());
     if (screen.orientation) screen.orientation.addEventListener('change', () => setTimeout(() => Render.resize(), 200));
