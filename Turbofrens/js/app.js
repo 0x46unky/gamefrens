@@ -1,6 +1,6 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 13;
+  const APP_VERSION = 14;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
@@ -194,6 +194,7 @@ const App = (() => {
     for (const id of ['ov-pause', 'ov-result']) show(id, false);
     if (k !== 'attract') for (const id of ['ov-menu', 'ov-lobby']) show(id, false);
     show('hud', k !== 'attract');
+    document.body.classList.toggle('in-menu', k === 'attract');
     $('btn-pause').classList.toggle('hidden', !single());
     $('hud-place').parentElement.classList.toggle('hidden', k === 'tt');
     document.querySelector('.hud-delta').classList.toggle('hidden', !(k === 'tt' && tt && tt.ghost));
