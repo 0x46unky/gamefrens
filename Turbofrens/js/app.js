@@ -1,6 +1,6 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 3;
+  const APP_VERSION = 4;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
@@ -73,6 +73,8 @@ const App = (() => {
         if (id === 'seg-steer' && b.dataset.v === 'tilt') b.disabled = !isTouch;
       });
     }
+    document.querySelectorAll('.sens-opt').forEach(el => el.classList.toggle('hidden', settings.steer !== 'tilt'));
+    syncSens();
     $('controls-hint').textContent = t_(settings.steer === 'tilt' ? 'ctlTilt' : settings.steer === 'touch' ? 'ctlZones' : 'ctlKeys');
     const best = readBest(settings.track);
     $('menu-best').textContent = best.race
@@ -114,6 +116,23 @@ const App = (() => {
     });
     document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { I18n.set(b.dataset.lang); buildMenu(); renderLobby(); }));
   }
+  // Empfindlichkeit der Neigung: 50–250 % (voller Einschlag bei 30° … 6°)
+  let sens = Math.max(0.5, Math.min(2.5, Number(localStorage.getItem('turbo.sens')) || 1));
+  Input.sensitivity = sens;
+  function syncSens() {
+    document.querySelectorAll('.sens-range').forEach(r => { r.value = Math.round(sens * 100); });
+    const deg = Input.TILT_FULL / sens;
+    document.querySelectorAll('.sens-val').forEach(el => {
+      el.textContent = `${Math.round(sens * 100)} % · ${t_('fullAt', { d: deg < 10 ? deg.toFixed(1) : Math.round(deg) })}`;
+    });
+  }
+  document.querySelectorAll('.sens-range').forEach(r => r.addEventListener('input', () => {
+    sens = Number(r.value) / 100;
+    Input.sensitivity = sens;
+    localStorage.setItem('turbo.sens', String(sens));
+    syncSens();
+  }));
+
   function toastMenu(msg) { $('lobby-info').textContent = msg; setTimeout(renderLobby, 1500); }
 
   /** Neigung freigeben (muss aus einem Klick kommen), Ton entsperren. */
@@ -189,6 +208,8 @@ const App = (() => {
     if (kind !== 'solo' || resultShown) return;
     paused = p;
     show('ov-pause', p);
+    document.querySelectorAll('.sens-opt').forEach(el => el.classList.toggle('hidden', Input.mode !== 'tilt'));
+    syncSens();
     if (p) Sound.engine(0, false, false);
     last = performance.now();
   }

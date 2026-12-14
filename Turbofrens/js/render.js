@@ -8,7 +8,11 @@ const Render = (() => {
   const MAG = '#ff2bd6', CYAN = '#29f0ff';
 
   let canvas, ctx, buf, bctx, img, pix, W = 0, H = 0, HY = 0, F = 1;
-  const RS = 2;                          // Auflösungsfaktor gegenüber 240 Zeilen (v3: verdoppelt)
+  // Auflösungsfaktor gegenüber 240 Zeilen. Start mit der höchsten Stufe; braucht ein Bild im Mittel zu lange,
+  // geht es eine Stufe herunter (nie wieder hinauf, damit es nicht pendelt).
+  const QUALITY = [3, 2.5, 2, 1.5, 1];
+  let qi = 0, perfQi = 0, RS = QUALITY[0], perfSum = 0, perfN = 0;
+  const BUDGET_MS = 9;
   let world = null;                      // { trackId, levels: [{ size, data, tile }], scale }
   let sky = null, pano = null, mini = null;
   let pylons = [];
@@ -32,8 +36,13 @@ const Render = (() => {
     canvas.width = Math.max(1, Math.round(r.width * dpr));
     canvas.height = Math.max(1, Math.round(r.height * dpr));
     const aspect = r.width / Math.max(1, r.height);
-    if (aspect >= 1) { H = 240 * RS; W = Math.min(560 * RS, Math.round(H * aspect)); }
-    else { W = 300 * RS; H = Math.min(640 * RS, Math.round(W / aspect)); }
+    // nicht mehr Zeilen rechnen, als das Display hat
+    qi = perfQi;
+    while (qi < QUALITY.length - 1 && 240 * QUALITY[qi + 1] >= Math.min(canvas.width, canvas.height) * (aspect >= 1 ? 1 : 0.6)) qi++;
+    RS = QUALITY[qi];
+    if (aspect >= 1) { H = Math.round(240 * RS); W = Math.min(Math.round(560 * RS), Math.round(H * aspect)); }
+    else { W = Math.round(300 * RS); H = Math.min(Math.round(640 * RS), Math.round(W / aspect)); }
+    perfSum = 0; perfN = 0;
     buf.width = W; buf.height = H;
     F = Math.min(W * 0.62, H * 1.05);
     HY = Math.round(H * (aspect >= 1 ? 0.8 : 0.72) - CAM_H * F / CAM_BACK);
@@ -295,6 +304,29 @@ const Render = (() => {
       let wx = (cx + fx * z - rx * per * (W / 2 - 0.5)) * sc, wy = (cy + fy * z - ry * per * (W / 2 - 0.5)) * sc;
       const sx = rx * per * sc, sy = ry * per * sc;
       const f1 = 256 - fog, fr = hr * fog, fg = hg * fog, fb = hb * fog;
+      if (lv === 0 && texPer < 0.85) {
+        // Nahbereich: Textur wird vergrößert – bilinear filtern statt Klötzchen
+        wx -= 0.5; wy -= 0.5;
+        for (let x = 0; x < W; x++, row++, wx += sx, wy += sy) {
+          const tx = Math.floor(wx), ty = Math.floor(wy);
+          let r, g, b;
+          if (tx < 0 || ty < 0 || tx >= sz - 1 || ty >= sz - 1) {
+            const c = data[(((ty % tile) + tile) % tile) * sz + (((tx % tile) + tile) % tile)];
+            r = c & 255; g = (c >> 8) & 255; b = (c >> 16) & 255;
+          } else {
+          const ax = ((wx - tx) * 256) | 0, ay = ((wy - ty) * 256) | 0, bx = 256 - ax, by = 256 - ay;
+          const i = ty * sz + tx;
+          const c00 = data[i], c10 = data[i + 1], c01 = data[i + sz], c11 = data[i + sz + 1];
+          const w00 = bx * by, w10 = ax * by, w01 = bx * ay, w11 = ax * ay;
+          r = ((c00 & 255) * w00 + (c10 & 255) * w10 + (c01 & 255) * w01 + (c11 & 255) * w11) >>> 16;
+          g = (((c00 >> 8) & 255) * w00 + ((c10 >> 8) & 255) * w10 + ((c01 >> 8) & 255) * w01 + ((c11 >> 8) & 255) * w11) >>> 16;
+          b = (((c00 >> 16) & 255) * w00 + ((c10 >> 16) & 255) * w10 + ((c01 >> 16) & 255) * w01 + ((c11 >> 16) & 255) * w11) >>> 16;
+          }
+          if (fog) { r = (r * f1 + fr) >> 8; g = (g * f1 + fg) >> 8; b = (b * f1 + fb) >> 8; }
+          pix[row] = 0xff000000 | (b << 16) | (g << 8) | r;
+        }
+        continue;
+      }
       for (let x = 0; x < W; x++, row++, wx += sx, wy += sy) {
         let tx = wx | 0, ty = wy | 0, c;
         if (tx >= 0 && ty >= 0 && tx < sz && ty < sz) c = data[ty * sz + tx];
@@ -428,6 +460,7 @@ const Render = (() => {
     if (!W) resize();
     bake(race.track);
     if (!pano) buildSky();
+    const t0 = performance.now();
     const back = CAM_BACK * (1 + view.boost * 0.18);
     cam.h = view.h; cam.fx = Math.cos(view.h); cam.fy = Math.sin(view.h);
     cam.x = view.x - cam.fx * back; cam.y = view.y - cam.fy * back;
@@ -461,6 +494,13 @@ const Render = (() => {
       }
     }
 
+    // Rechenzeit messen, bei Bedarf Auflösung senken
+    perfSum += performance.now() - t0;
+    if (++perfN >= 90) {
+      const avg = perfSum / perfN;
+      perfSum = 0; perfN = 0;
+      if (avg > BUDGET_MS && qi < QUALITY.length - 1) { perfQi = qi + 1; resize(); return; }
+    }
     // Anzeige: hochskalieren, leicht neigen
     const cw = canvas.width, chh = canvas.height;
     ctx.imageSmoothingEnabled = false;
@@ -497,5 +537,5 @@ const Render = (() => {
     }
   }
 
-  return { init, resize, frame, minimap, bake };
+  return { init, resize, frame, minimap, bake, get quality() { return { RS, W, H }; } };
 })();

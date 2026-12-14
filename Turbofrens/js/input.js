@@ -6,7 +6,7 @@
 // - Ohne Neigungssensor auf Touch: linke/rechte Bildhälfte (oberhalb der Knöpfe) halten = lenken.
 // - Tastatur: ← → / A D lenken, ↑ / W Gas, ↓ / S bremsen, Leertaste / Umschalt Boost.
 const Input = (() => {
-  const TILT_FULL = 15, DEAD = 1;
+  const TILT_FULL = 15, DEAD = 1;   // bei Empfindlichkeit 1; der Regler teilt TILT_FULL
   const keys = new Set();
   const touches = new Map();         // pointerId -> zone ('gas' | 'brake' | 'left' | 'right' | 'tap')
   let tiltSteer = 0, tiltSeen = false, tiltOn = false;
@@ -134,5 +134,6 @@ const Input = (() => {
     get mode() { return mode; },
     get tilt() { return tiltSteer; },
     set sensitivity(v) { sensitivity = v; },
+    TILT_FULL,
   };
 })();
