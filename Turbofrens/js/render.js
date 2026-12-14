@@ -121,32 +121,25 @@ const Render = (() => {
     };
 
     if (pal.neon) {
-      // Stadtboden: Blöcke mit Dächern, Straßen mit Cyan-Raster
-      g.fillStyle = '#120820'; g.fillRect(0, 0, size, size);
-      for (let bx = 0; bx < size; bx += BL) {
-        for (let by = 0; by < size; by += BL) {
-          const cols = ['#1d0f33', '#221238', '#190c2c', '#25143f'];
-          const split = R() < 0.5;
-          const parts = split ? [[bx + 26, by + 26, BL / 2 - 34, BL - 52], [bx + BL / 2 + 8, by + 26, BL / 2 - 34, BL - 52]]
-            : [[bx + 26, by + 26, BL - 52, BL - 52]];
-          for (const [x, y, w, h] of parts) {
-            g.fillStyle = cols[(R() * cols.length) | 0]; g.fillRect(x, y, w, h);
-            g.strokeStyle = 'rgba(167,123,243,.18)'; g.lineWidth = 3; g.strokeRect(x + 4, y + 4, w - 8, h - 8);
-            for (let k = 0; k < 3; k++) {
-              g.fillStyle = 'rgba(10,4,20,.55)';
-              g.fillRect(x + 12 + R() * (w - 50), y + 12 + R() * (h - 50), 14 + R() * 24, 14 + R() * 24);
-            }
-            for (let k = 0; k < 6; k++) {
-              g.fillStyle = R() < 0.5 ? 'rgba(41,240,255,.8)' : R() < 0.5 ? 'rgba(255,43,214,.8)' : 'rgba(228,208,255,.7)';
-              g.fillRect(x + 8 + R() * (w - 16), y + 8 + R() * (h - 16), 5, 5);
-            }
-          }
-        }
+      // Neon-Hafen: Wasser mit Wellen und Neon-Spiegelungen, die Strecke liegt auf einer Kaimauer
+      g.fillStyle = '#0a0d33'; g.fillRect(0, 0, size, size);
+      for (let k = 0; k < 900; k++) {                     // breite, dunklere Wellenbänder
+        g.fillStyle = R() < 0.5 ? 'rgba(6,8,38,.6)' : 'rgba(20,26,78,.45)';
+        g.fillRect(R() * size, R() * size, 120 + R() * 380, 10 + R() * 26);
       }
-      g.strokeStyle = 'rgba(41,240,255,.28)'; g.lineWidth = 4;
-      g.beginPath();
-      for (let v = 0; v <= size; v += BL) { g.moveTo(v, 0); g.lineTo(v, size); g.moveTo(0, v); g.lineTo(size, v); }
-      g.stroke();
+      const ripple = ['rgba(41,240,255,.28)', 'rgba(255,43,214,.24)', 'rgba(130,150,255,.22)', 'rgba(241,236,250,.16)'];
+      for (let k = 0; k < 7000; k++) {                    // kurze Lichtreflexe auf den Wellen
+        g.fillStyle = ripple[(R() * ripple.length) | 0];
+        g.fillRect(R() * size, R() * size, 14 + R() * 60, 3 + R() * 3);
+      }
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      const quay = (w, col) => { g.lineWidth = w; g.strokeStyle = col; g.stroke(path); };
+      quay(Wd + 360, 'rgba(255,43,214,.06)');            // Spiegelung der Kaimauer-Lichter im Wasser
+      quay(Wd + 320, 'rgba(41,240,255,.08)');
+      quay(Wd + 262, 'rgba(255,43,214,.65)');            // Neonkante der Kaimauer
+      quay(Wd + 254, '#120a24');
+      quay(Wd + 246, '#24163e');                          // Kaifläche
+      g.save(); g.setLineDash([6, 58]); quay(Wd + 240, '#1b1030'); g.restore();   // Fugen der Kaiplatten
       g.lineJoin = 'round'; g.lineCap = 'round';
       const layer = (w, col) => { g.lineWidth = w; g.strokeStyle = col; g.stroke(path); };
       layer(Wd + 90, 'rgba(255,43,214,.10)');

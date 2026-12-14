@@ -1,6 +1,6 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 8;
+  const APP_VERSION = 9;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
@@ -181,7 +181,9 @@ const App = (() => {
     resultShown = false; resultFinal = false; myDoneAt = 0;
     boostTold = false; pitTold = 0; lastCount = null; lowBeep = 0;
     Input.reset();
-    for (const id of ['ov-menu', 'ov-lobby', 'ov-pause', 'ov-result']) show(id, false);
+    // Pause/Ergebnis immer schließen; Menü und Lobby nur beim echten Rennen (das Demo-Rennen läuft hinter ihnen)
+    for (const id of ['ov-pause', 'ov-result']) show(id, false);
+    if (k !== 'attract') for (const id of ['ov-menu', 'ov-lobby']) show(id, false);
     show('hud', k !== 'attract');
     $('btn-pause').classList.toggle('hidden', k !== 'solo');
     show('pads', k !== 'attract' && (isTouch || Input.mode !== 'keys'));
@@ -198,6 +200,7 @@ const App = (() => {
 
   function startAttract() {
     newAttract();
+    show('ov-lobby', false);
     show('ov-menu', true);
     buildMenu();
   }
@@ -292,7 +295,7 @@ const App = (() => {
       if (kind === 'mp') checkMpEnd();
     } else {
       race.events.length = 0;
-      if (race.cars.every(c => c.finished || c.retired) || race.time > 400) startAttract();
+      if (race.cars.every(c => c.finished || c.retired) || race.time > 400) newAttract();   // Overlays bleiben, wie sie sind
     }
   }
 
