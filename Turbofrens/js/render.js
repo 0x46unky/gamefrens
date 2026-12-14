@@ -3,7 +3,8 @@
 // 3D-Modelle. Gezeichnet wird in niedriger Auflösung (Puffer) und pixelig auf die Anzeige hochskaliert.
 const Render = (() => {
   const CAM_H = 30, CAM_BACK = 62, FAR = 3000, FOG0 = 600;
-  const TEX = 2048;                      // Texturgröße (Texel) für die ganze Welt
+  const TEX = 2048;
+  const RULES_COUNT = Engine.RULES.countdown;   // Countdown-Dauer (s)                      // Texturgröße (Texel) für die ganze Welt
   let haze = [86, 22, 112];              // Nebelfarbe am Horizont (je Strecke)
   const images = {};                     // Skyline-Bilder: src -> Image
   const MAG = '#ff2bd6', CYAN = '#29f0ff';
@@ -840,31 +841,112 @@ const Render = (() => {
     }
   }
 
-  function drawGate(gt, t) {
-    const H1 = 70;
-    const a0 = proj(gt.a[0], gt.a[1], 0), a1 = proj(gt.a[0], gt.a[1], H1);
-    const b0 = proj(gt.b[0], gt.b[1], 0), b1 = proj(gt.b[0], gt.b[1], H1);
-    const a2 = proj(gt.a[0], gt.a[1], H1 - 16), b2 = proj(gt.b[0], gt.b[1], H1 - 16);
-    if (a0[2] < 6 || b0[2] < 6 || a0[2] > FAR) return;
-    const s = F / ((a0[2] + b0[2]) / 2);
-    const pa = world.pal.lampA, pb = world.pal.lampB;
-    bctx.fillStyle = '#2a1c45';
-    bctx.strokeStyle = pb; bctx.lineWidth = Math.max(1, s);
-    for (const [p, q] of [[a0, a1], [b0, b1]]) {
-      bctx.fillRect(p[0] - 3 * s, q[1], 6 * s, p[1] - q[1]);
-      bctx.strokeRect(p[0] - 3 * s, q[1], 6 * s, p[1] - q[1]);
+  // Start-Ziel-Tor: zwei Pfeiler mit Neonstreifen, Querträger mit Zielflagge und Lauflichtern, darunter die
+  // Startampel. Countdown: drei rote Lampen gehen nacheinander an (3, 2, 1), bei „Los“ springen alle auf Grün und
+  // das Tor blitzt auf; danach laufen grüne/farbige Lichter. rt = Rennzeit (negativ im Countdown).
+  function drawGate(gt, t, rt) {
+    const H1 = 74, ax = gt.a[0], ay = gt.a[1], bx = gt.b[0], by = gt.b[1];
+    const gp = (u, h) => proj(ax + (bx - ax) * u, ay + (by - ay) * u, h);
+    const c0 = gp(-0.04, 0), c1 = gp(1.04, 0);
+    if (c0[2] < 8 || c1[2] < 8 || c0[2] > FAR) return;
+    const fog = Math.max(0, Math.min(1, (Math.min(c0[2], c1[2]) - FOG0) / (FAR - FOG0)));
+    const lit = 1 - fog;
+    const pa = hex(world.pal.lampA), pb = hex(world.pal.lampB);
+    const quad = (u0, u1, h0, h1, fill, stroke, lw) => {
+      const p = [gp(u0, h0), gp(u1, h0), gp(u1, h1), gp(u0, h1)];
+      bctx.beginPath(); bctx.moveTo(p[0][0], p[0][1]);
+      for (let k = 1; k < 4; k++) bctx.lineTo(p[k][0], p[k][1]);
+      bctx.closePath();
+      if (fill) { bctx.fillStyle = fill; bctx.fill(); }
+      if (stroke) { bctx.strokeStyle = stroke; bctx.lineWidth = lw || 1; bctx.stroke(); }
+    };
+    const sOf = (u, h) => F / gp(u, h)[2];
+    const glow = (u, h, rw, col, a) => {          // weicher Lichtpunkt (additiv)
+      const p = gp(u, h), r = Math.max(1, rw * F / p[2]);
+      const g = bctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], r);
+      g.addColorStop(0, rgba(col, a)); g.addColorStop(1, rgba(col, 0));
+      bctx.fillStyle = g; bctx.fillRect(p[0] - r, p[1] - r, r * 2, r * 2);
+    };
+    const pre = rt < -RULES_COUNT;                 // vor dem Countdown
+    const count = rt >= -RULES_COUNT && rt < 0;
+    const go = rt >= 0 && rt < 1.6 ? 1 - rt / 1.6 : 0;   // Abklingen des Startblitzes
+    const RED = [255, 50, 70], GREEN = [60, 255, 140], AMBER = [255, 190, 60];
+    const lw = Math.max(1, sOf(0.5, H1) * 1.4);
+    const dark = rgba(mix([29, 18, 51], haze, fog), 1), darker = rgba(mix([14, 6, 26], haze, fog), 1);
+
+    // Pfeiler
+    for (const [u0, u1] of [[-0.05, 0.0], [1.0, 1.05]]) {
+      quad(u0, u1, 0, H1 + 8, dark, rgba(mix([74, 56, 112], haze, fog), 1), lw);
+      quad(u0 + 0.012, u1 - 0.012, 4, H1 - 18, darker);
     }
-    bctx.beginPath(); bctx.moveTo(a1[0], a1[1]); bctx.lineTo(b1[0], b1[1]); bctx.lineTo(b2[0], b2[1]); bctx.lineTo(a2[0], a2[1]); bctx.closePath();
-    bctx.fillStyle = '#170a2a'; bctx.fill();
-    bctx.strokeStyle = pa; bctx.stroke();
-    // Schachbrett-Lichter
-    const n = 12;
-    for (let k = 0; k < n; k++) {
-      const u = (k + 0.5) / n;
-      const x = a1[0] + (b1[0] - a1[0]) * u, y = a1[1] + (b1[1] - a1[1]) * u + (a2[1] - a1[1]) * 0.5;
-      const on = ((k + Math.floor(t * 4)) & 1) === 0;
-      bctx.fillStyle = on ? pa : pb;
-      bctx.fillRect(x - s * 2, y - s * 2, s * 4, s * 4);
+    // Querträger
+    quad(-0.06, 1.06, H1 - 16, H1 + 10, darker, rgba(pa, lit), lw * 1.2);
+    // Zielflagge unten am Träger
+    const nC = 28;
+    for (let k = 0; k < nC; k++) for (let r = 0; r < 2; r++) {
+      if ((k + r) & 1) continue;
+      quad(k / nC, (k + 1) / nC, H1 - 16 + r * 4, H1 - 12 + r * 4, rgba(mix([241, 236, 250], haze, fog), 1));
+    }
+
+    bctx.globalCompositeOperation = 'lighter';
+    // Neonstreifen an den Pfeilern: im Countdown von unten nach oben füllen
+    for (const u of [-0.025, 1.025]) {
+      const n = 10;
+      for (let k = 0; k < n; k++) {
+        const h0 = 6 + k * (H1 - 26) / n, h1 = h0 + (H1 - 26) / n * 0.7;
+        let col = pb, a = 0.25;
+        if (count) { const f = (rt + RULES_COUNT) / RULES_COUNT; if (k / n < f) { col = RED; a = 0.9; } }
+        else if (go > 0) { col = GREEN; a = 0.5 + 0.5 * go; }
+        else if (!pre) { a = ((k - Math.floor(t * 12)) % n + n) % n < 3 ? 0.95 : 0.25; }
+        quad(u - 0.005, u + 0.005, h0, h1, rgba(col, a * lit));
+      }
+    }
+    // Lauflichter oben auf dem Träger
+    const nL = 16;
+    for (let k = 0; k < nL; k++) {
+      const u = (k + 0.5) / nL;
+      let col, a;
+      if (count) { col = RED; a = (k + Math.floor(t * 10)) % 4 === 0 ? 0.95 : 0.25; }
+      else if (go > 0) { col = GREEN; a = 0.6 + 0.4 * go; }
+      else { col = (k + Math.floor(t * 4)) & 1 ? pa : pb; a = ((k - Math.floor(t * 8)) % nL + nL) % nL < 4 ? 1 : 0.35; }
+      quad(u - 0.012, u + 0.012, H1 + 1, H1 + 6, rgba(col, a * lit));
+    }
+    bctx.globalCompositeOperation = 'source-over';
+
+    // Ampelkasten in der Mitte unter dem Träger
+    quad(0.47, 0.53, H1 - 20, H1 - 16, dark);
+    quad(0.28, 0.72, H1 - 48, H1 - 19, darker, rgba(mix([74, 56, 112], haze, fog), 1), lw);
+    quad(0.28, 0.72, H1 - 48, H1 - 45, rgba(mix([74, 56, 112], haze, fog), 1));
+    quad(0.29, 0.71, H1 - 21, H1 - 19.5, rgba(pb, 0.8 * lit));
+    const lamps = [0.36, 0.5, 0.64];
+    for (let k = 0; k < 3; k++) {
+      const u = lamps[k], h = H1 - 33, p = gp(u, h), r = Math.max(1, 7.5 * F / p[2]);
+      let col = null, a = 0;
+      if (count) { if (rt + RULES_COUNT >= k) { col = RED; a = 0.85 + 0.15 * Math.sin(t * 20); } }
+      else if (rt >= 0) { col = GREEN; a = 1; }
+      else if (pre) { col = AMBER; a = 0.25 + 0.2 * Math.sin(t * 3 + k); }
+      // Gehäuse und Blende
+      bctx.fillStyle = '#05010c';
+      bctx.beginPath(); bctx.arc(p[0], p[1], r * 1.25, 0, Math.PI * 2); bctx.fill();
+      bctx.fillStyle = rgba(mix([74, 56, 112], haze, fog), 1);   // Blende oben
+      bctx.beginPath(); bctx.arc(p[0], p[1], r * 1.32, Math.PI * 1.05, Math.PI * 1.95); bctx.arc(p[0], p[1] - r * 0.15, r * 1.1, Math.PI * 1.9, Math.PI * 1.1, true); bctx.fill();
+      bctx.fillStyle = col ? rgba(mix(col, [20, 10, 30], 0.75), 1) : '#1a0d22';
+      bctx.beginPath(); bctx.arc(p[0], p[1], r, 0, Math.PI * 2); bctx.fill();
+      if (!col) continue;
+      bctx.globalCompositeOperation = 'lighter';
+      glow(u, h, 7.5 * (2.4 + 3 * go), col, 0.5 * a * lit);
+      bctx.fillStyle = rgba(col, a);
+      bctx.beginPath(); bctx.arc(p[0], p[1], r * 0.85, 0, Math.PI * 2); bctx.fill();
+      bctx.fillStyle = rgba([255, 255, 255], 0.75 * a);
+      bctx.beginPath(); bctx.arc(p[0] - r * 0.2, p[1] - r * 0.25, r * 0.35, 0, Math.PI * 2); bctx.fill();
+      bctx.globalCompositeOperation = 'source-over';
+    }
+    // Startblitz: das ganze Tor leuchtet grün auf
+    if (go > 0) {
+      bctx.globalCompositeOperation = 'lighter';
+      glow(0.5, H1 - 10, 90 * (1.4 - go * 0.4), GREEN, 0.35 * go * go * lit);
+      quad(-0.06, 1.06, H1 - 16, H1 + 10, null, rgba([200, 255, 220], go * lit), lw * (1 + 2 * go));
+      bctx.globalCompositeOperation = 'source-over';
     }
   }
 
@@ -909,7 +991,7 @@ const Render = (() => {
     tags.length = 0;
     for (const it of items) {
       if (it.m) drawMine(it.m, t);
-      else if (it.p) { if (it.p.gate) drawGate(it.p, t); else drawPylon(it.p); }
+      else if (it.p) { if (it.p.gate) drawGate(it.p, t, race.time); else drawPylon(it.p); }
       else {
         const tag = drawCar(it.c, t, it.c === me);
         if (tag && it.c !== me && it.c.human && it.z < 900) tags.push({ ...tag, c: it.c });

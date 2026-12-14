@@ -206,7 +206,19 @@ button.link { background: none; border: 0; color: var(--teal); text-decoration: 
 .tc-info { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .35rem; font-size: .72rem; color: var(--muted); }
 .tc-info span { border: 1px solid var(--border); border-radius: 999px; padding: .05rem .5rem; }
 .tc-info .tc-best { border: 0; margin-left: auto; color: var(--teal); font-variant-numeric: tabular-nums; }
-@media (max-height: 520px) { .tracks-head { padding: .3rem .8rem; } }
+/* Handy quer: Auswahl nutzt den ganzen Bildschirm, Zurück schwebt oben links, Merkmale entfallen */
+@media (max-height: 520px) {
+  body.picking .topbar, body.picking .footer { display: none; }
+  body.picking main { padding: 0; }
+  body.picking .stage { border: 0; border-radius: 0; }
+  .tracks-head { position: absolute; left: .5rem; top: .5rem; z-index: 2; padding: 0; border: 0; background: none; }
+  .tracks-head .ov-title { display: none; }
+  .tracks-head button { box-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
+  .track-list { gap: .8rem; }
+  .tc-title { margin-bottom: .2rem; }
+  .tc-title .tc-name { font-size: 1.05rem; }
+  .tc-info { display: none; }
+}
 .hidden { display: none !important; }
 
 @media (max-height: 520px) {

@@ -1,6 +1,6 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 10;
+  const APP_VERSION = 11;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
@@ -303,8 +303,10 @@ const App = (() => {
 
   /** Kartengröße so wählen, dass eine Karte samt Titel ganz in die Liste passt. */
   function layoutTracks() {
-    const list = $('track-list');
-    const w = Math.min(list.clientWidth - 32, 560, (list.clientHeight - 100) * 16 / 9);
+    const list = $('track-list'), c = cardEls[0].el;
+    const extra = c.offsetHeight - c.querySelector('.tc-view').offsetHeight;   // Titel (+ Merkmale)
+    const short = list.clientHeight < 470;
+    const w = Math.min(list.clientWidth - (short ? 24 : 32), short ? 1000 : 640, (list.clientHeight - extra - (short ? 10 : 40)) * 16 / 9);
     list.style.setProperty('--tcw', Math.max(200, Math.floor(w)) + 'px');
   }
 
@@ -343,6 +345,7 @@ const App = (() => {
     cardEls.forEach(fillCard);
     for (const d of Tracks.DEFS) if (d.skyline) Render.loadImage(d.skyline);
     show('ov-menu', false);
+    document.body.classList.add('picking');
     show('ov-tracks', true);
     layoutTracks();
     const k = Math.max(0, Tracks.DEFS.findIndex(d => d.id === settings.track));
@@ -358,6 +361,7 @@ const App = (() => {
     cardEls.forEach(c => c.el.classList.remove('focus'));
     if (id) { settings.track = id; localStorage.setItem('turbo.track', id); }
     show('ov-tracks', false);
+    document.body.classList.remove('picking');
     show('ov-menu', true);
     Render.setTarget($('screen'));
     if (kind === 'attract') newAttract(settings.track);
