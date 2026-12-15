@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Ballerfrens vN�
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v13** | Bestenliste auch über 🏆 in der Titelzeile wie bei den anderen Gamefrens-Spielen: von überall erreichbar, ein laufendes Solo-Spiel wird angehalten, „Zurück“ führt dorthin zurück, wo man war | – |
 | **v12** | Online-Bestenliste über Supabase: im Menü „🏆 Bestenliste“ je Karte – Rennen nach Bestzeit je Strecke, Kampf nach Punkten je Gegnerzahl und Stärke. Mitmachen mit Namen oder Spieler-Code (derselbe Spieler wie in den anderen Gamefrens-Spielen), Code für andere Geräte, Abmelden. Solo-Ergebnisse werden gemeldet (offline in einer Warteschlange), Platz steht im Ergebnis; nach dem Anmelden werden die Bestwerte aus dem Browser nachgemeldet | `supabase/schema.sql` (Tabelle `baller_scores`, Funktionen `baller_*`) – bereits eingespielt |
 | **v11** | Bewegliche Plattformen (Fähren, Aufzüge, Schiebeplatten; Bälle fahren mit, Computer-Bälle warten auf die richtige Stellung). Rennstrecken doppelt so lang (Himmelspfad, Zickzack, Wellenbahn verlängert, Turmlauf vier Runden) – alte Bestzeiten und Geister gelten nur für die alte Fassung. Fünfte Strecke Uhrwerk. Kartenauswahl wie bei Turbofrens: Karten mit Vorschau, Merkmalen und Bestwert, quer zum Wischen | – |
 | **v10** | Kampf: Startpunkte werden jede Runde neu verteilt (im Mehrspieler für alle gleich); Neustart nach Absturz zufällig unter den freien Punkten (≥ 5 m zu anderen, nicht zweimal derselbe) | – |

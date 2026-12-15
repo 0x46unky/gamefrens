@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 12; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 13; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -258,6 +258,7 @@
 
   function setPause(on) {
     if (demo || !game || resultShown) return;
+    if (!$('ov-board').classList.contains('hidden')) return;   // Bestenliste offen: Spiel bleibt angehalten
     // im Mehrspieler läuft das Spiel weiter, nur das Menü erscheint
     paused = on && mode === 'solo';
     $('btn-quit').textContent = t(mode === 'mp' ? 'leaveMatch' : 'quit');
@@ -888,18 +889,23 @@
   }
 
   const board = { map: 'park', bots: 3, skill: 'normal', seq: 0, codeShown: false, back: 'ov-menu' };
+  /** Bestenliste öffnen – aus dem Menü oder über 🏆 in der Titelzeile von überall (Solo-Spiel wird angehalten). */
   function openBoard() {
-    board.map = menuMap();
+    if (!$('ov-board').classList.contains('hidden')) { closeBoard(); return; }
+    if (picker) closeMaps();
+    if (!demo && mode === 'solo' && !paused && !resultShown) setPause(true);
+    board.back = overlays.find(o => !$(o).classList.contains('hidden')) || null;
+    board.map = mode === 'mp' && Versus.room ? setup.mpMap[setup.mpGm] : menuMap();
     board.bots = setup.bots;
     board.skill = setup.skill;
-    board.back = 'ov-menu';
     show('ov-board');
     renderAccount();
     loadBoard();
   }
   function closeBoard() {
     show(board.back);
-    showSetup(); updateBest();
+    if (board.back === 'ov-menu') { showSetup(); updateBest(); }
+    if (board.back === 'ov-lobby') renderLobby();
   }
 
   async function loadBoard() {
@@ -974,6 +980,7 @@
     }
   });
   $('btn-board').addEventListener('click', openBoard);
+  $('btn-board-top').addEventListener('click', openBoard);
   $('btn-board-back').addEventListener('click', closeBoard);
   document.querySelectorAll('[data-board-step]').forEach(b => b.addEventListener('click', () => {
     const n = MAPS.list.length, k = MAPS.list.findIndex(d => d.id === board.map);

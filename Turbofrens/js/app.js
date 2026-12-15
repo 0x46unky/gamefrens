@@ -1,6 +1,6 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 22;
+  const APP_VERSION = 23;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
@@ -125,20 +125,27 @@ const App = (() => {
   }
 
   // ---------- Online-Bestenliste ----------
-  const board = { track: 'neon', mode: 'tt', seq: 0, codeShown: false };
+  const board = { track: 'neon', mode: 'tt', seq: 0, codeShown: false, back: [] };
+  const OVERLAYS = ['ov-menu', 'ov-lobby', 'ov-pause', 'ov-result'];
   const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  /** Bestenliste öffnen – aus dem Menü oder über 🏆 in der Titelzeile von überall (Solo-Rennen wird angehalten). */
   function openBoard() {
-    board.track = settings.track;
-    show('ov-menu', false);
+    if (!$('ov-board').classList.contains('hidden')) { closeBoard(); return; }
+    if (picker) closeTracks(null);
+    if (race && single() && !paused && !resultShown) setPaused(true);
+    board.back = OVERLAYS.filter(id => !$(id).classList.contains('hidden'));
+    board.back.forEach(id => show(id, false));
+    board.track = race && kind !== 'attract' ? race.track.id : settings.track;
     show('ov-board', true);
     renderAccount();
     loadBoard();
   }
   function closeBoard() {
     show('ov-board', false);
-    show('ov-menu', true);
-    buildMenu();
+    board.back.forEach(id => show(id, true));
+    if (board.back.includes('ov-menu')) buildMenu();
+    board.back = [];
   }
 
   async function loadBoard() {
@@ -264,6 +271,7 @@ const App = (() => {
     $('btn-solo').addEventListener('click', async () => { await prepareControls(); startSolo(); });
     $('btn-tt').addEventListener('click', async () => { await prepareControls(); startTT(); });
     $('btn-board').addEventListener('click', openBoard);
+    $('btn-board-top').addEventListener('click', openBoard);
     $('btn-board-back').addEventListener('click', closeBoard);
     document.querySelectorAll('[data-board-step]').forEach(b => b.addEventListener('click', () => {
       const n = Tracks.DEFS.length, k = Tracks.DEFS.findIndex(d => d.id === board.track);
@@ -369,7 +377,7 @@ const App = (() => {
     Input.reset();
     // Pause/Ergebnis immer schließen; Menü und Lobby nur beim echten Rennen (das Demo-Rennen läuft hinter ihnen)
     for (const id of ['ov-pause', 'ov-result']) show(id, false);
-    if (k !== 'attract') for (const id of ['ov-menu', 'ov-lobby']) show(id, false);
+    if (k !== 'attract') for (const id of ['ov-menu', 'ov-lobby', 'ov-board']) show(id, false);
     show('hud', k !== 'attract');
     document.body.classList.toggle('in-menu', k === 'attract');
     $('btn-pause').classList.toggle('hidden', !single());
@@ -475,6 +483,7 @@ const App = (() => {
 
   function setPaused(p) {
     if (!single() || resultShown) return;
+    if (!$('ov-board').classList.contains('hidden')) return;   // Bestenliste offen: Rennen bleibt angehalten
     paused = p;
     show('ov-pause', p);
     document.querySelectorAll('.sens-opt').forEach(el => el.classList.toggle('hidden', Input.mode !== 'tilt'));
