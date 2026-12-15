@@ -2,6 +2,7 @@
 // Die Musik (music.js) hat einen eigenen Ausgang am Kompressor vorbei; der Ton-Knopf schaltet beides stumm.
 const Sound = (() => {
   const MUSIC_GAIN = 0.74;   // gleicher Pegel wie vorher durch den Kompressor
+  const ENGINE_VOL = 0.55;   // Triebwerk leiser, damit die Musik vorn liegt (v22)
   let ac = null, master = null, music = null, eng = null, muted = localStorage.getItem('turbo.muted') === '1';
 
   function ensure() {
@@ -41,7 +42,7 @@ const Sound = (() => {
     eng.o1.frequency.setTargetAtTime(48 + k * 95 + (boost ? 30 : 0), t, 0.05);
     eng.o2.frequency.setTargetAtTime(48.6 + k * 95 * 1.5 + (boost ? 40 : 0), t, 0.05);
     eng.f.frequency.setTargetAtTime(300 + k * 1300 + (boost ? 900 : 0), t, 0.08);
-    eng.g.gain.setTargetAtTime(on ? 0.09 + k * 0.05 : 0, t, 0.1);
+    eng.g.gain.setTargetAtTime(on ? (0.09 + k * 0.05) * ENGINE_VOL : 0, t, 0.1);
   }
 
   function engineOff() {
