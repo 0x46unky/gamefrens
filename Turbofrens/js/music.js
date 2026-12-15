@@ -274,10 +274,13 @@ const Music = (() => {
   const nextBar = () => ((song.step >> 4) + 1) << 4;
 
   // Menümusik erst nach einer Nutzeraktion (sonst blockiert der Browser den Ton)
+  // Auf dem Handy gibt erst das Loslassen (pointerup/touchend/click) den Ton frei, nicht schon pointerdown (könnte
+  // ja ein Wischen werden). Darum bei jeder dieser Aktionen den Ton wecken, solange er noch gesperrt ist.
   function unlock() {
+    if (ac && ac.state !== 'running') Sound.ensure();
     if (wantMenu && !song) { wantMenu = false; play('menu'); }
   }
-  for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, unlock, true);
+  for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(ev, unlock, true);
 
   return {
     /** Rennmusik ab jetzt (bei „LOS!“). track = Index in Tracks.DEFS. */
