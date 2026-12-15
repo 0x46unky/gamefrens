@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Ballerfrens vN�
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v6** | Schwung: länger voller Ausschlag in Fahrtrichtung macht den Ball schneller (in ~3 s von 8,7 auf ~14 m/s), Gegensteuern greift deutlich stärker. Einstellung „Empfindlichkeit“ für den Joystick (80–250 %, im Menü und in der Pause) wie bei Turbofrens. Augen rollen mit der Kugel mit und richten sich im Stand wieder auf | – |
 | **v5** | Hüpfen am Handy über eine eigene Taste rechts unter der Schusstaste (Tippen auf den Joystick hüpft nicht mehr) | – |
 | **v4** | Vollbild wie bei Turbofrens: ⛶-Knopf in der Kopfzeile, beim Spielstart am Handy Vollbild, Querformat-Sperre und Bildschirm bleibt an. Hochkant nur Menü, Lobby und Ergebnis; Joystick und Schusstaste nur im Spiel. Im Spiel hochkant: Hinweis „quer halten“, solo hält das Spiel (auch den Countdown) an und läuft quer von selbst weiter | – |
 | **v3** | Rennmodus: Strecken mit Toren bis ins Ziel, Zeitfahren allein oder mit Computer-Bällen und im Mehrspieler, Bestzeit je Strecke, Wegweiser zum nächsten Tor. Neue Karten: Kraterring (Kampf), Himmelspfad und Turmlauf (Rennen); Modus- und Kartenwahl in Menü und Lobby. Computer-Bälle springen genauer (Anlauf passend zur Sprungweite, Landesteuerung), Landungen federn weniger | – |

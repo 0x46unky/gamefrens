@@ -17,6 +17,8 @@ const Engine = (() => {
     respawnDelay: 1.5, protect: 2,
     duration: 180,
     raceDuration: 300, raceGrace: 30,
+    // Schwung und Gegensteuern (Tempo am Boden ≈ 8,7 m/s, mit vollem Schwung ≈ 14 m/s)
+    chargeTime: 2.5, chargeDrag: 0.4, chargeLoss: 1.2, chargeLossTurn: 3, counterGrip: 1.4,
     countdown: 3,
   };
   const BOT_SKILL = {
@@ -254,7 +256,7 @@ const Engine = (() => {
         wumms: 0, ground: false, gn: [0, 1, 0], coyote: 0, jumpBuf: 0, fireCd: 0, stun: 0,
         out: 0, prot: RULES.protect, score: 0, kos: 0, falls: 0, hits: 0,
         lastHitBy: null, lastHitT: -99, spin: [0, 0, 0],
-        home: sp.slice(), gate: 0, finish: null,
+        home: sp.slice(), gate: 0, finish: null, charge: 0,
         ai: pl.bot && !pl.remote ? { path: null, repath: 0, target: null, stuck: 0, lastP: sp.slice(), fireWait: 1 + random(), strafe: random() < 0.5 ? 1 : -1, jumpHold: 0, backup: 0 } : null,
       });
     });
@@ -334,6 +336,7 @@ const Engine = (() => {
     target.v[1] = Math.max(target.v[1], 0) + (RULES.knockUp + 0.03 * target.wumms) * power;
     target.wumms += Math.round(RULES.wummsPerHit * power);
     target.stun = RULES.stun;
+    target.charge = 0;
     target.lastHitBy = by ? by.id : null;
     target.lastHitT = g.time;
     if (by) by.hits++;
@@ -404,7 +407,7 @@ const Engine = (() => {
       b.p = sp.slice(); b.v = [0, 0, 0];
       // Blick in Fahrtrichtung des letzten Tors (am Start: Startrichtung der Strecke)
       b.face = last ? last.yaw : g.map.def.startYaw != null ? g.map.def.startYaw : Math.atan2(nx.p[0] - sp[0], nx.p[2] - sp[2]);
-      b.wumms = 0; b.stun = 0; b.prot = b.finish != null ? 1e9 : 1; b.lastHitBy = null;
+      b.wumms = 0; b.stun = 0; b.prot = b.finish != null ? 1e9 : 1; b.lastHitBy = null; b.charge = 0;
       if (b.ai) { b.ai.path = null; b.ai.repath = 0; }
       emit(g, { t: 'spawn', id: b.id });
       return;
@@ -412,7 +415,7 @@ const Engine = (() => {
     const sp = respawnPoint(g, b);
     b.p = sp.slice(); b.v = [0, 0, 0];
     b.face = Math.atan2(-sp[0], -sp[2]);
-    b.wumms = 0; b.stun = 0; b.prot = RULES.protect; b.lastHitBy = null;
+    b.wumms = 0; b.stun = 0; b.prot = RULES.protect; b.lastHitBy = null; b.charge = 0;
     if (b.ai) { b.ai.path = null; b.ai.repath = 0; }
     emit(g, { t: 'spawn', id: b.id });
   }
@@ -433,10 +436,19 @@ const Engine = (() => {
     const m = Math.hypot(mx, mz);
     if (m > 1) { mx /= m; mz /= m; }
     const ctrl = (b.stun > 0 ? 0.3 : 1) * (b.bot ? BOT_SKILL[b.bot].speed : 1);
-    const acc = (b.ground ? R.accelGround : R.accelAir) * ctrl;
+    const mm = Math.min(1, m);
+    const sp = Math.hypot(b.v[0], b.v[2]);
+    // Lenkrichtung zur Fahrtrichtung: 1 = gleich, −1 = entgegen
+    const along = sp > 0.5 && mm > 0.05 ? (b.v[0] * mx + b.v[2] * mz) / (sp * mm) : 1;
+    // Schwung: länger voller Ausschlag in Fahrtrichtung lädt auf → weniger Rollwiderstand, höheres Tempo
+    if (b.ground && mm > 0.92 && along > 0.85) b.charge = Math.min(1, b.charge + dt / R.chargeTime);
+    else if (b.ground || mm < 0.5) b.charge = Math.max(0, b.charge - dt * (along < 0.5 ? R.chargeLossTurn : R.chargeLoss));
+    // Gegensteuern: entgegen der Fahrt greift der Ball deutlich stärker (Bremsen/Wenden bei hohem Tempo)
+    const counter = sp > 1.5 ? 1 + R.counterGrip * clamp((0.6 - along) / 1.6, 0, 1) * Math.min(1, sp / 6) : 1;
+    const acc = (b.ground ? R.accelGround : R.accelAir) * ctrl * counter;
     b.v[0] += mx * acc * dt;
     b.v[2] += mz * acc * dt;
-    const drag = b.ground ? (m > 0.1 ? R.dragGround : R.dragGroundIdle) : R.dragAir;
+    const drag = b.ground ? (m > 0.1 ? R.dragGround * (1 - R.chargeDrag * b.charge) : R.dragGroundIdle) : R.dragAir;
     const f = Math.exp(-drag * dt);
     b.v[0] *= f; b.v[2] *= f;
     b.v[1] -= R.gravity * dt;

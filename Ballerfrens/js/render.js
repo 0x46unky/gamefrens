@@ -222,8 +222,47 @@ const Render = (() => {
   // ---------- Effekte ----------
   function visOf(id) {
     let v = vis.get(id);
-    if (!v) { v = { squash: 0, flash: 0, blink: 2 + Math.random() * 3, blinkT: 0 }; vis.set(id, v); }
+    if (!v) { v = { squash: 0, flash: 0, blink: 2 + Math.random() * 3, blinkT: 0, q: null, w: [0, 0, 0] }; vis.set(id, v); }
     return v;
+  }
+
+  // ---------- Drehlage der Bälle (nur Darstellung): Quaternionen [x, y, z, w] ----------
+  const qMul = (a, b) => [
+    a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+    a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+    a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+    a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
+  ];
+  const qAxis = (ax, ay, az, ang) => { const s = Math.sin(ang / 2); return [ax * s, ay * s, az * s, Math.cos(ang / 2)]; };
+  const qNorm = q => { const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1; return q.map(x => x / l); };
+  /** Vektor v mit q drehen. */
+  function qRot(q, v) {
+    const [x, y, z, w] = q;
+    const tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
+    return [v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx)];
+  }
+  /** Aufrecht, Gesicht (lokal +z) in Blickrichtung. */
+  const qUpright = face => qAxis(0, 1, 0, face);
+
+  /**
+   * Rollen ohne Rutschen: Winkelgeschwindigkeit = (oben × v) / r. In der Luft dreht der Ball mit der letzten
+   * Drehung weiter. Langsam und im Stand richtet er sich auf (Augen sichtbar, Blick = Schussrichtung).
+   */
+  function updateSpin(b, v, dt) {
+    if (!v.q) v.q = qUpright(b.face);
+    const R = Engine.RULES.radius;
+    const grounded = b.ctrl === 'remote' ? Math.abs(b.v[1]) < 1.5 : b.ground;
+    if (grounded) v.w = [b.v[2] / R, 0, -b.v[0] / R];
+    else v.w = v.w.map(x => x * Math.exp(-0.5 * dt));
+    const wl = Math.hypot(v.w[0], v.w[1], v.w[2]);
+    if (wl > 1e-4) v.q = qNorm(qMul(qAxis(v.w[0] / wl, v.w[1] / wl, v.w[2] / wl, wl * dt), v.q));
+    const sp = Math.hypot(b.v[0], b.v[2]);
+    const k = 1 - Math.exp(-dt * 5 * Math.max(0, 1 - sp / 2.5));
+    if (k > 0) {
+      let t = qUpright(b.face);
+      if (t[0] * v.q[0] + t[1] * v.q[1] + t[2] * v.q[2] + t[3] * v.q[3] < 0) t = t.map(x => -x);
+      v.q = qNorm(v.q.map((x, i) => x + (t[i] - x) * k));
+    }
   }
   function puff(p, color, n, speed, size = 0.12, life = 0.5) {
     const c = typeof color === 'string' ? GL.hexRgb(color) : color;
@@ -243,7 +282,7 @@ const Render = (() => {
       else if (e.t === 'poof') puff(e.p, e.color, 5, 2, 0.08, 0.3);
       else if (e.t === 'shield') puff(e.p, [0.7, 0.9, 1], 6, 3, 0.08, 0.3);
       else if (e.t === 'pad' && b) { visOf(b.id).squash = -0.8; puff([b.p[0], b.p[1] - 0.4, b.p[2]], '#ffd84a', 10, 3, 0.1, 0.5); }
-      else if (e.t === 'spawn' && b) puff(b.p, b.color, 14, 3, 0.12, 0.6);
+      else if (e.t === 'spawn' && b) { puff(b.p, b.color, 14, 3, 0.12, 0.6); const v = visOf(b.id); v.q = null; v.w = [0, 0, 0]; }
       else if (e.t === 'bump' && e.p) puff(e.p, '#ffffff', 4, 2, 0.08, 0.25);
     }
   }
@@ -298,24 +337,31 @@ const Render = (() => {
     const c = col.map(x => x + (1 - x) * v.flash * 0.8);
     const p = [b.p[0], b.p[1] - (1 - sy) * R, b.p[2]];
     drawSphere(prog, p, R * sxz, R * sy, R * sxz, c, { alpha, spec: 0.6 });
-    // Augen in Blickrichtung
-    const fx = Math.sin(b.face), fz = Math.cos(b.face);
-    const rx = -fz, rz = fx;
+    // Augen: sitzen fest auf der Kugel und rollen mit (Drehlage v.q, lokal +z = vorn)
+    const q = v.q || qUpright(b.face);
+    const X = qRot(q, [1, 0, 0]), Y = qRot(q, [0, 1, 0]), Z = qRot(q, [0, 0, 1]);
     const blink = v.blinkT > 0 ? 0.15 : 1;
+    const er = R * 0.27;
     for (const s of [-1, 1]) {
-      let dx = fx * 0.8 + rx * s * 0.42, dy = 0.34, dz = fz * 0.8 + rz * s * 0.42;
-      const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l;
-      const er = R * 0.27;
-      const e = [p[0] + dx * R * sxz * 0.8, p[1] + dy * R * sy * 0.8, p[2] + dz * R * sxz * 0.8];
-      drawSphere(prog, e, er, er * blink, er, WHITE, { alpha, spec: 0.8 });
+      const d = qRot(q, EYE_DIR[s < 0 ? 0 : 1]);
+      const e = [p[0] + d[0] * R * sxz * 0.8, p[1] + d[1] * R * sy * 0.8, p[2] + d[2] * R * sxz * 0.8];
+      gl.uniformMatrix4fv(prog.u.u_model, false, M4.basis(e, X.map(x => x * er), Y.map(x => x * er * blink), Z.map(x => x * er)));
+      gl.uniform3fv(prog.u.u_col, WHITE);
+      gl.uniform1f(prog.u.u_alpha, alpha);
+      gl.uniform1f(prog.u.u_emis, 0);
+      gl.uniform1f(prog.u.u_spec, 0.8);
+      GL.draw(gl, sphere);
       if (blink === 1) {
+        const pd = qRot(q, PUPIL_DIR[s < 0 ? 0 : 1]);
         const k = er * 0.62;
-        const px = dx * 0.55 + fx * 0.45, pz = dz * 0.55 + fz * 0.45, py = dy * 0.55;
-        const pl = Math.hypot(px, py, pz);
-        drawSphere(prog, [e[0] + px / pl * k, e[1] + py / pl * k, e[2] + pz / pl * k], er * 0.5, er * 0.5, er * 0.5, PUPIL, { alpha, spec: 1 });
+        drawSphere(prog, [e[0] + pd[0] * k, e[1] + pd[1] * k, e[2] + pd[2] * k], er * 0.5, er * 0.5, er * 0.5, PUPIL, { alpha, spec: 1 });
       }
     }
   }
+  // Richtung der Augen und Pupillen im Ball (lokal: +z vorn, +y oben)
+  const nrm = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
+  const EYE_DIR = [-1, 1].map(s => nrm([s * 0.42, 0.34, 0.8]));
+  const PUPIL_DIR = EYE_DIR.map(d => nrm([d[0] * 0.55, d[1] * 0.55, d[2] * 0.55 + 0.45]));
 
   function frame(g, opts) {
     const { dt, time, meId } = opts;
@@ -383,6 +429,7 @@ const Render = (() => {
       v.blink -= dt;
       if (v.blink <= 0) { v.blinkT = 0.12; v.blink = 2 + Math.random() * 4; }
       v.blinkT = Math.max(0, v.blinkT - dt);
+      updateSpin(b, v, dt);
       if (b.prot > 0) { ghosts.push([b, v]); continue; }
       drawBall(P.ball, b, v, time, 1);
     }

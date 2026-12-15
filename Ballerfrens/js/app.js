@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 5; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 6; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -19,6 +19,7 @@
     document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
     document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
     if (game && resultShown) renderResult();
+    if (typeof syncSens === 'function' && document.querySelector('.sens-val')) try { syncSens(); } catch (_) { /* vor dem Start */ }
     if ($('chips-map').childElementCount) { showSetup(); updateBest(); }
     if (Versus.room) renderLobby();
     document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
@@ -654,6 +655,22 @@
     }
   });
   window.addEventListener('beforeunload', () => { if (Versus.room) Versus.leave(); });
+
+  // ---------- Empfindlichkeit des Joysticks (wie Turbofrens) ----------
+  const SENS_KEY = 'baller.sens';
+  Input.sensitivity = Number(localStorage.getItem(SENS_KEY)) || 1;
+  function syncSens() {
+    document.querySelectorAll('.sens-range').forEach(r => { r.value = Math.round(Input.sensitivity * 100); });
+    document.querySelectorAll('.sens-val').forEach(el => {
+      el.textContent = `${Math.round(Input.sensitivity * 100)} % · ${t('fullAt', { p: Math.round(Input.fullAt * 100) })}`;
+    });
+  }
+  document.querySelectorAll('.sens-range').forEach(r => r.addEventListener('input', () => {
+    Input.sensitivity = Number(r.value) / 100;
+    localStorage.setItem(SENS_KEY, String(Input.sensitivity));
+    syncSens();
+  }));
+  syncSens();
 
   // für Tests im Browser (nur lesen)
   window.Ballerfrens = { get game() { return game; }, get cam() { return cam; }, get me() { return ME; } };

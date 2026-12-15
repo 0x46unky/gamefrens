@@ -16,6 +16,8 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 | Zielen | Schuss in Blickrichtung; liegt ein Gegner in einem Kegel von ±20° und freier Sicht, zielt der Schuss auf ihn (mit Vorhalt) | am Handy gibt es keinen Zielstick |
 | Steuerung Handy | Querformat. Links ein Kreis als Joystick (bewegt relativ zur Kamera). Mitte Spielfeld, rechts oben die Schusstaste (gedrückt halten = Dauerfeuer), darunter die Sprungtaste (seit v5; vorher Tippen auf den Joystick) | gewünscht |
 | Vollbild/Hochkant | Wie Turbofrens: Spielstart am Handy schaltet Vollbild, sperrt Querformat und hält den Bildschirm an; ⛶ schaltet von Hand. Hochkant gibt es nur Menü, Lobby und Ergebnis – im Spiel erscheint „quer halten“ (solo pausiert) | Spielen nur quer; Einstellungen und Spielauswahl bequem in jeder Lage |
+| Schwung & Empfindlichkeit | Voller Ausschlag in Fahrtrichtung lädt in 2,5 s „Schwung“ auf (Rollwiderstand bis −40 % → ≈ 14 m/s); Lenken gegen die Fahrt greift bis 2,4× so stark. Empfindlichkeit 80–250 %: voller Ausschlag bei 78 % / Empfindlichkeit des Kreisradius | Wer durchzieht, wird belohnt; hohes Tempo muss sich trotzdem bremsen lassen. Wie die Neigung bei Turbofrens einstellbar |
+| Augen | Kugel hat eine eigene Drehlage (nur Darstellung), rollt ohne Rutschen mit; langsam/im Stand richtet sie sich auf, Blick = Schussrichtung | Rollen sichtbar machen, ohne die Zielanzeige im Stand zu verlieren |
 | Steuerung PC | WASD/Pfeile rollen, Leertaste hüpfen, J/K/Enter schießen, Q/E oder Maus ziehen dreht die Kamera, P/Esc Pause | |
 | Physik | Kugel gegen gedrehte Quader (OBB), feste Schrittweite 1/120 s, Schwerkraft 22 m/s², Sprung 9 m/s (≈ 1,8 m hoch), Sprungfelder 17 m/s | einfache, stabile Rechnung ohne Bibliothek; Spiellogik ohne DOM (für Mehrspieler und Node-Tests) |
 | Mehrspieler | Wie Turbofrens: **jeder rechnet seinen eigenen Ball** und sendet 12×/s Position/Tempo/Blickrichtung. Der Gastgeber (älteste Sitzung) rechnet zusätzlich die Computer-Bälle, **entscheidet Treffer** und führt die Punkte. Fremde Bälle werden vorausgerechnet und geglättet; Zusammenstöße schieben nur den eigenen Ball | Rollen und Hüpfen ohne Verzögerung; ein einziger Schiedsrichter für Treffer und Punkte, damit alle denselben Stand sehen |
@@ -24,7 +26,7 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 | Computer-Bälle | Wegenetz wird aus der Karte erzeugt (Punkte auf begehbaren Flächen, Kanten zum Rollen, Springen, Sprungfeld), A* zum Ziel, schießen mit Zielfehler | fühlt sich nach Absicht an, ohne dass die Karte von Hand beschriftet werden muss |
 
 ## Regeln (Werte in `js/engine.js`, `RULES`)
-- Ball Radius 0,5 m, Beschleunigung 26 m/s² am Boden, 9 in der Luft, Höchsttempo am Boden ≈ 8,5 m/s.
+- Ball Radius 0,5 m, Beschleunigung 26 m/s² am Boden, 9 in der Luft, Höchsttempo am Boden ≈ 8,7 m/s, mit vollem Schwung ≈ 14 m/s.
 - Schuss: höchstens alle 0,32 s, Kugel 30 m/s, leichte Schwerkraft, fliegt höchstens 1,4 s.
 - Treffer: Wumms +11 %, Stoß 4 m/s + 0,1 × Wumms (dazu etwas nach oben), 0,25 s weniger Kontrolle.
 - Absturz unter y = −18: raus, Neustart nach 1,5 s an einem freien Startpunkt, 2 s geschützt, Wumms auf 0.

@@ -6,7 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Ballerfrens</title>
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
   <header class="topbar">
@@ -78,6 +78,10 @@
         </div>
         <button type="button" id="btn-play" class="primary big" data-i18n="play">Play</button>
         <p class="muted small"><span id="menu-best-label" data-i18n="best">Best</span>: <strong id="menu-best">–</strong></p>
+        <div class="choice sens-opt touch-only">
+          <span class="choice-label" data-i18n="sensitivity">Sensitivity</span>
+          <div class="sens"><input type="range" id="sens-menu" class="sens-range" min="80" max="250" step="10" value="100"><span class="sens-val"></span></div>
+        </div>
         <p class="controls-hint touch-only" data-i18n="controlsTouch"></p>
         <p class="controls-hint mouse-only" data-i18n="controlsKeys"></p>
         <p class="controls-hint battle-only" data-i18n="rules"></p>
@@ -145,6 +149,10 @@
       <div id="ov-pause" class="overlay hidden">
         <h2 class="ov-title" data-i18n="paused">Paused</h2>
         <button type="button" id="btn-resume" class="primary big" data-i18n="resume">Resume</button>
+        <div class="choice sens-opt touch-only">
+          <span class="choice-label" data-i18n="sensitivity">Sensitivity</span>
+          <div class="sens"><input type="range" id="sens-pause" class="sens-range" min="80" max="250" step="10" value="100"><span class="sens-val"></span></div>
+        </div>
         <button type="button" id="btn-quit" class="secondary" data-i18n="quit">Quit to menu</button>
       </div>
 
@@ -178,17 +186,17 @@
 
   <p id="footer" class="footer">Ballerfrens</p>
 
-  <script src="js/config.js?v=5"></script>
-  <script src="js/i18n.js?v=5"></script>
-  <script src="js/maps.js?v=5"></script>
-  <script src="js/engine.js?v=5"></script>
-  <script src="js/gl.js?v=5"></script>
-  <script src="js/render.js?v=5"></script>
-  <script src="js/input.js?v=5"></script>
-  <script src="js/realtime.js?v=5"></script>
-  <script src="js/versus.js?v=5"></script>
-  <script src="js/net.js?v=5"></script>
-  <script src="js/sound.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
+  <script src="js/config.js?v=6"></script>
+  <script src="js/i18n.js?v=6"></script>
+  <script src="js/maps.js?v=6"></script>
+  <script src="js/engine.js?v=6"></script>
+  <script src="js/gl.js?v=6"></script>
+  <script src="js/render.js?v=6"></script>
+  <script src="js/input.js?v=6"></script>
+  <script src="js/realtime.js?v=6"></script>
+  <script src="js/versus.js?v=6"></script>
+  <script src="js/net.js?v=6"></script>
+  <script src="js/sound.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
 </body>
 </html>

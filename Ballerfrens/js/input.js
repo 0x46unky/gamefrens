@@ -9,13 +9,22 @@ const Input = (() => {
   const keys = new Set();
   let onPause = null;
 
+  // Empfindlichkeit: voller Ausschlag bei FULL / sensitivity des Kreisradius (100 % → 78 %, 200 % → 39 %)
+  const FULL = 0.78;
+  let sensitivity = 1;
+  const fullAt = () => Math.min(1, FULL / sensitivity);
+
   function stickVector(x, y) {
     const r = stickEl.getBoundingClientRect();
     const rad = r.width / 2;
-    let dx = (x - (r.left + rad)) / (rad * 0.78), dy = (y - (r.top + rad)) / (rad * 0.78);
+    // Knopf folgt dem Finger (höchstens bis zum Rand), die Eingabe ist je nach Empfindlichkeit früher voll
+    let rx = (x - (r.left + rad)) / rad, ry = (y - (r.top + rad)) / rad;
+    const rl = Math.hypot(rx, ry);
+    if (rl > 1) { rx /= rl; ry /= rl; }
+    knobEl.style.transform = `translate(${rx * rad * 0.62}px, ${ry * rad * 0.62}px)`;
+    let dx = rx / fullAt(), dy = ry / fullAt();
     const l = Math.hypot(dx, dy);
     if (l > 1) { dx /= l; dy /= l; }
-    knobEl.style.transform = `translate(${dx * rad * 0.62}px, ${dy * rad * 0.62}px)`;
     if (l < DEAD) { dx = 0; dy = 0; }
     state.jx = dx; state.jy = -dy;
   }
@@ -166,5 +175,11 @@ const Input = (() => {
     stickTouch = null; if (knobEl) stickReset();
   }
 
-  return { init, read, reset };
+  return {
+    init, read, reset,
+    get sensitivity() { return sensitivity; },
+    set sensitivity(v) { sensitivity = Math.max(0.8, Math.min(2.5, v)); },
+    /** Anteil des Kreisradius, ab dem der Ausschlag voll ist. */
+    get fullAt() { return fullAt(); },
+  };
 })();

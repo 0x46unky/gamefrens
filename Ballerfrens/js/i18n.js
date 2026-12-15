@@ -30,7 +30,7 @@ const I18N = {
     reconnecting: 'Connection lost, reconnecting …',
     errName: 'Please enter a name (2–20 characters).',
     waitFinal: 'Waiting for the host’s final score …',
-    controlsTouch: 'Hold your phone sideways. Left circle: drag to roll. Right: fire (top) and jump (bottom). Swipe the field to turn the camera.',
+    controlsTouch: 'Hold your phone sideways. Left circle: drag to roll – holding it fully builds up speed, steering against it brakes hard. Right: fire (top) and jump (bottom). Swipe the field to turn the camera.',
     controlsKeys: 'WASD/arrows roll · Space jump · J/K/Enter fire · Q/E or drag the mouse to turn the camera · P pause',
     rules: 'Every hit raises the target’s wumms – the higher it is, the further it flies. +1 for each ball you knock off, −1 if you fall.',
     paused: 'Paused', resume: 'Resume', quit: 'Quit to menu',
@@ -46,6 +46,7 @@ const I18N = {
     go: 'Go!',
     resultLine: '{score} points · {kos} knock-offs · {falls} falls',
     sound: 'Sound on/off', pause: 'Pause', fullscreen: 'Fullscreen',
+    sensitivity: 'Sensitivity', fullAt: 'full at {p} % of the circle',
     noWebgl: 'Your browser can’t show 3D graphics (WebGL).',
   },
   de: {
@@ -78,7 +79,7 @@ const I18N = {
     reconnecting: 'Verbindung weg, verbinde neu …',
     errName: 'Bitte einen Namen eingeben (2–20 Zeichen).',
     waitFinal: 'Warte auf den Endstand vom Gastgeber …',
-    controlsTouch: 'Handy quer halten. Linker Kreis: ziehen zum Rollen. Rechts: Schuss (oben) und Hüpfen (unten). Wischen auf dem Feld dreht die Kamera.',
+    controlsTouch: 'Handy quer halten. Linker Kreis: ziehen zum Rollen – länger voll gedrückt wird der Ball schneller, Gegensteuern bremst kräftig. Rechts: Schuss (oben) und Hüpfen (unten). Wischen auf dem Feld dreht die Kamera.',
     controlsKeys: 'WASD/Pfeile rollen · Leertaste hüpfen · J/K/Enter schießen · Q/E oder Maus ziehen dreht die Kamera · P Pause',
     rules: 'Jeder Treffer erhöht den Wumms des Getroffenen – je höher, desto weiter fliegt er. +1 für jeden Ball, den du runterschießt, −1 für eigenen Absturz.',
     paused: 'Pause', resume: 'Weiter', quit: 'Zum Menü',
@@ -94,6 +95,7 @@ const I18N = {
     go: 'Los!',
     resultLine: '{score} Punkte · {kos} runtergeschossen · {falls} Abstürze',
     sound: 'Ton an/aus', pause: 'Pause', fullscreen: 'Vollbild',
+    sensitivity: 'Empfindlichkeit', fullAt: 'voll bei {p} % des Kreises',
     noWebgl: 'Dein Browser kann keine 3D-Grafik (WebGL) anzeigen.',
   },
 };
