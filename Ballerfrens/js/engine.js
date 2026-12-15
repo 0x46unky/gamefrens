@@ -58,14 +58,41 @@ const Engine = (() => {
       const R = rotation(b.yaw || 0, b.pitch || 0);
       const ext = [0, 1, 2].map(k => Math.abs(R[k * 3]) * b.h[0] + Math.abs(R[k * 3 + 1]) * b.h[1] + Math.abs(R[k * 3 + 2]) * b.h[2]);
       return {
-        i, c: b.c, h: b.h, R, col: b.col, pad: !!b.pad,
+        i, c: b.c.slice(), c0: b.c.slice(), h: b.h, R, col: b.col, pad: !!b.pad, ext,
         min: b.c.map((v, k) => v - ext[k]), max: b.c.map((v, k) => v + ext[k]),
         up: mul(R, 0, 1, 0),
+        // bewegliche Plattform: pendelt um c0 ± axis, Periode in s, Phase 0–1
+        move: b.move ? { axis: b.move.axis, period: b.move.period, phase: b.move.phase || 0 } : null,
+        s: 0, delta: [0, 0, 0], vel: [0, 0, 0],
       };
     });
-    const map = { def, boxes, spawns: def.spawns, killY: def.killY };
+    const map = { def, boxes, movers: boxes.filter(b => b.move), spawns: def.spawns, killY: def.killY };
     map.nav = buildNav(map);
+    setMovers(map, 0, 0);
     return map;
+  }
+
+  /** Stellung einer beweglichen Plattform: −1 … 1, an den Enden kurzer Halt. */
+  const moverS = (m, t) => clamp(1.35 * Math.sin(2 * Math.PI * (t / m.period + m.phase)), -1, 1);
+
+  /** Quader an Stellung s setzen (für Wegenetz und Lauf). */
+  function placeBox(b, s) {
+    for (let k = 0; k < 3; k++) {
+      const v = b.c0[k] + b.move.axis[k] * s;
+      b.c[k] = v; b.min[k] = v - b.ext[k]; b.max[k] = v + b.ext[k];
+    }
+    b.s = s;
+  }
+
+  /** Alle beweglichen Plattformen auf Zeit t stellen; dt > 0 berechnet Versatz und Tempo (zum Mitnehmen). */
+  function setMovers(map, t, dt) {
+    for (const b of map.movers) {
+      const old = b.c.slice();
+      placeBox(b, moverS(b.move, t));
+      for (let k = 0; k < 3; k++) { b.delta[k] = b.c[k] - old[k]; b.vel[k] = dt > 0 ? b.delta[k] / dt : 0; }
+    }
+    // Wegpunkte auf beweglichen Plattformen wandern mit
+    if (map.nav) for (const n of map.nav.moving) { const b = map.boxes[n.mv]; for (let k = 0; k < 3; k++) n.p[k] = n.base[k] + b.c[k] - b.c0[k]; }
   }
 
   /** Kugel gegen Quader: { n: Normale vom Quader zur Kugel, d: Eindringtiefe } oder null. */
@@ -137,6 +164,10 @@ const Engine = (() => {
   function buildNav(map) {
     const r = RULES.radius;
     const nodes = [];
+    // Bewegliche Plattformen: Punkte in der Mitte ihres Wegs anlegen; Kanten zu festen Flächen gibt es nur an den
+    // Wegenden (Stellung −1 bzw. +1) – dort warten die Computer-Bälle, bis die Plattform da ist.
+    const away = () => { for (const m of map.movers) { for (let k = 0; k < 3; k++) { m.c[k] = m.c0[k]; } m.c[1] = -1e4; m.min[1] = -1e4 - m.ext[1]; m.max[1] = -1e4 + m.ext[1]; } };
+    for (const m of map.movers) placeBox(m, 0);
     for (const b of map.boxes) {
       if (b.up[1] < 0.8) continue;                       // zu steil
       const nx = Math.max(1, Math.round((b.h[0] * 2 - 1) / 2));
@@ -147,10 +178,11 @@ const Engine = (() => {
           const lz = nz === 1 ? 0 : -b.h[2] + 0.6 + (b.h[2] * 2 - 1.2) * j / (nz - 1);
           const w = mul(b.R, lx, b.h[1], lz);
           const p = [b.c[0] + w[0] + b.up[0] * r, b.c[1] + w[1] + b.up[1] * r + 0.02, b.c[2] + w[2] + b.up[2] * r];
-          // nicht in einem anderen Quader (z. B. Podest auf der Mitte)
-          if (map.boxes.some(o => o !== b && sphereBox(p[0], p[1], p[2], r * 0.9, o))) continue;
-          // oben frei genug zum Rollen
-          nodes.push({ i: nodes.length, p, box: b.i, pad: b.pad, edges: [] });
+          // nicht in einem anderen Quader (z. B. Podest auf der Mitte); bewegliche zählen dabei nicht
+          if (map.boxes.some(o => o !== b && !o.move && sphereBox(p[0], p[1], p[2], r * 0.9, o))) continue;
+          const node = { i: nodes.length, p, box: b.i, pad: b.pad, edges: [] };
+          if (b.move) { node.mv = b.i; node.base = p.slice(); }
+          nodes.push(node);
         }
       }
     }
@@ -168,28 +200,53 @@ const Engine = (() => {
       }
       return Math.abs(prev - (b.p[1] - r)) < 0.3;
     };
-    const add = (a, b, type, cost) => a.edges.push({ to: b.i, type, cost });
-    for (const a of nodes) {
-      for (const b of nodes) {
-        if (a === b) continue;
+    const add = (a, b, type, cost) => a.edges.push({ to: b.i, type, cost, when: cur.when, mv: cur.mv });
+    let cur = { when: null, mv: null };
+    // Kanten zwischen zwei Punkten bei der aktuellen Stellung (Positionen schon gesetzt)
+    const link = (a, b) => {
+        if (a === b) return;
         const d = Math.hypot(b.p[0] - a.p[0], b.p[2] - a.p[2]);
         const dy = b.p[1] - a.p[1];
         if (a.pad) {
           if (b.box !== a.box && dy > 1 && dy < 6.6 && d < 9.5) add(a, b, 'pad', d + 4);
-          continue;
+          return;
         }
-        if (d <= 3.3 && walkable(a, b)) { add(a, b, 'walk', Math.hypot(d, dy)); continue; }
+        if (d <= 3.7 && walkable(a, b)) { add(a, b, 'walk', Math.hypot(d, dy)); return; }
         // gleiche Fläche: nur kurze Sprünge über ein Hindernis (z. B. niedrige Mauer)
-        if ((a.box === b.box && d > 3.3) || d < 1.2) continue;
+        if ((a.box === b.box && d > 4.6) || d < 1.2) return;
         // weiter springen geht nur nach unten; lange Sprünge sind teuer (lieber auf den nahen Rand zielen)
         const maxD = dy > 0 ? 5.2 - dy * 1.1 : 5.2 + Math.min(1.3, -dy * 0.8);
-        if (dy > 1.35 || d > maxD || dy < -7) continue;
+        if (dy > 1.35 || d > maxD || dy < -7) return;
         const up = Math.max(a.p[1], b.p[1]) + 1.3;
-        if (!lineClear(map, [a.p[0], up, a.p[2]], [b.p[0], up, b.p[2]])) continue;
+        if (!lineClear(map, [a.p[0], up, a.p[2]], [b.p[0], up, b.p[2]])) return;
         add(a, b, 'jump', d + 2.5 + Math.max(0, dy) + Math.max(0, d - 3.5) * 3);
+    };
+    const fixed = nodes.filter(n => n.mv == null);
+    // 1) feste Flächen untereinander (bewegliche Plattformen aus dem Weg)
+    away();
+    for (const a of fixed) for (const b of fixed) if (a !== b) link(a, b);
+    // 2) je bewegliche Plattform: untereinander in der Mitte, zu festen Flächen an beiden Wegenden
+    for (const m of map.movers) {
+      const own = nodes.filter(n => n.mv === m.i);
+      away();
+      placeBox(m, 0);
+      for (const n of own) n.p = n.base.slice();
+      cur = { when: null, mv: null };
+      for (const a of own) for (const b of own) if (a !== b) link(a, b);
+      for (const when of [-1, 1]) {
+        placeBox(m, when);
+        for (const n of own) n.p = n.base.map((v, k) => v + m.move.axis[k] * when);
+        cur = { when, mv: m.i };
+        for (const a of own) for (const b of fixed) { link(a, b); link(b, a); }
       }
+      for (const n of own) n.p = n.base.slice();
+      placeBox(m, 0);
     }
-    return { nodes };
+    cur = { when: null, mv: null };
+    for (const m of map.movers) placeBox(m, 0);
+    // Warten kostet: Kanten mit Stellung etwas teurer
+    for (const n of nodes) for (const e of n.edges) if (e.when != null) e.cost += 3;
+    return { nodes, moving: nodes.filter(n => n.mv != null) };
   }
 
   function nearestNode(nav, p, maxDy = 2.5) {
@@ -209,7 +266,7 @@ const Engine = (() => {
     const n = nav.nodes.length;
     const dist = new Float64Array(n).fill(Infinity);
     const prev = new Int32Array(n).fill(-1);
-    const prevType = new Array(n);
+    const prevType = new Array(n), prevEdge = new Array(n);
     const done = new Uint8Array(n);
     dist[from.i] = 0;
     for (;;) {
@@ -220,11 +277,11 @@ const Engine = (() => {
       done[u] = 1;
       for (const e of nav.nodes[u].edges) {
         const nd = best + e.cost;
-        if (nd < dist[e.to]) { dist[e.to] = nd; prev[e.to] = u; prevType[e.to] = e.type; }
+        if (nd < dist[e.to]) { dist[e.to] = nd; prev[e.to] = u; prevType[e.to] = e.type; prevEdge[e.to] = e; }
       }
     }
     const path = [];
-    for (let v = to.i; v !== from.i; v = prev[v]) path.unshift({ node: nav.nodes[v], type: prevType[v] });
+    for (let v = to.i; v !== from.i; v = prev[v]) path.unshift({ node: nav.nodes[v], type: prevType[v], when: prevEdge[v].when, mv: prevEdge[v].mv });
     return path;
   }
 
@@ -482,15 +539,22 @@ const Engine = (() => {
     else b.jumpBuf -= dt;
     if (b.jumpBuf > 0 && b.coyote > 0) {
       b.v[1] = Math.max(b.v[1], 0) + R.jumpSpeed;
+      // Absprung von einer beweglichen Plattform: deren Tempo mitnehmen
+      const jb = b.groundBox != null ? g.map.boxes[b.groundBox] : null;
+      if (jb && jb.move) { b.v[0] += jb.vel[0]; b.v[1] += Math.max(0, jb.vel[1]); b.v[2] += jb.vel[2]; }
       b.jumpBuf = 0; b.coyote = 0; b.ground = false;
       emit(g, { t: 'jump', id: b.id });
     }
 
+    // auf einer beweglichen Plattform: mitfahren
+    const gb = b.groundBox != null ? g.map.boxes[b.groundBox] : null;
+    if (gb && gb.move) { b.p[0] += gb.delta[0]; b.p[1] += gb.delta[1]; b.p[2] += gb.delta[2]; }
     b.p[0] += b.v[0] * dt; b.p[1] += b.v[1] * dt; b.p[2] += b.v[2] * dt;
 
     // Kollision mit der Karte (zwei Durchgänge, damit Ecken sauber werden)
     const wasGround = b.ground;
     b.ground = false;
+    b.groundBox = null;
     for (let it = 0; it < 2; it++) {
       for (const box of g.map.boxes) {
         const hit = sphereBox(b.p[0], b.p[1], b.p[2], R.radius, box);
@@ -509,7 +573,7 @@ const Engine = (() => {
           if (!wasGround && n[1] > 0.55 && vn < -4) emit(g, { t: 'land', id: b.id, s: -vn });
           if (n[1] < 0.55 && vn < -5) emit(g, { t: 'bump', id: b.id, s: -vn });
         }
-        if (n[1] > 0.55) { b.ground = true; b.gn = n; }
+        if (n[1] > 0.55) { b.ground = true; b.gn = n; b.groundBox = box.i; }
       }
     }
     if (b.ground) b.coyote = R.coyote; else b.coyote -= dt;
@@ -690,7 +754,7 @@ const Engine = (() => {
       // erst als erreicht zählen, wenn der Ball dort aufliegt (sonst fliegt er beim Springen weiter)
       if (b.ground && Math.hypot(dx, dz) < 0.9 && Math.abs(next.node.p[1] - b.p[1]) < 1.0) { ai.path.shift(); next = null; continue; }
       // vom Sprungfeld abgehoben: weiter zum Ziel des Sprungfelds
-      if (next.node.pad && !b.ground && b.v[1] > 4 && b.p[1] > next.node.p[1] + 0.3 && ai.path.length > 1) { ai.path.shift(); next = null; continue; }
+      if (next.node.pad && !b.ground && b.v[1] > 12 && b.p[1] > next.node.p[1] + 0.3 && ai.path.length > 1) { ai.path.shift(); next = null; continue; }
       break;
     }
     const fight = g.mode !== 'race' && tgt && tgt.prot <= 0 && len(tgt.p[0] - b.p[0], tgt.p[1] - b.p[1], tgt.p[2] - b.p[2]) < 14 &&
@@ -736,7 +800,10 @@ const Engine = (() => {
         const dh = Math.hypot(next.node.p[0] - b.p[0], next.node.p[2] - b.p[2]);
         const along = b.v[0] * dirX + b.v[2] * dirZ;
         const roomBehind = probeGround(g, b.p[0] - dirX * 1.6, b.p[1], b.p[2] - dirZ * 1.6);
-        if (along * airTime(next.node.p[1] - b.p[1]) + 1.2 >= dh || !roomBehind) inp.jump = true;
+        const dyN = next.node.p[1] - b.p[1];
+        // abwärts reicht oft Abrollen über die Kante; nur springen, wenn das nicht bis zum Ziel trägt
+        if (dyN < -0.5 && along * fallTime(-dyN, 0) + 0.6 >= dh) { /* einfach weiterrollen */ }
+        else if (along * airTime(dyN) + 1.2 >= dh || !roomBehind) inp.jump = true;
         else ai.backup = 0.3;
       }
       // Bremsen, wenn der Schwung zur Kante trägt
@@ -749,7 +816,7 @@ const Engine = (() => {
       if (next && edgeType === 'jump') {
         const dh = Math.hypot(next.node.p[0] - b.p[0], next.node.p[2] - b.p[2]);
         const along = b.v[0] * dirX + b.v[2] * dirZ;
-        if (along > 2.2 && dh <= along * airTime(next.node.p[1] - b.p[1]) + 0.2) inp.jump = true;
+        if (next.node.p[1] - b.p[1] > -0.5 && along > 2.2 && dh <= along * airTime(next.node.p[1] - b.p[1]) + 0.2) inp.jump = true;
       }
       if (ai.stuck > 0.6 && mag > 0) inp.jump = true;
     }
@@ -763,14 +830,22 @@ const Engine = (() => {
       }
     }
     inp.mx = dirX; inp.mz = dirZ;
-    if (ai.backup > 0 && b.ground && next) {
+    // Bewegliche Plattform: warten, bis sie an der richtigen Stelle steht (auf ihr: mitfahren und stillhalten)
+    const mvBox = next && next.when != null ? g.map.boxes[next.mv] : null;
+    if (mvBox && b.ground && Math.abs(mvBox.s - next.when) > 0.12) {
+      // Stelle halten, ohne über die Kante zu rollen (Geschwindigkeit ist relativ zur Unterlage)
+      inp.mx = clamp(-b.v[0] * 0.6, -1, 1); inp.mz = clamp(-b.v[2] * 0.6, -1, 1);
+      inp.jump = false;
+      ai.stuck = 0;
+    } else if (ai.backup > 0 && b.ground && next) {
       // Anlauf holen: kurz vom Rand weg
       ai.backup -= dt;
       inp.mx = -dirX; inp.mz = -dirZ;
     } else if (next && b.ground && edgeType === 'jump') {
       // Anlauf: nur so schnell, wie der Sprung braucht
       const dh = Math.hypot(next.node.p[0] - b.p[0], next.node.p[2] - b.p[2]);
-      const want = clamp(dh / airTime(next.node.p[1] - b.p[1]), 3, 8.5);
+      const dyN = next.node.p[1] - b.p[1];
+      const want = clamp(dh / (dyN < -0.5 ? fallTime(-dyN, 0) + 0.25 : airTime(dyN)), 3, 8.5);
       const ex = dirX * want - b.v[0], ez = dirZ * want - b.v[2];
       const l = Math.hypot(ex, ez);
       const k = l > 1 ? 1 / l : 1;
@@ -816,6 +891,8 @@ const Engine = (() => {
   function tick(g, inputs) {
     const dt = RULES.dt;
     g.step++;
+    g.clock = (g.clock || 0) + dt;
+    if (g.map.movers.length) setMovers(g.map, g.clock, dt);
     if (g.phase === 'count') {
       g.countdown -= dt;
       if (g.countdown <= 0) { g.phase = 'play'; emit(g, { t: 'go' }); }

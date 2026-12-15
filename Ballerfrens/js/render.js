@@ -5,7 +5,7 @@ const Render = (() => {
   let gl = null, hud = null, hctx = null;
   let W = 1, H = 1, DPR = 1;
   let P = {};                 // Programme
-  let world = null, sphere = null, torus = null, quad = null, floor = null, skyQuad = null;
+  let world = null, movers = [], sphere = null, torus = null, quad = null, floor = null, skyQuad = null;
   let map = null;
   let viewProj = M4.identity(), camEye = [0, 0, 0];
   const particles = [];
@@ -23,12 +23,15 @@ const Render = (() => {
     }`;
   const WORLD_VS = `
     attribute vec3 a_pos; attribute vec3 a_nrm; attribute vec4 a_col; attribute vec4 a_edge;
-    uniform mat4 u_vp;
-    varying vec3 v_wp; varying vec3 v_n; varying vec4 v_col; varying vec4 v_edge;
-    void main() { v_wp = a_pos; v_n = a_nrm; v_col = a_col; v_edge = a_edge; gl_Position = u_vp * vec4(a_pos, 1.0); }`;
+    uniform mat4 u_vp; uniform vec3 u_off;
+    varying vec3 v_wp; varying vec3 v_lp; varying vec3 v_n; varying vec4 v_col; varying vec4 v_edge;
+    void main() {
+      v_lp = a_pos; v_wp = a_pos + u_off; v_n = a_nrm; v_col = a_col; v_edge = a_edge;
+      gl_Position = u_vp * vec4(v_wp, 1.0);
+    }`;
   const WORLD_FS = `
     precision mediump float;
-    varying vec3 v_wp; varying vec3 v_n; varying vec4 v_col; varying vec4 v_edge;
+    varying vec3 v_wp; varying vec3 v_lp; varying vec3 v_n; varying vec4 v_col; varying vec4 v_edge;
     uniform vec3 u_light; uniform float u_time;
     ${FOG}
     void main() {
@@ -38,7 +41,7 @@ const Render = (() => {
       vec3 c = v_col.rgb;
       // leichtes Schachbrett (1 m) auf Oberseiten, damit Tempo und Abstand lesbar sind
       if (n.y > 0.75) {
-        float k = mod(floor(v_wp.x) + floor(v_wp.z), 2.0);
+        float k = mod(floor(v_lp.x) + floor(v_lp.z), 2.0);   // Muster fährt mit der Plattform mit
         c *= 0.96 + 0.05 * k;
       }
       // helle Kanten
@@ -120,13 +123,14 @@ const Render = (() => {
     }`;
 
   // ---------- Geometrie ----------
-  function buildWorld(m) {
+  function buildWorld(list) {
     const data = [];
     const faces = [
       // Achse, Vorzeichen, Achsen für u und v
       [0, 1, 2, 1], [0, -1, 2, 1], [1, 1, 0, 2], [1, -1, 0, 2], [2, 1, 0, 1], [2, -1, 0, 1],
     ];
-    for (const b of m.boxes) {
+    for (const b of list) {
+      const bc = b.c0 || b.c;     // bewegliche Plattformen in Grundstellung, verschoben wird beim Zeichnen
       const col = GL.hexRgb(b.col);
       const emis = b.pad ? 1 : 0;
       for (const [ax, sg, ua, va] of faces) {
@@ -137,7 +141,7 @@ const Render = (() => {
           const l = [0, 0, 0];
           l[ax] = sg * b.h[ax]; l[ua] = (u - 0.5) * su; l[va] = (v - 0.5) * sv;
           const w = mulR(b.R, l);
-          return [b.c[0] + w[0], b.c[1] + w[1], b.c[2] + w[2], n[0], n[1], n[2], col[0], col[1], col[2], emis, u * su, v * sv, su, sv];
+          return [bc[0] + w[0], bc[1] + w[1], bc[2] + w[2], n[0], n[1], n[2], col[0], col[1], col[2], emis, u * su, v * sv, su, sv];
         };
         const q = [corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 1)];
         for (const i of [0, 1, 2, 0, 2, 3]) data.push(...q[i]);
@@ -208,7 +212,8 @@ const Render = (() => {
 
   function setMap(m) {
     map = m;
-    world = buildWorld(m);
+    world = buildWorld(m.boxes.filter(b => !b.move));
+    movers = m.boxes.filter(b => b.move).map(b => ({ box: b, mesh: buildWorld([b]) }));
   }
 
   function resize(w, h, dpr) {
@@ -405,7 +410,13 @@ const Render = (() => {
 
     // Karte
     common(P.world, time);
+    gl.uniform3f(P.world.u.u_off, 0, 0, 0);
     GL.bind(gl, P.world, world); GL.draw(gl, world);
+    for (const mv of movers) {
+      const b = mv.box;
+      gl.uniform3f(P.world.u.u_off, b.c[0] - b.c0[0], b.c[1] - b.c0[1], b.c[2] - b.c0[2]);
+      GL.bind(gl, P.world, mv.mesh); GL.draw(gl, mv.mesh);
+    }
 
     // Schatten
     gl.enable(gl.BLEND);

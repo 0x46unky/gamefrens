@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 10; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 11; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -20,7 +20,7 @@
     document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
     if (game && resultShown) renderResult();
     if (typeof syncSens === 'function' && document.querySelector('.sens-val')) try { syncSens(); } catch (_) { /* vor dem Start */ }
-    if ($('chips-map').childElementCount) { showSetup(); updateBest(); }
+    if (setupReady) { showSetup(); updateBest(); }
     if (Versus.room) renderLobby();
     document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
   }
@@ -57,27 +57,18 @@
   const menuMap = () => setup.map[setup.gm];
   const menuBots = () => (setup.gm === 'race' ? setup.raceBots : setup.bots);
 
-  /** Kartenknöpfe für eine Spielart in einen Container. */
-  function mapChips(el, gm, selected, onPick) {
-    el.innerHTML = '';
-    for (const m of MAPS.forMode(gm)) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = m.name[lang] || m.name.en;
-      b.classList.toggle('active', m.id === selected);
-      b.addEventListener('click', () => onPick(m.id));
-      el.appendChild(b);
-    }
-  }
+  let setupReady = false;
+  const mapName = id => { const m = MAPS.byId(id); return m.name[lang] || m.name.en; };
 
   function showSetup() {
     document.body.classList.toggle('race', setup.gm === 'race');
     document.querySelectorAll('[data-gm]').forEach(b => b.classList.toggle('active', b.dataset.gm === setup.gm));
-    mapChips($('chips-map'), setup.gm, menuMap(), id => { setup.map[setup.gm] = id; saveSetup(); showSetup(); updateBest(); newDemo(); });
+    $('map-name').textContent = mapName(menuMap());
+    setupReady = true;
     document.querySelectorAll('[data-bots]').forEach(b => b.classList.toggle('active', +b.dataset.bots === menuBots()));
     document.querySelectorAll('[data-skill]').forEach(b => b.classList.toggle('active', b.dataset.skill === setup.skill));
     document.querySelectorAll('[data-ghost]').forEach(b => b.classList.toggle('active', (b.dataset.ghost === 'on') === (setup.ghost !== false)));
-    const gd = setup.gm === 'race' ? Ghost.load(menuMap()) : null;
+    const gd = setup.gm === 'race' ? Ghost.load(raceKey(menuMap())) : null;
     $('ghost-info').textContent = gd ? t('ghostHas', { time: fmtTime(gd.time) }) : t('ghostNone');
   }
   document.querySelectorAll('[data-ghost]').forEach(b => b.addEventListener('click', () => {
@@ -105,7 +96,9 @@
     setup.skill = b.dataset.skill; saveSetup(); showSetup(); updateBest();
   }));
   // Bestwert: im Kampf Punkte je Karte/Gegner/Stärke, im Rennen die Bestzeit je Strecke
-  const bestKey = () => (setup.gm === 'race' ? `race-${menuMap()}` : `${menuMap()}-${setup.bots}-${setup.skill}`);
+  // Rennstrecken haben eine Fassung (rev): wird eine Strecke umgebaut, gelten alte Bestzeiten und Geister nicht mehr
+  const raceKey = id => `${id}.r${MAPS.byId(id).rev || 1}`;
+  const bestKey = () => (setup.gm === 'race' ? `race-${raceKey(menuMap())}` : `${menuMap()}-${setup.bots}-${setup.skill}`);
   function getBest() {
     try { return JSON.parse(localStorage.getItem(BEST_KEY)) || {}; } catch (_) { return {}; }
   }
@@ -122,7 +115,7 @@
   }
 
   // ---------- Overlays ----------
-  const overlays = ['ov-menu', 'ov-pause', 'ov-over', 'ov-lobby'];
+  const overlays = ['ov-menu', 'ov-pause', 'ov-over', 'ov-lobby', 'ov-maps'];
   function show(id) { overlays.forEach(o => $(o).classList.toggle('hidden', o !== id)); }
 
   let toastTimer = 0;
@@ -182,8 +175,8 @@
     for (let i = 0; i < menuBots(); i++) players.push({ id: 'b' + i, name: names[i], bot: setup.skill });
     mode = 'solo'; net = null;
     const race = setup.gm === 'race';
-    ghostRec = race ? Ghost.recorder(menuMap()) : null;
-    ghostData = race && setup.ghost !== false ? Ghost.load(menuMap()) : null;
+    ghostRec = race ? Ghost.recorder(raceKey(menuMap())) : null;
+    ghostData = race && setup.ghost !== false ? Ghost.load(raceKey(menuMap())) : null;
     begin(Engine.create({ mapId: menuMap(), players, seed: (Math.random() * 1e9) | 0, duration: race ? Engine.RULES.raceDuration : Engine.RULES.duration }));
   }
 
@@ -512,6 +505,7 @@
       Render.frame(game, { dt: paused ? 0 : dt, time: now / 1000, meId: demo ? null : ME, nextGate: meB ? meB.gate : 0, ghost });
       updateHud();
     }
+    animatePicker(now);
     requestAnimationFrame(loop);
   }
 
@@ -618,7 +612,7 @@
     });
     document.querySelectorAll('[data-mpskill]').forEach(b => b.classList.toggle('active', b.dataset.mpskill === setup.skill));
     document.querySelectorAll('[data-mpgm]').forEach(b => b.classList.toggle('active', b.dataset.mpgm === setup.mpGm));
-    mapChips($('chips-mpmap'), setup.mpGm, setup.mpMap[setup.mpGm], id => { setup.mpMap[setup.mpGm] = id; saveSetup(); renderLobby(); newDemo(); });
+    $('mpmap-name').textContent = mapName(setup.mpMap[setup.mpGm]);
     $('lobby-host').classList.toggle('hidden', !host);
     $('btn-start').classList.toggle('hidden', !host || mem.length < 2 || Versus.busy);
     $('lobby-info').textContent = Versus.busy ? t('busy')
@@ -719,6 +713,132 @@
     syncSens();
   }));
   syncSens();
+
+  // ---------- Kartenauswahl mit Vorschau (wie die Streckenwahl bei Turbofrens) ----------
+  // Karten untereinander (hochkant) bzw. nebeneinander (quer); die mittlere ist hervorgehoben und zeigt ihre
+  // beweglichen Plattformen in Bewegung. Antippen der hervorgehobenen Karte wählt sie.
+  let picker = null;    // { ctx: 'menu' | 'lobby', gm, cards, focus, back }
+  function openMaps(ctx) {
+    const gm = ctx === 'lobby' ? setup.mpGm : setup.gm;
+    const chosen = ctx === 'lobby' ? setup.mpMap[gm] : setup.map[gm];
+    const list = $('map-list');
+    list.innerHTML = '';
+    const defs = MAPS.forMode(gm);
+    picker = { ctx, gm, focus: Math.max(0, defs.findIndex(d => d.id === chosen)), back: ctx === 'lobby' ? 'ov-lobby' : 'ov-menu' };
+    picker.cards = defs.map((d, k) => {
+      const el = document.createElement('div');
+      el.className = 'map-card';
+      el.setAttribute('role', 'button');
+      el.tabIndex = 0;
+      el.innerHTML = '<div class="mc-title"><span class="mc-num"></span><span class="mc-name"></span><span class="mc-pick"></span></div>'
+        + '<div class="mc-view"><canvas></canvas><span class="mc-hint"></span></div><div class="mc-info"></div>';
+      el.querySelector('.mc-num').textContent = k + 1;
+      el.querySelector('.mc-name').textContent = d.name[lang] || d.name.en;
+      el.querySelector('.mc-pick').textContent = d.id === chosen ? '✓ ' + t('picked') : '';
+      el.classList.toggle('chosen', d.id === chosen);
+      el.querySelector('.mc-hint').textContent = t('tapToPick');
+      fillInfo(el.querySelector('.mc-info'), d);
+      el.addEventListener('click', () => { if (picker && picker.focus === k) pickMap(d.id); else if (picker) scrollToCard(k, true); });
+      el.addEventListener('keydown', e => { if (e.key === 'Enter') pickMap(d.id); });
+      list.appendChild(el);
+      return { def: d, el, cv: el.querySelector('canvas') };
+    });
+    $('maps-title').textContent = t(gm === 'race' ? 'pickTrack' : 'pickArena');
+    show('ov-maps');
+    requestAnimationFrame(() => {
+      if (!picker) return;
+      layoutCards();
+      picker.cards.forEach(c => Preview.draw(c.cv, c.def, 0));
+      scrollToCard(picker.focus, false);
+      setFocus(picker.focus);
+    });
+  }
+
+  function fillInfo(info, d) {
+    const f = Preview.features(d);
+    const tags = [];
+    if (d.mode === 'race') tags.push(`≈ ${Math.round(f.length / 10) * 10} m`, t('nGates', { n: f.gates }));
+    else tags.push(t('nSpawns', { n: f.spawns }));
+    if (f.ferries) tags.push(t('fMovers', { n: f.ferries }));
+    if (f.lifts) tags.push(t('fLifts', { n: f.lifts }));
+    if (f.pads) tags.push(t('fPads', { n: f.pads }));
+    for (const x of tags) { const sp = document.createElement('span'); sp.textContent = x; info.appendChild(sp); }
+    // eigener Bestwert (nur im Menü, nicht in der Lobby)
+    if (picker && picker.ctx === 'lobby') return;
+    const best = getBest();
+    const b = d.mode === 'race' ? best[`race-${raceKey(d.id)}`] : best[`${d.id}-${setup.bots}-${setup.skill}`];
+    if (b != null) {
+      const sp = document.createElement('span');
+      sp.className = 'mc-best';
+      sp.textContent = d.mode === 'race' ? `${t('bestTime')} ${fmtTime(b)}` : `${t('best')} ${b}`;
+      info.appendChild(sp);
+    }
+  }
+
+  /** Kartengröße so wählen, dass eine Karte samt Titel ganz in die Liste passt. */
+  function layoutCards() {
+    if (!picker) return;
+    const list = $('map-list'), c = picker.cards[0].el;
+    const extra = c.offsetHeight - c.querySelector('.mc-view').offsetHeight;
+    const w = horizList()
+      ? Math.min(list.clientWidth * 0.72, (list.clientHeight - extra - 16) * 16 / 9)
+      : Math.min(list.clientWidth - 32, 640, (list.clientHeight - extra - 40) * 16 / 9);
+    list.style.setProperty('--mcw', Math.max(200, Math.floor(w)) + 'px');
+  }
+  const horizList = () => getComputedStyle($('map-list')).flexDirection === 'row';
+
+  function scrollToCard(k, smooth) {
+    const list = $('map-list'), el = picker.cards[k].el, lr = list.getBoundingClientRect(), r = el.getBoundingClientRect();
+    const behavior = smooth ? 'smooth' : 'auto';
+    if (horizList()) list.scrollTo({ left: list.scrollLeft + r.left + r.width / 2 - (lr.left + list.clientWidth / 2), behavior });
+    else list.scrollTo({ top: list.scrollTop + r.top + r.height / 2 - (lr.top + list.clientHeight / 2), behavior });
+  }
+  function setFocus(k) {
+    picker.focus = k;
+    picker.cards.forEach((c, i) => c.el.classList.toggle('focus', i === k));
+  }
+  $('map-list').addEventListener('scroll', () => {
+    if (!picker) return;
+    const list = $('map-list'), lr = list.getBoundingClientRect(), h = horizList();
+    const mid = h ? lr.left + list.clientWidth / 2 : lr.top + list.clientHeight / 2;
+    let best = 0, bd = Infinity;
+    picker.cards.forEach((c, k) => {
+      const r = c.el.getBoundingClientRect(), d = Math.abs(h ? r.left + r.width / 2 - mid : r.top + r.height / 2 - mid);
+      if (d < bd) { bd = d; best = k; }
+    });
+    if (best !== picker.focus) { Preview.draw(picker.cards[picker.focus].cv, picker.cards[picker.focus].def, 0); setFocus(best); }
+  }, { passive: true });
+
+  function pickMap(id) {
+    if (!picker) return;
+    if (picker.ctx === 'lobby') setup.mpMap[picker.gm] = id; else setup.map[picker.gm] = id;
+    saveSetup();
+    closeMaps();
+    showSetup(); updateBest();
+    if (Versus.room) renderLobby();
+    newDemo();
+  }
+  function closeMaps() {
+    if (!picker) return;
+    const back = picker.back;
+    picker = null;
+    show(back);
+  }
+  /** Hervorgehobene Vorschau bewegt sich (bewegliche Plattformen). */
+  function animatePicker(now) {
+    if (!picker) return;
+    const c = picker.cards[picker.focus];
+    if (c && c.def.boxes.some(b => b.move)) Preview.draw(c.cv, c.def, now / 1000);
+  }
+  $('btn-map').addEventListener('click', () => openMaps('menu'));
+  $('btn-mpmap').addEventListener('click', () => openMaps('lobby'));
+  $('btn-maps-back').addEventListener('click', closeMaps);
+  window.addEventListener('resize', () => {
+    if (!picker) return;
+    layoutCards();
+    picker.cards.forEach(c => Preview.draw(c.cv, c.def, 0));
+    scrollToCard(picker.focus, false);
+  });
 
   // für Tests im Browser (nur lesen)
   window.Ballerfrens = { get game() { return game; }, get cam() { return cam; }, get me() { return ME; } };

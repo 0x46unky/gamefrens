@@ -29,7 +29,9 @@ Tests: `node test/engine.test.js` (Spiellogik), `node test/net.test.js` (Mehrspi
 - **Rennen:** durch alle Tore so schnell wie möglich ins goldene Ziel; wer abstürzt, startet am letzten Tor neu.
   Allein als Zeitfahren (zum Üben der Steuerung), mit 1–5 Computer-Bällen oder im Mehrspieler. Bestzeit je Strecke.
   Solo fährt der **Geist** deiner Bestzeit halbdurchsichtig mit; an jedem Tor siehst du den Abstand (im Menü abschaltbar).
-- **Karten:** Kampf – Wolkenpark, Kraterring, Säulenwald, Inselreich; Rennen – Himmelspfad, Turmlauf, Zickzack, Wellenbahn.
+- **Karten:** Kampf – Wolkenpark, Kraterring, Säulenwald, Inselreich; Rennen – Himmelspfad, Turmlauf, Zickzack, Wellenbahn,
+  Uhrwerk. Orange Plattformen bewegen sich (Fähren, Aufzüge, Schiebeplatten) – wer draufsteht, fährt mit.
+  Die Karte wählt man in einer eigenen Ansicht mit Vorschau (im Menü bzw. in der Lobby auf den Kartennamen tippen).
 - **Mehrspieler:** 2–8 Spieler, 3 Minuten; der Gastgeber kann mit Computer-Bällen auffüllen.
 
 ## Mehrspieler

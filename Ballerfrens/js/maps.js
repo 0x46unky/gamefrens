@@ -3,7 +3,7 @@
 const MAPS = (() => {
   const C = {
     center: '#8f80c4', north: '#5fb3a6', east: '#c48fb8', south: '#d0a865', west: '#7d9fd6',
-    tower: '#a9bd6a', ramp: '#a99bd8', stone: '#e08a7a', wall: '#6b5b9e', pad: '#ffd84a',
+    tower: '#a9bd6a', ramp: '#a99bd8', stone: '#e08a7a', wall: '#6b5b9e', pad: '#ffd84a', mover: '#ff9e5e',
   };
 
   /** Flache Plattform: Mitte (cx, cz), Oberkante top, halbe Breite hx/hz. */
@@ -117,10 +117,138 @@ const MAPS = (() => {
   /** Tor (Checkpoint) über einer Fläche: Mitte des Rings, Blickrichtung (yaw) und Neustartpunkt. */
   const gate = (x, top, z, yaw, r = 2.4) => ({ p: [x, top + 1.7, z], yaw, r, spawn: [x, top + 0.6, z] });
 
+  // ---------- Streckenbaukasten ----------
+  // Baut eine Strecke Abschnitt für Abschnitt in Fahrtrichtung. pos ist die Mitte der Vorderkante des zuletzt
+  // gebauten Stücks (auf seiner Oberkante y). Richtungen: N = −z, O = +x, S = +z, W = −x.
+  const DIRS = { N: [0, -1], O: [1, 0], S: [0, 1], W: [-1, 0] };
+  function course(x, y, z, dir, palette = [C.north, C.east, C.south, C.west]) {
+    const c = { boxes: [], gates: [], spawns: [], pos: [x, z], y, dir: DIRS[dir], last: null, n: 0 };
+    const right = () => [-c.dir[1], c.dir[0]];
+    const yaw = () => Math.atan2(c.dir[0], c.dir[1]);
+    const col = () => palette[c.n++ % palette.length];
+    const at = (fwd, side = 0) => [c.pos[0] + c.dir[0] * fwd + right()[0] * side, c.pos[1] + c.dir[1] * fwd + right()[1] * side];
+    /** Achsparallele Fläche mit Länge (in Fahrtrichtung) und Breite. */
+    const slab = (cx, cz, top, len, w, colr, thick = 1.0) => {
+      const along = c.dir[0] !== 0;
+      return plat(cx, top, cz, along ? len / 2 : w / 2, along ? w / 2 : len / 2, colr, thick);
+    };
+    const advance = d => { c.pos = at(d); };
+    Object.assign(c, {
+      /** Startfläche mit Startaufstellung (8 Plätze in zwei Reihen). */
+      start(len = 7, w = 6) {
+        const [cx, cz] = at(len / 2);
+        c.boxes.push(slab(cx, cz, c.y, len, w, C.center, 1.6));
+        for (const f of [1.4, 2.9]) for (const sd of [-1.6, -0.55, 0.55, 1.6]) {
+          const [px, pz] = at(f, sd);
+          c.spawns.push([px, c.y + 0.6, pz]);
+        }
+        c.startYaw = yaw();
+        c.last = { x: cx, z: cz, top: c.y };
+        advance(len);
+        return c;
+      },
+      gap(d) { advance(d); return c; },
+      /** Feste Fläche (len lang, w breit), optional dy höher als bisher. */
+      plat(len = 6, w = 4, dy = 0, colr) {
+        c.y += dy;
+        const [cx, cz] = at(len / 2);
+        c.boxes.push(slab(cx, cz, c.y, len, w, colr || col(), 1.2));
+        c.last = { x: cx, z: cz, top: c.y };
+        advance(len);
+        return c;
+      },
+      /** Schmaler Balken. */
+      beam(len = 8, w = 1.3) { return c.plat(len, w, 0, C.stone); },
+      /** Fläche mit niedrigen Mauern quer (drüberhüpfen). */
+      hurdles(len = 14, n = 3, w = 4) {
+        const start = c.pos.slice();
+        c.plat(len, w, 0, C.ramp);
+        for (let i = 1; i <= n; i++) {
+          const f = len * i / (n + 1);
+          const px = start[0] + c.dir[0] * f, pz = start[1] + c.dir[1] * f;
+          const along = c.dir[0] !== 0;
+          c.boxes.push(block(px, c.y, c.y + 0.7, pz, along ? 0.25 : w / 2, along ? w / 2 : 0.25, C.wall));
+        }
+        return c;
+      },
+      /** Rampe um dy hinauf/hinab. */
+      ramp(len = 8, dy = 2, w = 3) {
+        const [ax, az] = at(-0.2), [bx, bz] = at(len + 0.2);
+        c.boxes.push(ramp([ax, c.y, az], [bx, c.y + dy, bz], w, C.ramp));
+        c.y += dy;
+        advance(len);
+        return c;
+      },
+      /** Trittsteine mit Lücke gap, Höhenschritt dy, seitlich versetzt (zig). */
+      stones(n = 3, gap = 1.4, dy = 0, size = 2.4, zig = 1.0) {
+        for (let i = 0; i < n; i++) {
+          advance(gap);
+          c.y += dy;
+          const [cx, cz] = at(size / 2, (i % 2 ? 1 : -1) * zig);
+          c.boxes.push(slab(cx, cz, c.y, size, size, C.stone, 0.8));
+          c.last = { x: cx, z: cz, top: c.y };
+          advance(size);
+        }
+        return c;
+      },
+      /** Eckfläche und Abbiegen (side: 'links' | 'rechts'). */
+      turn(side, size = 6) {
+        const [cx, cz] = at(size / 2);
+        c.boxes.push(plat(cx, c.y, cz, size / 2, size / 2, col(), 1.2));
+        c.last = { x: cx, z: cz, top: c.y };
+        const r = right();
+        c.dir = side === 'rechts' ? r : [-r[0], -r[1]];
+        c.pos = [cx + c.dir[0] * size / 2, cz + c.dir[1] * size / 2];
+        return c;
+      },
+      /** Tor über der zuletzt gebauten Fläche. */
+      gate(r = 2.4) { c.gates.push(gate(c.last.x, c.last.top, c.last.z, yaw(), r)); return c; },
+      /** Sprungfeld am Ende der letzten Fläche, Lücke gap, Landefläche dy höher. */
+      pad(gap = 5, dy = 4, landLen = 6, w = 4) {
+        const [px, pz] = at(-1.3);
+        c.boxes.push(pad(px, c.y, pz));
+        advance(gap);
+        return c.plat(landLen, w, dy, C.tower);
+      },
+      /** Fähre: Plattform pendelt über eine Lücke der Länge gap (danach folgt die nächste Fläche). */
+      ferry(gap = 12, len = 3, w = 3.5, period = 7, phase = 0) {
+        const [cx, cz] = at(gap / 2);
+        const amp = (gap - len) / 2 - 0.25;
+        c.boxes.push({ ...slab(cx, cz, c.y, len, w, C.mover, 0.6), move: { axis: [c.dir[0] * amp, 0, c.dir[1] * amp], period, phase } });
+        advance(gap);
+        return c;
+      },
+      /** Aufzug: Plattform direkt voraus fährt dy hinauf; dahinter geht es oben weiter. */
+      lift(dy = 5, size = 3.5, period = 7, phase = 0) {
+        advance(0.25);
+        const [cx, cz] = at(size / 2);
+        c.boxes.push({ ...plat(cx, c.y + dy / 2, cz, size / 2, size / 2, C.mover, 0.6), move: { axis: [0, dy / 2, 0], period, phase } });
+        c.y += dy;
+        advance(size + 0.25);
+        return c;
+      },
+      /** Schiebeplatte quer zur Fahrt über einer Lücke (gap): erst aufspringen, wenn sie vor einem ist. */
+      slider(gap = 6, len = 3, w = 3, side = 2, period = 5, phase = 0) {
+        const [cx, cz] = at(gap / 2);
+        const r = right();
+        c.boxes.push({ ...slab(cx, cz, c.y, len, w, C.mover, 0.6), move: { axis: [r[0] * side, 0, r[1] * side], period, phase } });
+        advance(gap);
+        return c;
+      },
+      /** Ziel: letzte Fläche mit goldenem Tor. */
+      finish(len = 7, w = 7) {
+        c.plat(len, w, 0, C.south);
+        c.gates.push(gate(c.last.x, c.last.top, c.last.z, yaw(), 2.8));
+        return c;
+      },
+    });
+    return c;
+  }
+
   // ---------- Rennen: Himmelspfad ----------
   // Lange, gerade Strecke nach Norden: Brücke, Trittsteine, Rampe, Balken, Sprungfeld, Lücken, Zielrampe.
   const skypath = {
-    id: 'skypath', mode: 'race',
+    id: 'skypath', mode: 'race', rev: 2,     // Fassung 2: doppelt so lang
     name: { de: 'Himmelspfad', en: 'Sky path' },
     boxes: [
       plat(0, 0, 0, 5, 4, C.center, 1.6),
@@ -158,9 +286,9 @@ const MAPS = (() => {
   };
 
   // ---------- Rennen: Turmlauf ----------
-  // Zwei Runden spiralförmig um einen Turm hinauf, jeder Sprung 0,8 m höher; oben auf dem Turm ist das Ziel.
+  // Vier Runden spiralförmig um einen Turm hinauf, jeder Sprung 0,8 m höher; oben auf dem Turm ist das Ziel.
   const tower = (() => {
-    const boxes = [], R = 8, STEP = Math.PI / 6, DY = 0.8, N = 24;
+    const boxes = [], R = 8, STEP = Math.PI / 6, DY = 0.8, N = 48;     // vier Runden
     const cols = [C.north, C.east, C.south, C.west, C.stone, C.tower];
     const at = i => [Math.sin(i * STEP) * R, Math.cos(i * STEP) * R];
     const tangent = i => Math.atan2(Math.cos(i * STEP), -Math.sin(i * STEP));
@@ -178,11 +306,12 @@ const MAPS = (() => {
     boxes.push(ramp([lx, N * DY, lz - 1.2], [0, topY, 3.2], 2.4, C.ramp));
     gates.push(gate(0, topY, 0, Math.PI, 2.8));
     return {
-      id: 'tower', mode: 'race',
+      id: 'tower', mode: 'race', rev: 2,     // Fassung 2: doppelt so lang
       name: { de: 'Turmlauf', en: 'Tower run' },
       boxes,
       spawns: [-2, -0.7, 0.7, 2].flatMap(x => [[x, 0.6, 7.6], [x, 0.6, 9.6]]),
       gates, killY: -14, startYaw: Math.PI / 2 + 0.35,
+      length: Math.round(N * 2 * R * Math.sin(STEP / 2) + 15),     // Weg entlang der Spirale (für die Kartenauswahl)
     };
   })();
 
@@ -258,7 +387,7 @@ const MAPS = (() => {
   // Zwei Rampen im Zickzack hinauf, Brücke mit drei Mauerhürden (drüberhüpfen), Abstieg über Steine,
   // Sprungfeld über die große Lücke, Treppe hinauf ins Ziel.
   const zigzag = {
-    id: 'zigzag', mode: 'race',
+    id: 'zigzag', mode: 'race', rev: 2,     // Fassung 2: doppelt so lang
     name: { de: 'Zickzack', en: 'Zigzag' },
     boxes: [
       plat(0, 0, 0, 4, 3, C.center, 1.6),
@@ -296,7 +425,7 @@ const MAPS = (() => {
   // ---------- Rennen: Wellenbahn ----------
   // Achterbahn aus Rampen auf und ab, Lücken an Kuppen und Tälern – wer Schwung mitnimmt, ist schneller.
   const waves = {
-    id: 'waves', mode: 'race',
+    id: 'waves', mode: 'race', rev: 2,     // Fassung 2: doppelt so lang
     name: { de: 'Wellenbahn', en: 'Wave track' },
     boxes: [
       plat(0, 0, 0, 3, 3, C.center, 1.6),
@@ -331,8 +460,74 @@ const MAPS = (() => {
     killY: -14,
   };
 
-  const list = [park, crater, pillars, islands, skypath, tower, zigzag, waves];
-  return { list, byId: id => list.find(m => m.id === id) || park, forMode: mode => list.filter(m => m.mode === mode) };
+  /** Strecke mit dem Baukasten verlängern: altes Ziel wird ein normales Tor, das neue Ziel kommt vom Baukasten. */
+  function extend(def, c) {
+    const last = def.gates[def.gates.length - 1];
+    last.r = 2.4;
+    def.boxes.push(...c.boxes);
+    def.gates.push(...c.gates);
+    return def;
+  }
+
+  // Zweite Hälfte Himmelspfad: Balken, Fähre, Kurve, Steine, Aufzug, Hürden, Schiebeplatte, Zielrampe
+  extend(skypath, course(-1, 6, -101, 'N')
+    .gap(2).beam(10).gap(1.5).plat(6, 5).gate()
+    .ferry(12).plat(6).gate()
+    .turn('rechts', 7)
+    .stones(4, 1.4, 0.3)
+    .gap(1.4).plat(5).ramp(8, -3).plat(5).lift(5).plat(6).gate()
+    .hurdles(14, 3).slider(6).plat(5).gate()
+    .ramp(8, 2).finish());
+
+  // Zweite Hälfte Zickzack: Abstieg, Fähre, Hürden, Aufstieg über Steine, Schiebeplatte
+  extend(zigzag, course(-2.5, 7, -79, 'N')
+    .ramp(7, -3).plat(6).gate()
+    .turn('links', 6)
+    .ramp(8, 2).plat(5).ferry(11).plat(6).gate()
+    .turn('rechts', 6)
+    .hurdles(14, 3).stones(3, 1.5, 0.6).gap(1.4).plat(5).gate()
+    .slider(6).plat(6).ramp(7, -2).finish());
+
+  // Zweite Hälfte Wellenbahn: noch mehr Wellen, Kurve, Fähre, Lückenstrecke, Zielrampe
+  extend(waves, course(26, 4, -104, 'N')
+    .ramp(8, -3.5, 4).plat(4).gap(2.2).plat(4).ramp(8, 3, 4).plat(4).gate()
+    .gap(2.2).plat(4, 4, -1.5).ramp(6, -1.5, 4).turn('links', 7)
+    .ramp(8, 2.5, 4).plat(4).ramp(8, -2.5, 4).plat(5).gate()
+    .ferry(12).plat(5).gap(2.4).plat(4).gap(2.4).plat(4).gate()
+    .ramp(9, 4, 4).finish());
+
+  // ---------- Rennen: Uhrwerk ----------
+  // Alles in Bewegung: Fähren über Lücken, Schiebeplatten quer zur Fahrt, Aufzüge hinauf und hinab.
+  // Zwischen zwei beweglichen Plattformen liegt immer eine feste Fläche zum Warten.
+  const clockwork = (() => {
+    const c = course(0, 0, 0, 'N', [C.tower, C.west, C.east, C.north])
+      .start()
+      .plat(5).ferry(12, 3, 3.5, 6).plat(5)
+      .slider(6, 3, 3, 2, 4.5).plat(5).gate()
+      .lift(4, 3.5, 6).plat(5)
+      .turn('rechts', 6)
+      .ferry(14, 3, 3, 7, 0.25).plat(4)
+      .stones(3, 1.4, 0.4).gap(1.4).plat(5).gate()
+      .slider(6, 3, 3, 2.5, 4, 0.5).plat(5)
+      .lift(5, 3.5, 7, 0.5).plat(5).gate()
+      .turn('links', 6)
+      .hurdles(12, 2)
+      .ferry(12, 3, 3.5, 5).plat(5)
+      .pad(5, 4).gate()
+      .ramp(8, -4).plat(4)
+      .lift(-4, 3.5, 6, 0.3).plat(5).gate()
+      .slider(7, 3, 3, 2, 4).plat(5)
+      .ferry(16, 3, 3.5, 8)
+      .finish();
+    return {
+      id: 'clockwork', mode: 'race',
+      name: { de: 'Uhrwerk', en: 'Clockwork' },
+      boxes: c.boxes, spawns: c.spawns, gates: c.gates, startYaw: c.startYaw, killY: -14,
+    };
+  })();
+
+  const list = [park, crater, pillars, islands, skypath, tower, zigzag, waves, clockwork];
+  return { list, course, byId: id => list.find(m => m.id === id) || park, forMode: mode => list.filter(m => m.mode === mode) };
 })();
 
 if (typeof module !== 'undefined') module.exports = MAPS;

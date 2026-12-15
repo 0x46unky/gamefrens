@@ -18,6 +18,10 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 | Vollbild/Hochkant | Wie Turbofrens: Spielstart am Handy schaltet Vollbild, sperrt Querformat und hält den Bildschirm an; ⛶ schaltet von Hand. Hochkant gibt es nur Menü, Lobby und Ergebnis – im Spiel erscheint „quer halten“ (solo pausiert) | Spielen nur quer; Einstellungen und Spielauswahl bequem in jeder Lage |
 | Schwung & Empfindlichkeit | Voller Ausschlag in Fahrtrichtung lädt in 2,5 s „Schwung“ auf (Rollwiderstand bis −40 % → ≈ 14 m/s); Lenken gegen die Fahrt greift bis 2,4× so stark. Empfindlichkeit 80–250 %: voller Ausschlag bei 78 % / Empfindlichkeit des Kreisradius | Wer durchzieht, wird belohnt; hohes Tempo muss sich trotzdem bremsen lassen. Wie die Neigung bei Turbofrens einstellbar |
 | Augen | Kugel hat eine eigene Drehlage (nur Darstellung), rollt ohne Rutschen mit; langsam/im Stand richtet sie sich auf, Blick = Schussrichtung | Rollen sichtbar machen, ohne die Zielanzeige im Stand zu verlieren |
+| Bewegliche Plattformen | Quader mit `move` (Weg ± Achse, Periode, Phase) pendeln mit kurzem Halt an den Enden; Bälle auf ihnen fahren mit und nehmen beim Absprung das Tempo mit. Uhr = Spielschritte seit Rundenbeginn (bei jedem gleich, im Mehrspieler um die Netzverzögerung versetzt) | Fähren, Aufzüge und Schiebeplatten bringen Timing ins Spiel, ohne neue Steuerung |
+| Wegenetz mit Bewegung | Punkte auf beweglichen Plattformen wandern mit; Kanten zu festen Flächen gibt es nur an den Wegenden – dort warten die Computer-Bälle, bis die Plattform da ist | Bots schaffen alle Strecken, ohne Sonderregeln je Karte |
+| Streckenbaukasten | `MAPS.course(…)` baut Strecken Abschnitt für Abschnitt (Plattform, Lücke, Steine, Rampe, Kurve, Balken, Hürden, Sprungfeld, Fähre, Aufzug, Schiebeplatte, Tor, Ziel) | neue Strecken in wenigen Zeilen, Abstände passen zur Sprungweite |
+| Kartenauswahl | Eigene Ansicht wie die Streckenwahl bei Turbofrens: Karten mit Vorschau (Schrägansicht auf Canvas 2D), Merkmalen, Bestwert; hochkant untereinander, quer nebeneinander zum Wischen | Übersicht bei vielen Karten |
 | Steuerung PC | WASD/Pfeile rollen, Leertaste hüpfen, J/K/Enter schießen, Q/E oder Maus ziehen dreht die Kamera, P/Esc Pause | |
 | Physik | Kugel gegen gedrehte Quader (OBB), feste Schrittweite 1/120 s, Schwerkraft 22 m/s², Sprung 9 m/s (≈ 1,8 m hoch), Sprungfelder 17 m/s | einfache, stabile Rechnung ohne Bibliothek; Spiellogik ohne DOM (für Mehrspieler und Node-Tests) |
 | Mehrspieler | Wie Turbofrens: **jeder rechnet seinen eigenen Ball** und sendet 12×/s Position/Tempo/Blickrichtung. Der Gastgeber (älteste Sitzung) rechnet zusätzlich die Computer-Bälle, **entscheidet Treffer** und führt die Punkte. Fremde Bälle werden vorausgerechnet und geglättet; Zusammenstöße schieben nur den eigenen Ball | Rollen und Hüpfen ohne Verzögerung; ein einziger Schiedsrichter für Treffer und Punkte, damit alle denselben Stand sehen |
@@ -42,12 +46,13 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 |---|---|---|
 | Wolkenpark | Kampf | Mitte mit Podest, vier Inseln, Türme, Rampen, Trittsteine, zwei Sprungfelder |
 | Kraterring | Kampf | Acht Plattformen im Kreis (abwechselnd hoch/tief) mit Brücken, Rampen zur Mittelinsel, Sprungfeld zur Aussicht |
-| Himmelspfad | Rennen | Gerade Strecke: Brücke, Slalom-Mauern, Trittsteine, Rampe, schmaler Balken, Sprungfeld, Lücken, Zielrampe (5 Tore) |
-| Turmlauf | Rennen | Zwei Runden spiralförmig um einen Turm, jeder Sprung 0,8 m höher, Ziel oben auf dem Turm (4 Tore) |
+| Himmelspfad | Rennen | ≈ 230 m: Brücke, Slalom-Mauern, Trittsteine, Rampe, Balken, Sprungfeld, Lücken; zweite Hälfte mit Fähre, Kurve, Aufzug, Hürden, Schiebeplatte (10 Tore) |
+| Turmlauf | Rennen | ≈ 215 m: vier Runden spiralförmig um einen Turm, jeder Sprung 0,8 m höher, Ziel oben auf dem Turm (8 Tore) |
 | Säulenwald | Kampf | Vier Felder mit Spalten und schmalen Brücken, Säulen in drei Höhen (überspringbar bis reine Deckung), Sprungfelder zum Hochsitz |
 | Inselreich | Kampf | Mittelinsel und sechs Inseln im Ring, nur über Trittsteine verbunden; Sprungfeld zur Aussicht |
-| Zickzack | Rennen | Rampen im Zickzack, Brücke mit drei Mauerhürden, Abstieg über Steine, Sprungfeld über die Lücke, Treppe ins Ziel (4 Tore) |
-| Wellenbahn | Rennen | Achterbahn aus Rampen mit Lücken an Kuppen und Tälern, Kurve, Lückenstrecke, Zielrampe – lohnt Schwung (4 Tore) |
+| Zickzack | Rennen | ≈ 190 m: Rampen im Zickzack, Mauerhürden, Abstieg über Steine, Sprungfeld, Treppe; zweite Hälfte mit Fähre, Hürden, Steinen, Schiebeplatte (8 Tore) |
+| Wellenbahn | Rennen | ≈ 220 m: Achterbahn aus Rampen mit Lücken an Kuppen und Tälern, zwei Kurven, Fähre, Lückenstrecken – lohnt Schwung (8 Tore) |
+| Uhrwerk | Rennen | ≈ 190 m, alles in Bewegung: vier Fähren, drei Schiebeplatten, drei Aufzüge (hinauf und hinab), Hürden, Sprungfeld (6 Tore) |
 
 ## Mehrspieler-Ablauf
 1. Raum anlegen → 4-stelliger Code + Link (`?raum=ABCD`); Gastgeber = älteste Sitzung. Mehr als 8 schauen zu.
@@ -78,7 +83,9 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
     Strecken kommen Computer-Bälle aller Stärken ins Ziel
 8d. ✅ Geist der eigenen Bestzeit (Solo-Rennen), gespeichert im Browser; Node-Test `test/ghost.test.js`
 8e. ⬜ Geister über Supabase: Bestfahrten hochladen, Geist von Freunden/Tagesbestem wählbar (Format siehe unten)
-8f. ⬜ Ideen: bewegliche Plattformen
+8f. ✅ Bewegliche Plattformen, Rennstrecken doppelt so lang, fünfte Strecke Uhrwerk, Kartenauswahl mit Vorschau
+    - ✅ Node-Test: auf allen fünf Strecken kommen Computer-Bälle aller Stärken ins Ziel (Uhrwerk mit Wartezeiten 2–5 min)
+8g. ⬜ Uhr der beweglichen Plattformen im Mehrspieler an den Gastgeber angleichen (heute um die Netzverzögerung versetzt)
 9. ⬜ Spielwerte nach echten Runden abstimmen
 
 ## Geist-Format (`js/ghost.js`, Version 1)
@@ -92,7 +99,7 @@ Probenzahl, Tore aufsteigend).
 index.html       Oberfläche (Spielfeld in der Mitte, Joystick links, Schuss- und Sprungtaste rechts)
 css/style.css    Gestaltung
 js/i18n.js       Texte DE/EN
-js/maps.js       Karten (Quader, Rampen, Sprungfelder, Startpunkte)
+js/maps.js       Karten (Quader, Rampen, Sprungfelder, bewegliche Plattformen, Startpunkte) und Streckenbaukasten
 js/engine.js     Spiellogik ohne DOM: Physik, Schüsse, Wertung, Computer-Bälle
 js/gl.js         Kleine WebGL-Hilfen (Matrizen, Shader, Puffer)
 js/render.js     Zeichnen der Welt und der Namen/Wumms-Anzeigen
@@ -101,6 +108,7 @@ js/sound.js      Töne per WebAudio
 js/config.js     Supabase-Projekt und öffentlicher Schlüssel (nur Realtime)
 js/realtime.js   Minimaler Supabase-Realtime-Client (WebSocket, Broadcast)
 js/versus.js     Räume, Lobby, Rundenstart
+js/preview.js    Vorschaubilder der Karten (Schrägansicht auf Canvas 2D) und Merkmale
 js/ghost.js      Geist der Bestzeit: aufzeichnen, speichern, abspielen
 js/net.js        Mehrspieler-Abgleich ohne DOM (eigener Ball, Computer-Bälle, Treffer, Punkte)
 js/app.js        Verbindet alles (Menü, Lobby, Countdown, Spielschleife, Ergebnis)
