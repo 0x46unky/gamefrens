@@ -1,11 +1,11 @@
 // Steuerung: links Joystick-Kreis (Ziehen = rollen, kurzes Tippen = hüpfen), rechts Schusstaste,
 // Wischen auf dem Spielfeld dreht die Kamera. Dazu Tastatur und Maus.
 const Input = (() => {
-  const TAP_MS = 230, TAP_PX = 16, DEAD = 0.14;
+  const DEAD = 0.14;
   const state = { jx: 0, jy: 0, fire: false, camKey: 0 };
   let jumpQueued = false, camDX = 0, camDY = 0;
   let stickTouch = null, fireTouches = new Set(), camTouch = null;
-  let stickEl, knobEl, fireEl, fieldEl;
+  let stickEl, knobEl, fireEl, jumpEl, fieldEl;
   const keys = new Set();
   let onPause = null;
 
@@ -47,7 +47,6 @@ const Input = (() => {
       if (!stickTouch) return;
       for (const t of e.changedTouches) {
         if (t.identifier !== stickTouch.id) continue;
-        if (performance.now() - stickTouch.t0 < TAP_MS && stickTouch.moved < TAP_PX) jumpQueued = true;
         stickTouch = null;
         stickReset();
       }
@@ -66,6 +65,16 @@ const Input = (() => {
       for (const t of e.changedTouches) fireTouches.delete(t.identifier);
       if (!fireTouches.size) { state.fire = false; fireEl.classList.remove('active'); }
     };
+    // Hüpfen: eigene Taste unter der Schusstaste (löst beim Antippen aus)
+    jumpEl.addEventListener('touchstart', e => {
+      e.preventDefault();
+      jumpQueued = true;
+      jumpEl.classList.add('active');
+    }, { passive: false });
+    const jumpEnd = e => { if (!e.touches || ![...e.touches].some(t => t.target === jumpEl)) jumpEl.classList.remove('active'); };
+    jumpEl.addEventListener('touchend', jumpEnd);
+    jumpEl.addEventListener('touchcancel', jumpEnd);
+
     fireEl.addEventListener('touchend', fireEnd);
     fireEl.addEventListener('touchcancel', fireEnd);
 
@@ -133,7 +142,7 @@ const Input = (() => {
   }
 
   function init(els, pauseHandler) {
-    ({ stickEl, knobEl, fireEl, fieldEl } = els);
+    ({ stickEl, knobEl, fireEl, jumpEl, fieldEl } = els);
     onPause = pauseHandler;
     bindTouch();
     bindMouse();

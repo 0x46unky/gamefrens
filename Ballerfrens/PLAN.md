@@ -14,7 +14,7 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 | Treffer | Kein Lebensbalken: jeder Treffer erhöht den **Wumms** (%) und stößt den Ball weg, je höher der Wumms, desto weiter. Wer von der Karte fällt, ist raus und kommt nach 1,5 s wieder | passt zur Parkour-Karte über dem Abgrund; einfache Regel, spannende Momente an Kanten |
 | Wertung | +1 für jeden Ball, den man herunterschießt (letzter Treffer innerhalb 6 s), −1 für eigenen Absturz | eine Zahl, auch für eine spätere Bestenliste |
 | Zielen | Schuss in Blickrichtung; liegt ein Gegner in einem Kegel von ±20° und freier Sicht, zielt der Schuss auf ihn (mit Vorhalt) | am Handy gibt es keinen Zielstick |
-| Steuerung Handy | Querformat. Links ein Kreis als Joystick (bewegt relativ zur Kamera), kurzes Tippen auf den Kreis = Hüpfen. Mitte Spielfeld, rechts nur die Schusstaste (gedrückt halten = Dauerfeuer) | gewünscht |
+| Steuerung Handy | Querformat. Links ein Kreis als Joystick (bewegt relativ zur Kamera). Mitte Spielfeld, rechts oben die Schusstaste (gedrückt halten = Dauerfeuer), darunter die Sprungtaste (seit v5; vorher Tippen auf den Joystick) | gewünscht |
 | Vollbild/Hochkant | Wie Turbofrens: Spielstart am Handy schaltet Vollbild, sperrt Querformat und hält den Bildschirm an; ⛶ schaltet von Hand. Hochkant gibt es nur Menü, Lobby und Ergebnis – im Spiel erscheint „quer halten“ (solo pausiert) | Spielen nur quer; Einstellungen und Spielauswahl bequem in jeder Lage |
 | Steuerung PC | WASD/Pfeile rollen, Leertaste hüpfen, J/K/Enter schießen, Q/E oder Maus ziehen dreht die Kamera, P/Esc Pause | |
 | Physik | Kugel gegen gedrehte Quader (OBB), feste Schrittweite 1/120 s, Schwerkraft 22 m/s², Sprung 9 m/s (≈ 1,8 m hoch), Sprungfelder 17 m/s | einfache, stabile Rechnung ohne Bibliothek; Spiellogik ohne DOM (für Mehrspieler und Node-Tests) |
@@ -56,7 +56,7 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 1. ✅ Plan, Ordner, Eintrag im Hauptmenü
 2. ✅ Spiellogik: Karte aus Quadern und Rampen, Kugelphysik, Sprungfelder, Schüsse, Wumms, Absturz/Neustart
 3. ✅ WebGL-Renderer: Karte mit Kanten, Bälle mit Augen, Schatten, Schüsse, Treffer-Wölkchen, Abgrund mit Raster
-4. ✅ Steuerung: Joystick + Tippen zum Hüpfen links, Schusstaste rechts, Kamera wischen; Tastatur/Maus
+4. ✅ Steuerung: Joystick links, Schuss- und Sprungtaste rechts, Kamera wischen; Tastatur/Maus
 5. ✅ Computer-Bälle (Wegenetz + A*), Solo-Runde mit Countdown, Ergebnis, Bestwert im Browser
 6. ✅ Mehrspieler 2–8 wie Turbofrens: Raum-Code und Link, Lobby, Computer-Bälle zum Auffüllen, Revanche
    - ✅ Node-Test (`test/net.test.js`): Gastgeber + 2 Mitspieler + 2 Computer-Bälle mit 40–140 ms Verzögerung –
@@ -72,14 +72,14 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 
 ## Dateien
 ```
-index.html       Oberfläche (Spielfeld in der Mitte, Joystick links, Schusstaste rechts)
+index.html       Oberfläche (Spielfeld in der Mitte, Joystick links, Schuss- und Sprungtaste rechts)
 css/style.css    Gestaltung
 js/i18n.js       Texte DE/EN
 js/maps.js       Karten (Quader, Rampen, Sprungfelder, Startpunkte)
 js/engine.js     Spiellogik ohne DOM: Physik, Schüsse, Wertung, Computer-Bälle
 js/gl.js         Kleine WebGL-Hilfen (Matrizen, Shader, Puffer)
 js/render.js     Zeichnen der Welt und der Namen/Wumms-Anzeigen
-js/input.js      Joystick, Schusstaste, Kamera wischen, Tastatur, Maus
+js/input.js      Joystick, Schuss- und Sprungtaste, Kamera wischen, Tastatur, Maus
 js/sound.js      Töne per WebAudio
 js/config.js     Supabase-Projekt und öffentlicher Schlüssel (nur Realtime)
 js/realtime.js   Minimaler Supabase-Realtime-Client (WebSocket, Broadcast)

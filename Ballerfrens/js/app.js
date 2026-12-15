@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 4; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 5; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -486,7 +486,7 @@
     if (mode === 'mp') { Versus.send('quit', {}); Versus.endMatch(); toLobby(); } else toMenu();
   });
 
-  Input.init({ stickEl: $('stick'), knobEl: $('stick-knob'), fireEl: $('fire'), fieldEl: field }, () => {
+  Input.init({ stickEl: $('stick'), knobEl: $('stick-knob'), fireEl: $('fire'), jumpEl: $('jump'), fieldEl: field }, () => {
     if (paused) { if (!(isTouch && portrait())) setPause(false); } else setPause(true);
   });
 
