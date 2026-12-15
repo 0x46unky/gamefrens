@@ -75,8 +75,16 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 8b. ✅ Rennmodus solo (Zeitfahren, mit/ohne Computer) und im Mehrspieler; im Browser mit zwei Tabs getestet
 8c. ✅ Vier weitere Karten (Säulenwald, Inselreich, Zickzack, Wellenbahn); Node-Test: alle zusammenhängend, auf allen
     Strecken kommen Computer-Bälle aller Stärken ins Ziel
-8d. ⬜ Ideen: Geist der eigenen Bestzeit im Zeitfahren, bewegliche Plattformen
+8d. ✅ Geist der eigenen Bestzeit (Solo-Rennen), gespeichert im Browser; Node-Test `test/ghost.test.js`
+8e. ⬜ Geister über Supabase: Bestfahrten hochladen, Geist von Freunden/Tagesbestem wählbar (Format siehe unten)
+8f. ⬜ Ideen: bewegliche Plattformen
 9. ⬜ Spielwerte nach echten Runden abstimmen
+
+## Geist-Format (`js/ghost.js`, Version 1)
+`{ v: 1, map, time, dt: 0.1, gates: [s …], p: [x, y, z, blick, raus, …] }` – 10 Proben/s, Positionen in cm und Blick in
+Hundertstel-Bogenmaß als ganze Zahlen, `raus` = 1 nach Absturz. Eine Fahrt von 30 s ≈ 6 KB JSON. Liegt im Browser unter
+`baller.ghost.<strecke>`; für Supabase kann dasselbe Objekt als `jsonb` gespeichert werden (Prüfung: Länge, Zeit passend zur
+Probenzahl, Tore aufsteigend).
 
 ## Dateien
 ```
@@ -92,8 +100,10 @@ js/sound.js      Töne per WebAudio
 js/config.js     Supabase-Projekt und öffentlicher Schlüssel (nur Realtime)
 js/realtime.js   Minimaler Supabase-Realtime-Client (WebSocket, Broadcast)
 js/versus.js     Räume, Lobby, Rundenstart
+js/ghost.js      Geist der Bestzeit: aufzeichnen, speichern, abspielen
 js/net.js        Mehrspieler-Abgleich ohne DOM (eigener Ball, Computer-Bälle, Treffer, Punkte)
 js/app.js        Verbindet alles (Menü, Lobby, Countdown, Spielschleife, Ergebnis)
 test/engine.test.js  Node-Test der Spiellogik
 test/net.test.js     Node-Test des Mehrspieler-Abgleichs mit Verzögerung
+test/ghost.test.js   Node-Test des Geists (Aufzeichnung gegen echte Fahrt)
 ```

@@ -432,6 +432,7 @@ const Render = (() => {
       GL.draw(gl, quad);
     };
     for (const b of g.balls) if (!b.out) shadowOf(b.p, Engine.RULES.radius, 1);
+    if (opts.ghost) shadowOf(opts.ghost.p, Engine.RULES.radius, 0.35);
     for (const s of g.shots) shadowOf(s.p, 0.2, 0.6);
     gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.depthMask(true);
@@ -488,11 +489,24 @@ const Render = (() => {
       const s = q.size * (q.life / q.max);
       drawSphere(P.ball, q.p, s, s, s, q.c, { emis: 0.4, spec: 0 });
     }
-    // Geschützte Bälle halb durchsichtig
-    if (ghosts.length) {
+    // Geschützte Bälle halb durchsichtig, dazu der Geist der Bestzeit
+    const gh = opts.ghost;
+    if (ghosts.length || gh) {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       for (const [b, v] of ghosts) drawBall(P.ball, b, v, time, 0.35 + 0.25 * Math.sin(time * 20));
+      if (gh) {
+        const gb = { id: '__ghost', p: gh.p, v: gh.v, face: gh.face, color: GHOST_COLOR, ctrl: 'remote', ground: true };
+        const v = visOf(gb.id);
+        updateWobble(gb, v, dt);
+        v.blink -= dt;
+        if (v.blink <= 0) { v.blinkT = 0.12; v.blink = 2 + Math.random() * 4; }
+        v.blinkT = Math.max(0, v.blinkT - dt);
+        updateSpin(gb, v, dt);
+        gl.depthMask(false);
+        drawBall(P.ball, gb, v, time, gh.done ? 0.18 : 0.38);
+        gl.depthMask(true);
+      }
       gl.disable(gl.BLEND);
     }
 
@@ -506,11 +520,28 @@ const Render = (() => {
     return `rgb(${r},${gch},${bch})`;
   }
 
+  const GHOST_COLOR = '#ece8ff';
+
   function drawHud(g, meId, opts = {}) {
     hctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     hctx.clearRect(0, 0, W, H);
     hctx.textAlign = 'center';
     const small = W < 600;
+    // Schild über dem Geist
+    if (opts.ghost && opts.ghost.label) {
+      const s = project([opts.ghost.p[0], opts.ghost.p[1] + 1.35, opts.ghost.p[2]]);
+      if (s && s[0] > -50 && s[0] < W + 50 && s[1] > -20 && s[1] < H + 20) {
+        const near = Math.max(0.55, Math.min(1, 9 / s[2]));
+        hctx.globalAlpha = 0.75;
+        hctx.font = `600 ${Math.round((small ? 11 : 12) * near)}px system-ui, sans-serif`;
+        hctx.lineWidth = 3; hctx.lineJoin = 'round';
+        hctx.strokeStyle = 'rgba(21,13,38,.8)';
+        hctx.fillStyle = GHOST_COLOR;
+        hctx.strokeText(opts.ghost.label, s[0], s[1]);
+        hctx.fillText(opts.ghost.label, s[0], s[1]);
+        hctx.globalAlpha = 1;
+      }
+    }
     for (const b of g.balls) {
       if (b.out > 0 || meId == null) continue;      // im Menü-Hintergrund keine Namen
       const s = project([b.p[0], b.p[1] + 0.9, b.p[2]]);

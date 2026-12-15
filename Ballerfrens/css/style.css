@@ -131,6 +131,14 @@ body {
 #hud-wumms { color: #fff; }
 .hud-pause { pointer-events: auto; position: absolute; right: .4rem; top: .4rem; background: rgba(21, 13, 38, .6); }
 
+.hud-delta {
+  position: absolute; left: 50%; top: 3.6rem; transform: translateX(-50%);
+  background: rgba(21, 13, 38, .75); border-radius: 8px; padding: .1rem .6rem;
+  font-weight: 800; font-size: 1.1rem; font-variant-numeric: tabular-nums; pointer-events: none;
+}
+.hud-delta.good { color: #7bd389; }
+.hud-delta.bad { color: #ff8a9b; }
+@media (max-height: 500px) { .hud-delta { top: 2.9rem; font-size: 1rem; } }
 .count {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   font-size: clamp(3rem, 14vh, 7rem); font-weight: 800; color: #fff;

@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Ballerfrens vN�
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v9** | Geist der eigenen Bestzeit im Solo-Rennen: läuft halbdurchsichtig mit, Abstand an jedem Tor (grün schneller, rot langsamer), Vergleich im Ergebnis; im Menü an/aus. Gespeichert je Strecke im Browser (Format für die spätere Bestenliste vorbereitet). Rennzeiten auf Hundertstel | – |
 | **v8** | Vier neue Karten: Säulenwald und Inselreich (Kampf), Zickzack und Wellenbahn (Rennen). Computer-Bälle hüpfen über niedrige Mauern und wählen kürzere Sprünge | – |
 | **v7** | Wabbeln: Bälle federn beim Absprung, auf Sprungfeldern und bei der Landung als gedämpfte Feder nach (auch fremde Bälle im Mehrspieler) | – |
 | **v6** | Schwung: länger voller Ausschlag in Fahrtrichtung macht den Ball schneller (in ~3 s von 8,7 auf ~14 m/s), Gegensteuern greift deutlich stärker. Einstellung „Empfindlichkeit“ für den Joystick (80–250 %, im Menü und in der Pause) wie bei Turbofrens. Augen rollen mit der Kugel mit und richten sich im Stand wieder auf | – |

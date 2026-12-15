@@ -6,7 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Ballerfrens</title>
-  <link rel="stylesheet" href="css/style.css?v=8">
+  <link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
   <header class="topbar">
@@ -42,6 +42,7 @@
         <div class="hud-box"><span class="hud-label" data-i18n="wumms">Wumms</span><span id="hud-wumms">0%</span></div>
         <button type="button" id="btn-pause" class="icon-btn hud-pause" data-i18n-title="pause" title="Pause">⏸</button>
       </div>
+      <div id="hud-delta" class="hud-delta hidden"></div>
       <div id="count" class="count hidden"></div>
       <div id="toast" class="toast" role="status"></div>
 
@@ -75,6 +76,14 @@
             <button type="button" data-skill="normal" data-i18n="normal">Normal</button>
             <button type="button" data-skill="hard" data-i18n="hard">Hard</button>
           </div>
+        </div>
+        <div class="choice race-only">
+          <span class="choice-label" data-i18n="ghost">Ghost</span>
+          <div class="chips">
+            <button type="button" data-ghost="on" data-i18n="on">On</button>
+            <button type="button" data-ghost="off" data-i18n="off">Off</button>
+          </div>
+          <span id="ghost-info" class="muted small"></span>
         </div>
         <button type="button" id="btn-play" class="primary big" data-i18n="play">Play</button>
         <p class="muted small"><span id="menu-best-label" data-i18n="best">Best</span>: <strong id="menu-best">–</strong></p>
@@ -162,6 +171,7 @@
         <p id="over-best" class="accent hidden" data-i18n="newBest">New best!</p>
         <ol id="over-list" class="results"></ol>
         <p id="over-line" class="muted"></p>
+        <p id="over-ghost" class="muted small"></p>
         <p id="over-wait" class="muted small hidden" data-i18n="waitFinal"></p>
         <div class="row">
           <button type="button" id="btn-again" class="primary big" data-i18n="again">Play again</button>
@@ -186,17 +196,18 @@
 
   <p id="footer" class="footer">Ballerfrens</p>
 
-  <script src="js/config.js?v=8"></script>
-  <script src="js/i18n.js?v=8"></script>
-  <script src="js/maps.js?v=8"></script>
-  <script src="js/engine.js?v=8"></script>
-  <script src="js/gl.js?v=8"></script>
-  <script src="js/render.js?v=8"></script>
-  <script src="js/input.js?v=8"></script>
-  <script src="js/realtime.js?v=8"></script>
-  <script src="js/versus.js?v=8"></script>
-  <script src="js/net.js?v=8"></script>
-  <script src="js/sound.js?v=8"></script>
-  <script src="js/app.js?v=8"></script>
+  <script src="js/config.js?v=9"></script>
+  <script src="js/i18n.js?v=9"></script>
+  <script src="js/maps.js?v=9"></script>
+  <script src="js/engine.js?v=9"></script>
+  <script src="js/gl.js?v=9"></script>
+  <script src="js/render.js?v=9"></script>
+  <script src="js/input.js?v=9"></script>
+  <script src="js/realtime.js?v=9"></script>
+  <script src="js/versus.js?v=9"></script>
+  <script src="js/net.js?v=9"></script>
+  <script src="js/ghost.js?v=9"></script>
+  <script src="js/sound.js?v=9"></script>
+  <script src="js/app.js?v=9"></script>
 </body>
 </html>

@@ -8,7 +8,7 @@ WebGL, ohne Bibliotheken. Deutsch/Englisch.
 
 ## Lokal starten
 Im Gamefrens-Ordner (eine Ebene höher): `python -m http.server 8000` und http://localhost:8000/Ballerfrens/ öffnen.
-Tests: `node test/engine.test.js` (Spiellogik) und `node test/net.test.js` (Mehrspieler mit Verzögerung).
+Tests: `node test/engine.test.js` (Spiellogik), `node test/net.test.js` (Mehrspieler mit Verzögerung), `node test/ghost.test.js` (Geist).
 
 ## Steuerung
 - **Handy:** Menü, Lobby und Einstellungen gehen hochkant; gespielt wird quer. Beim Start schaltet das Spiel auf
@@ -28,6 +28,7 @@ Tests: `node test/engine.test.js` (Spiellogik) und `node test/net.test.js` (Mehr
 - **Kampf (solo):** 3 Minuten gegen 1–5 Computer-Bälle, Stärke leicht/mittel/schwer. Bestwert je Einstellung im Browser.
 - **Rennen:** durch alle Tore so schnell wie möglich ins goldene Ziel; wer abstürzt, startet am letzten Tor neu.
   Allein als Zeitfahren (zum Üben der Steuerung), mit 1–5 Computer-Bällen oder im Mehrspieler. Bestzeit je Strecke.
+  Solo fährt der **Geist** deiner Bestzeit halbdurchsichtig mit; an jedem Tor siehst du den Abstand (im Menü abschaltbar).
 - **Karten:** Kampf – Wolkenpark, Kraterring, Säulenwald, Inselreich; Rennen – Himmelspfad, Turmlauf, Zickzack, Wellenbahn.
 - **Mehrspieler:** 2–8 Spieler, 3 Minuten; der Gastgeber kann mit Computer-Bällen auffüllen.
 

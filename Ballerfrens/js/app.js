@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 8; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 9; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -76,7 +76,24 @@
     mapChips($('chips-map'), setup.gm, menuMap(), id => { setup.map[setup.gm] = id; saveSetup(); showSetup(); updateBest(); newDemo(); });
     document.querySelectorAll('[data-bots]').forEach(b => b.classList.toggle('active', +b.dataset.bots === menuBots()));
     document.querySelectorAll('[data-skill]').forEach(b => b.classList.toggle('active', b.dataset.skill === setup.skill));
+    document.querySelectorAll('[data-ghost]').forEach(b => b.classList.toggle('active', (b.dataset.ghost === 'on') === (setup.ghost !== false)));
+    const gd = setup.gm === 'race' ? Ghost.load(menuMap()) : null;
+    $('ghost-info').textContent = gd ? t('ghostHas', { time: fmtTime(gd.time) }) : t('ghostNone');
   }
+  document.querySelectorAll('[data-ghost]').forEach(b => b.addEventListener('click', () => {
+    setup.ghost = b.dataset.ghost === 'on'; saveSetup(); showSetup();
+  }));
+
+  /** Abstand zum Geist kurz unter der Zeit anzeigen (grün = schneller). */
+  let deltaTimer = 0;
+  function showDelta(d) {
+    const el = $('hud-delta');
+    el.textContent = (d < 0 ? '−' : '+') + fmtDelta(Math.abs(d));
+    el.className = 'hud-delta ' + (d < 0 ? 'good' : 'bad');
+    clearTimeout(deltaTimer);
+    deltaTimer = setTimeout(() => el.classList.add('hidden'), 2500);
+  }
+  const fmtDelta = d => { const s = d.toFixed(2) + ' s'; return lang === 'de' ? s.replace('.', ',') : s; };
   document.querySelectorAll('[data-gm]').forEach(b => b.addEventListener('click', () => {
     setup.gm = b.dataset.gm; saveSetup(); showSetup(); updateBest(); newDemo();
   }));
@@ -97,10 +114,10 @@
     $('menu-best-label').textContent = t(setup.gm === 'race' ? 'bestTime' : 'best');
     $('menu-best').textContent = b == null ? '–' : setup.gm === 'race' ? fmtTime(b) : b;
   }
-  /** Zeit als 0:31,4 (de) bzw. 0:31.4 (en). */
+  /** Zeit als 0:31,42 (de) bzw. 0:31.42 (en). */
   function fmtTime(sec) {
-    const m = Math.floor(sec / 60), r = sec - m * 60;
-    const txt = `${m}:${r.toFixed(1).padStart(4, '0')}`;
+    const m = Math.floor(sec / 60), r = Math.floor((sec - m * 60) * 100) / 100;
+    const txt = `${m}:${r.toFixed(2).padStart(5, '0')}`;
     return lang === 'de' ? txt.replace('.', ',') : txt;
   }
 
@@ -137,6 +154,8 @@
   let game = null, paused = false, lastT = 0, demo = true;
   let mode = 'solo', net = null, resultShown = false;
   let inputs = {};
+  // Geist der Bestzeit (nur Solo-Rennen): Aufzeichnung der laufenden Fahrt und gespeicherte Bestfahrt
+  let ghostRec = null, ghostData = null;
   const cam = { yaw: 0, pitch: 0.36, dist: 7.2, at: [0, 1, 0], manual: 0, eye: [0, 5, 10] };
   let lastCount = 4;
 
@@ -163,6 +182,8 @@
     for (let i = 0; i < menuBots(); i++) players.push({ id: 'b' + i, name: names[i], bot: setup.skill });
     mode = 'solo'; net = null;
     const race = setup.gm === 'race';
+    ghostRec = race ? Ghost.recorder(menuMap()) : null;
+    ghostData = race && setup.ghost !== false ? Ghost.load(menuMap()) : null;
     begin(Engine.create({ mapId: menuMap(), players, seed: (Math.random() * 1e9) | 0, duration: race ? Engine.RULES.raceDuration : Engine.RULES.duration }));
   }
 
@@ -227,7 +248,7 @@
   const myBall = () => game && game.balls.find(b => b.id === ME && !b.gone);
 
   function toMenu() {
-    mode = 'solo'; net = null;
+    mode = 'solo'; net = null; ghostRec = null; ghostData = null;
     document.body.classList.remove('playing', 'mp');
     showSetup();
     $('hud-bar').classList.add('hidden');
@@ -285,10 +306,19 @@
           else if (e.by) toast(t('koByOther', { by: nameOf(e.by), name: nameOf(e.id) }));
           else toast(t('fallOther', { name: nameOf(e.id) }));
           break;
-        case 'gate': if (mine) Sound.play.gate(); break;
+        case 'gate':
+          if (!mine) break;
+          Sound.play.gate();
+          if (ghostRec) ghostRec.gates.push(game.time);
+          if (ghostData && ghostData.gates[e.n - 1] != null) showDelta(game.time - ghostData.gates[e.n - 1]);
+          break;
         case 'spawn': if (mine && myBall()) { cam.yaw = myBall().face; cam.manual = 0; } break;
         case 'finish':
-          if (mine) { Sound.play.finish(); toast(t('finishMe', { time: fmtTime(e.time) }), 'good'); }
+          if (mine) {
+            Sound.play.finish();
+            toast(t('finishMe', { time: fmtTime(e.time) }), 'good');
+            if (ghostData) showDelta(e.time - ghostData.time);
+          }
           else toast(t('finishOther', { name: nameOf(e.id), time: fmtTime(e.time) }));
           break;
         case 'over': finish(); break;
@@ -304,9 +334,16 @@
     const me = myBall();
     if (mode === 'solo' && game.mode === 'race') {
       const best = getBest();
+      const prev = ghostData ? ghostData.time : best[bestKey()];
       const isBest = me.finish != null && (best[bestKey()] == null || me.finish < best[bestKey()]);
-      if (isBest) { best[bestKey()] = Math.round(me.finish * 10) / 10; localStorage.setItem(BEST_KEY, JSON.stringify(best)); }
+      if (isBest) { best[bestKey()] = Math.round(me.finish * 1000) / 1000; localStorage.setItem(BEST_KEY, JSON.stringify(best)); }
+      // Neue Bestzeit: diese Fahrt wird der Geist für das nächste Mal
+      if (me.finish != null && ghostRec) {
+        const old = Ghost.load(ghostRec.map);
+        if (!old || me.finish < old.time) Ghost.save(Ghost.finish(ghostRec, me.finish));
+      }
       $('over-best').classList.toggle('hidden', !isBest);
+      $('over-ghost').textContent = me.finish != null && prev != null ? t(me.finish < prev ? 'fasterBy' : 'slowerBy', { d: fmtDelta(Math.abs(me.finish - prev)) }) : '';
     } else if (mode === 'solo') {
       const best = getBest();
       const isBest = best[bestKey()] == null || me.score > best[bestKey()];
@@ -315,6 +352,7 @@
     } else {
       $('over-best').classList.add('hidden');
     }
+    if (!(mode === 'solo' && game.mode === 'race')) $('over-ghost').textContent = '';
     setTimeout(() => {
       if (!resultShown) return;
       show('ov-over');
@@ -454,6 +492,10 @@
       }
       if (net) net.smooth(dt, now);
       Engine.update(game, inputs, dt);
+      if (ghostRec && !demo && game.phase === 'play') {
+        const me = myBall();
+        if (me && me.finish == null) Ghost.record(ghostRec, me, game.time);
+      }
       handleEvents(game.events);
       if (net) { net.afterStep(game.events); net.update(dt); }
       game.events.length = 0;
@@ -462,7 +504,12 @@
     if (game) {
       updateCamera(paused ? 0 : dt, inp);
       const meB = !demo && myBall();
-      Render.frame(game, { dt: paused ? 0 : dt, time: now / 1000, meId: demo ? null : ME, nextGate: meB ? meB.gate : 0 });
+      let ghost = null;
+      if (ghostData && !demo && mode === 'solo') {
+        const s = Ghost.sample(ghostData, game.phase === 'count' ? 0 : game.time);
+        if (!s.out) ghost = { ...s, label: t('ghostLabel', { time: fmtTime(ghostData.time) }) };
+      }
+      Render.frame(game, { dt: paused ? 0 : dt, time: now / 1000, meId: demo ? null : ME, nextGate: meB ? meB.gate : 0, ghost });
       updateHud();
     }
     requestAnimationFrame(loop);
@@ -602,6 +649,7 @@
     }
     ME = m.spectator ? null : Versus.me.id;
     mode = 'mp';
+    ghostRec = null; ghostData = null;
     const g = Engine.create({ mapId: m.map, players, seed: m.seed, authority: host, duration: m.duration });
     net = Net.create(g, { meId: ME, hostId: m.host, isHost: host, send: (ev, payload) => Versus.send(ev, payload) });
     begin(g);
