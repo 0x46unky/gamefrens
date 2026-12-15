@@ -16,7 +16,6 @@ Supabase-Projekt, daher gilt ein Spieler-Code überall.
 | Curvefrens | Linienspiel, Mehrspieler 2–8 | [Curvefrens/](Curvefrens/) |
 | Spacefrens | Weltraum-Arena, Mehrspieler 2–8 | [Spacefrens/](Spacefrens/) |
 | Jumpfrens | Endlos-Läufer mit Doppelsprung, Tageslauf gegen die Geister der Freunde | [Jumpfrens/](Jumpfrens/) |
-| Tankfrens | Panzer im Labyrinth mit abprallenden Geschossen, Mehrspieler 2–8 | [Tankfrens/](Tankfrens/) |
 | Bombfrens | Bomben-Labyrinth mit Extras, solo gegen Computer oder Mehrspieler 2–8 | [Bombfrens/](Bombfrens/) |
 | 10 Jahre Die Unternehmensberater | Grußvideo als Retro-3D-Demo (kein Spiel), lässt sich als Video speichern | [Berater/](Berater/) |
 
@@ -27,6 +26,7 @@ sind sie weiter erreichbar.
 | Spiel | Was | Ordner |
 |---|---|---|
 | Blockfrens3D | 3D-Fallblock-Puzzle | [Blockfrens3D/](Blockfrens3D/) |
+| Tankfrens | Panzer im Labyrinth mit abprallenden Geschossen, Mehrspieler 2–8 | [Tankfrens/](Tankfrens/) |
 
 ## Lokal starten
 In diesem Ordner `python -m http.server 8000` und http://localhost:8000 öffnen. Das Menü führt zu
