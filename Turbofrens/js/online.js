@@ -7,6 +7,8 @@ const Online = (() => {
     'jump.player', 'fren3d.player', 'bomb.player'];
   const PENDING_KEY = 'turbo.pending';
   const SENT_KEY = 'turbo.sent';           // schon gemeldete Bestzeiten: { 'track:mode': ms }
+  const GHOST_PENDING_KEY = 'turbo.ghostPending';  // offene Geister: { track: { player, data } }
+  const GHOST_SENT_KEY = 'turbo.ghostSent';        // schon hochgeladene Geister: { track: Zeit in s }
   const RETRY_DELAY = 1300;                // Server erlaubt eine Zeit je Sekunde
 
   async function rpc(fn, body = {}) {
@@ -49,6 +51,7 @@ const Online = (() => {
   function clearPlayer() {
     localStorage.setItem(PLAYER_KEY, 'guest');
     localStorage.removeItem(SENT_KEY);
+    localStorage.removeItem(GHOST_SENT_KEY);
   }
 
   async function register(name) {
@@ -56,6 +59,7 @@ const Online = (() => {
     const player = { id, name: name.trim() };
     setPlayer(player);
     localStorage.removeItem(SENT_KEY);
+    localStorage.removeItem(GHOST_SENT_KEY);
     return player;
   }
 
@@ -67,6 +71,7 @@ const Online = (() => {
     const player = { id, name };
     setPlayer(player);
     localStorage.removeItem(SENT_KEY);
+    localStorage.removeItem(GHOST_SENT_KEY);
     return player;
   }
 
@@ -87,7 +92,9 @@ const Online = (() => {
   let flushing = null;
   /** Überträgt alle offenen Zeiten. true, wenn die Warteschlange danach leer ist. */
   function flush() {
-    if (!flushing) flushing = sendQueue().finally(() => { flushing = null; });
+    // läuft schon eine Übertragung, danach das inzwischen Hinzugekommene senden
+    if (flushing) return flushing.then(ok => (ok && hasPending() ? flush() : ok));
+    flushing = sendQueue().then(ok => ok && sendGhosts()).finally(() => { flushing = null; });
     return flushing;
   }
 
@@ -128,5 +135,61 @@ const Online = (() => {
     return true;
   }
 
-  return { getPlayer, clearPlayer, register, login, leaderboard, myRank, submit, flush };
+  // ---------- Geister (beste Zeitfahrt je Strecke) ----------
+  const readGhostPending = () => readJSON(GHOST_PENDING_KEY, {});
+  const hasPending = () => readPending().length > 0 || Object.keys(readGhostPending()).length > 0;
+
+  /** Zeitfahrt zum Hochladen vormerken – nur wenn sie schneller ist als die schon hochgeladene bzw. vorgemerkte. */
+  function submitGhost(track, data) {
+    const p = getPlayer();
+    if (!p || !data || !(data.t > 0)) return false;
+    const sent = readJSON(GHOST_SENT_KEY, {});
+    if (sent[track] != null && sent[track] <= data.t) return false;
+    const pend = readGhostPending(), old = pend[track];
+    if (old && old.player === p.id && old.data.t <= data.t) return false;
+    pend[track] = { player: p.id, data };
+    try { localStorage.setItem(GHOST_PENDING_KEY, JSON.stringify(pend)); } catch (_) { return false; }  // Speicher voll
+    return true;
+  }
+
+  async function sendGhosts() {
+    for (;;) {
+      const pend = readGhostPending(), track = Object.keys(pend)[0];
+      if (!track) return true;
+      const e = pend[track];
+      try {
+        await rpc('turbo_ghost_submit', { p_player: e.player, p_track: track, p_data: e.data });
+        const sent = readJSON(GHOST_SENT_KEY, {});
+        if (sent[track] == null || e.data.t < sent[track]) { sent[track] = e.data.t; localStorage.setItem(GHOST_SENT_KEY, JSON.stringify(sent)); }
+      } catch (err) {
+        if (err.message === 'too_fast') { await new Promise(r => setTimeout(r, RETRY_DELAY)); continue; }
+        if (/implausible|unknown_player|foreign key|violates|invalid input/i.test(err.message)) console.warn('Turbofrens: Geist verworfen', err.message);
+        else return false; // offline o. Ä.: später erneut
+      }
+      const now = readGhostPending();
+      if (now[track] && now[track].data.t >= e.data.t) delete now[track];   // nicht, wenn inzwischen eine schnellere vorgemerkt ist
+      localStorage.setItem(GHOST_PENDING_KEY, JSON.stringify(now));
+    }
+  }
+
+  const ghostCache = new Map();   // id -> Fahrt
+  /** Fahrt eines Geists laden (ID aus der Bestenliste oder bestGhost/myGhost). */
+  async function getGhost(id) {
+    if (!ghostCache.has(id)) ghostCache.set(id, await rpc('turbo_ghost_get', { p_id: id }));
+    return ghostCache.get(id);
+  }
+  /** Schnellster Geist einer Strecke: { id, name, time_ms, craft } oder null. */
+  async function bestGhost(track) {
+    const rows = await rpc('turbo_ghost_best', { p_track: track });
+    return rows && rows[0] ? rows[0] : null;
+  }
+  /** Eigener Geist einer Strecke (von welchem Gerät auch immer): { id, time_ms, craft } oder null. */
+  async function myGhost(track) {
+    const p = getPlayer();
+    if (!p) return null;
+    const rows = await rpc('turbo_ghost_mine', { p_player: p.id, p_track: track });
+    return rows && rows[0] ? rows[0] : null;
+  }
+
+  return { getPlayer, clearPlayer, register, login, leaderboard, myRank, submit, flush, submitGhost, getGhost, bestGhost, myGhost };
 })();

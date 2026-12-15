@@ -40,7 +40,9 @@ Lenkung), Panzerung teilt den Schaden. Die Computer-Fahrer nehmen zuerst die nic
 - **Minen** (rotes Blinklicht): −7 % Energie, Tempo auf ein Drittel, Dreher; nach 7 s wieder da. Im Sprung fliegt man darüber.
 - Auf **Frostkanal** (Eis) und **Rotstaub** (Staub) greift der Gleiter schlechter.
 - Streckenauswahl als Liste laufender Demo-Rennen: das Rennen in der Mitte läuft, Antippen wählt die Strecke.
-- Zeitfahren mit Geist: allein gegen die eigene beste Fahrt, mit laufendem Abstand und Zwischenzeiten.
+- Zeitfahren mit Geist: allein gegen einen Geist, mit laufendem Abstand und Zwischenzeiten. Im Menü unter „Geist“:
+  **Meiner** (eigene Bestfahrt, auch von anderen Geräten), **Bester** (schnellste Fahrt aller Spieler); in der Bestenliste
+  (Zeitfahren) wählt 👻 den Geist eines bestimmten Spielers. Wer bei der Bestenliste mitmacht, lädt seine Bestfahrt mit hoch.
 - Bestzeit und beste Runde je Strecke werden im Browser gespeichert.
 - Online-Bestenliste je Strecke (Zeitfahren und schnellste Runde), gemeinsamer Spieler mit den anderen Gamefrens-Spielen.
 
@@ -62,6 +64,7 @@ Für die Neigungssteuerung auf dem Handy braucht es HTTPS (GitHub Pages) – iOS
 Test der Spiellogik: `node test/engine.test.js`.
 
 ## Datenschutz
-In Räumen gehen nur Name und Fahrdaten an die Mitspieler. Kein Tracking, keine Werbung, keine externen Schriften.
+In Räumen gehen nur Name und Fahrdaten an die Mitspieler. Wer bei der Bestenliste mitmacht, sendet Name, Bestzeiten und
+die beste Zeitfahrt (Geist: Positionen des eigenen Gleiters) an Supabase. Kein Tracking, keine Werbung, keine externen Schriften.
 
 Plan und nächste Schritte: [PLAN.md](PLAN.md).

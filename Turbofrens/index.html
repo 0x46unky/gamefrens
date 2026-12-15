@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1c1230">
   <title>Turbofrens</title>
-  <link rel="stylesheet" href="css/style.css?v=25">
+  <link rel="stylesheet" href="css/style.css?v=26">
 </head>
 <body>
   <header class="topbar">
@@ -101,6 +101,15 @@
             <span class="opt-label" data-i18n="sensitivity">Empfindlichkeit</span>
             <div class="sens"><input type="range" id="sens-menu" class="sens-range" min="50" max="250" step="10" value="100"><span class="sens-val"></span></div>
           </div>
+          <div class="opt">
+            <span class="opt-label" data-i18n="ghost">Geist</span>
+            <div class="seg" id="seg-ghostsel">
+              <button type="button" data-v="me" data-i18n="ghostMe">Meiner</button>
+              <button type="button" data-v="top" data-i18n="ghostTop">Bester</button>
+              <button type="button" data-v="pick" id="ghost-pick" class="hidden"></button>
+            </div>
+          </div>
+          <p id="ghost-info" class="muted small ghost-info"></p>
           <div id="menu-best"></div>
           <button type="button" id="btn-solo" class="primary big" data-i18n="soloRace">Solo-Rennen</button>
           <button type="button" id="btn-tt" class="secondary big" data-i18n="timeTrial">Zeitfahren mit Geist</button>
@@ -147,6 +156,7 @@
           </div>
           <ol id="board-list" class="result-list board-list"></ol>
           <p id="board-me" class="accent small"></p>
+          <p id="board-note" class="muted small"></p>
           <div id="board-account" class="board-account"></div>
           <button type="button" id="btn-board-back" class="secondary big" data-i18n="back">Zurück</button>
         </div>
@@ -213,17 +223,17 @@
 
   <p id="footer" class="footer">Turbofrens</p>
 
-  <script src="js/config.js?v=25"></script>
-  <script src="js/online.js?v=25"></script>
-  <script src="js/i18n.js?v=25"></script>
-  <script src="js/tracks.js?v=25"></script>
-  <script src="js/engine.js?v=25"></script>
-  <script src="js/render.js?v=25"></script>
-  <script src="js/input.js?v=25"></script>
-  <script src="js/sound.js?v=25"></script>
-  <script src="js/music.js?v=25"></script>
-  <script src="js/realtime.js?v=25"></script>
-  <script src="js/versus.js?v=25"></script>
-  <script src="js/app.js?v=25"></script>
+  <script src="js/config.js?v=26"></script>
+  <script src="js/online.js?v=26"></script>
+  <script src="js/i18n.js?v=26"></script>
+  <script src="js/tracks.js?v=26"></script>
+  <script src="js/engine.js?v=26"></script>
+  <script src="js/render.js?v=26"></script>
+  <script src="js/input.js?v=26"></script>
+  <script src="js/sound.js?v=26"></script>
+  <script src="js/music.js?v=26"></script>
+  <script src="js/realtime.js?v=26"></script>
+  <script src="js/versus.js?v=26"></script>
+  <script src="js/app.js?v=26"></script>
 </body>
 </html>

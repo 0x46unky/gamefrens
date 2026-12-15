@@ -1,6 +1,6 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 25;
+  const APP_VERSION = 26;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
@@ -12,7 +12,11 @@ const App = (() => {
     diff: localStorage.getItem('turbo.diff') || 'normal',
     steer: localStorage.getItem('turbo.steer'),
     craft: Math.max(0, Math.min(Engine.CRAFTS.length - 1, Number(localStorage.getItem('turbo.craft')) || 0)),
+    // Geist im Zeitfahren: 'me' (eigene Bestfahrt, auch von anderen Geräten), 'top' (schnellste online), 'pick' (aus der Bestenliste)
+    ghostsel: ['me', 'top', 'pick'].includes(localStorage.getItem('turbo.ghostsel')) ? localStorage.getItem('turbo.ghostsel') : 'me',
   };
+  let ghostPick = {};   // je Strecke der in der Bestenliste gewählte Geist { id, name }
+  try { ghostPick = JSON.parse(localStorage.getItem('turbo.ghostPick')) || {}; } catch (_) { /* leer */ }
   // Steuerung: auf Touch-Geräten Touch (Joystick, Standard) oder Neigung; am PC Tasten
   settings.steer = !isTouch ? 'keys' : settings.steer === 'tilt' ? 'tilt' : 'touch';
 
@@ -72,10 +76,11 @@ const App = (() => {
   function loadGhost(id) {
     try {
       const g = JSON.parse(localStorage.getItem(ghostKey(id)));
-      if (g && g.v === 1 && Array.isArray(g.s) && g.s.length >= GS * 2 && g.t > 0) return g;
+      if (validGhost(g)) return g;
     } catch (_) { /* kaputt */ }
     return null;
   }
+  const validGhost = g => !!g && g.v === 1 && Array.isArray(g.s) && g.s.length >= GS * 2 && g.s.length % GS === 0 && g.t > 0;
   const fmtD = d => (d < 0 ? '−' : '+') + Math.abs(d).toFixed(2);
 
   // ---------- Menü ----------
@@ -83,11 +88,16 @@ const App = (() => {
     const k = Tracks.DEFS.findIndex(d => d.id === settings.track);
     $('btn-track-name').textContent = `${k + 1}. ${trackName(Tracks.DEFS[k])}`;
     document.querySelectorAll('.seg-music button').forEach(b => b.classList.toggle('active', (b.dataset.v === 'on') === Music.enabled));
-    for (const [id, key] of [['seg-diff', 'diff'], ['seg-steer', 'steer']]) {
+    const pk = ghostPick[settings.track];
+    $('ghost-pick').classList.toggle('hidden', !pk);
+    $('ghost-pick').textContent = pk ? `👻 ${pk.name}` : '';
+    for (const [id, key] of [['seg-diff', 'diff'], ['seg-steer', 'steer'], ['seg-ghostsel', 'ghostsel']]) {
       $(id).querySelectorAll('button').forEach(b => {
-        b.classList.toggle('active', b.dataset.v === settings[key]);
+        b.classList.toggle('active', b.dataset.v === (key === 'ghostsel' ? ghostMode() : settings[key]));
       });
     }
+    prepGhost();
+    showGhostInfo();
     $('opt-steer').classList.toggle('hidden', !isTouch);
     document.querySelectorAll('.sens-opt').forEach(el => el.classList.toggle('hidden', settings.steer !== 'tilt'));
     syncSens();
@@ -159,6 +169,7 @@ const App = (() => {
     const ol = $('board-list');
     ol.innerHTML = `<li class="info">${esc(t_('boardLoading'))}</li>`;
     $('board-me').textContent = '';
+    $('board-note').textContent = '';
     try {
       await Online.flush();
       const [rows, mine] = await Promise.all([Online.leaderboard(board.track, board.mode, 50), Online.myRank(board.track, board.mode)]);
@@ -170,6 +181,23 @@ const App = (() => {
         if (me_ && r.name === me_.name) li.className = 'me';
         const cr = Engine.CRAFTS[r.craft];
         li.innerHTML = `<span class="pl">${esc(r.rank)}</span><span class="nm"><i class="dot" style="background:${cr ? cr.color : '#fff'}"></i><span>${esc(r.name)}</span><span class="cr">${esc(cr ? cr.name : '')}</span></span><span class="tm">${esc(fmt(r.time_ms / 1000))}</span>`;
+        // Zeitfahren: 👻 wählt diesen Geist als Gegner (nur wenn die Fahrt gespeichert ist)
+        if (board.mode === 'tt' && r.ghost_id != null) {
+          const track = board.track, pk = ghostPick[track];
+          const gb = document.createElement('button');
+          gb.type = 'button';
+          gb.className = 'gpick' + (settings.ghostsel === 'pick' && pk && String(pk.id) === String(r.ghost_id) ? ' on' : '');
+          gb.title = t_('ghostPickTitle');
+          gb.textContent = '👻';
+          gb.addEventListener('click', () => {
+            ghostPick[track] = { id: Number(r.ghost_id), name: r.name };
+            localStorage.setItem('turbo.ghostPick', JSON.stringify(ghostPick));
+            settings.ghostsel = 'pick'; localStorage.setItem('turbo.ghostsel', 'pick');
+            ol.querySelectorAll('.gpick').forEach(x => x.classList.toggle('on', x === gb));
+            $('board-note').textContent = t_('ghostPicked', { name: r.name });
+          });
+          li.appendChild(gb);
+        }
         ol.appendChild(li);
       }
       $('board-me').textContent = !me_ ? '' : mine
@@ -232,6 +260,7 @@ const App = (() => {
       if (g) Online.submit(d.id, 'tt', g.t, g.craft);
       const lap = Math.min(b.lap || Infinity, g && g.laps ? Math.min(...g.laps) : Infinity);
       if (lap < Infinity) Online.submit(d.id, 'lap', lap, g && g.laps && Math.min(...g.laps) === lap ? g.craft : settings.craft);
+      if (g) Online.submitGhost(d.id, g);
     }
     Online.flush();
   }
@@ -262,7 +291,7 @@ const App = (() => {
   function bindMenu() {
     $('btn-track').addEventListener('click', openTracks);
     $('btn-tracks-back').addEventListener('click', () => closeTracks(null));
-    for (const [id, key] of [['seg-diff', 'diff'], ['seg-steer', 'steer']]) {
+    for (const [id, key] of [['seg-diff', 'diff'], ['seg-steer', 'steer'], ['seg-ghostsel', 'ghostsel']]) {
       $(id).addEventListener('click', e => {
         const b = e.target.closest('button');
         if (!b || b.disabled) return;
@@ -272,7 +301,7 @@ const App = (() => {
       });
     }
     $('btn-solo').addEventListener('click', async () => { await prepareControls(); startSolo(); });
-    $('btn-tt').addEventListener('click', async () => { await prepareControls(); startTT(); });
+    $('btn-tt').addEventListener('click', async () => { await prepareControls(); await startTT(); });
     $('btn-board').addEventListener('click', openBoard);
     $('btn-board-top').addEventListener('click', openBoard);
     $('btn-board-back').addEventListener('click', closeBoard);
@@ -428,15 +457,67 @@ const App = (() => {
     begin(r, r.cars.find(c => c.id === 'me'), 'solo');
   }
 
-  /** Zeitfahren: allein auf der Strecke, gegen den eigenen Geist der bisher besten Fahrt. */
-  function startTT() {
+  // ---------- Geist wählen und laden (im Browser und über Supabase) ----------
+  /** Gewählte Art; 'pick' ohne gewählten Geist auf dieser Strecke gilt als 'me'. */
+  const ghostMode = () => (settings.ghostsel === 'pick' && !ghostPick[settings.track] ? 'me' : settings.ghostsel);
+  const isMyName = n => { const p = Online.getPlayer(); return !!p && p.name === n; };
+  let ghostPrep = null;   // { sig, promise, result: { data, name, fallback } | undefined }
+  /** Geist der Strecke im Menü schon vorab laden, damit der Start nicht warten muss. */
+  function prepGhost() {
+    const track = settings.track, mode_ = ghostMode();
+    const sig = `${track}|${mode_}|${(ghostPick[track] || {}).id || ''}`;
+    if (ghostPrep && ghostPrep.sig === sig) return ghostPrep;
+    const prep = { sig, result: undefined };
+    prep.promise = resolveGhost(mode_, track)
+      .catch(err => { console.warn('Turbofrens: Geist nicht geladen', err); return { data: loadGhost(track), name: null, fallback: mode_ !== 'me' }; })
+      .then(r => { prep.result = r; if (ghostPrep === prep) showGhostInfo(); return r; });
+    ghostPrep = prep;
+    return prep;
+  }
+  async function resolveGhost(mode_, track) {
+    const local = loadGhost(track);
+    if (mode_ === 'me') {
+      const m = await Online.myGhost(track).catch(() => null);
+      if (m && (!local || m.time_ms < Math.round(local.t * 1000))) {
+        const d = await Online.getGhost(m.id);
+        if (validGhost(d)) return { data: d, name: null };
+      }
+      return { data: local, name: null };
+    }
+    const g = mode_ === 'top' ? await Online.bestGhost(track) : ghostPick[track];
+    if (g) {
+      const d = await Online.getGhost(g.id);
+      if (validGhost(d)) return { data: d, name: isMyName(g.name) ? null : g.name };
+    }
+    return { data: local, name: null, fallback: true };
+  }
+  function showGhostInfo() {
+    const el = $('ghost-info'), r = ghostPrep && ghostPrep.result;
+    if (!ghostPrep || r === undefined) { el.textContent = t_('ghostLoading'); return; }
+    if (!r.data) el.textContent = t_('ghostNoneYet');
+    else if (r.fallback) el.textContent = `${t_('ghostNoneOnline')} ${fmt(r.data.t)}`;
+    else if (r.name) el.textContent = t_('ghostInfoOf', { name: r.name, t: fmt(r.data.t) });
+    else el.textContent = t_('ghostHas', { t: fmt(r.data.t) });
+  }
+
+  /** Zeitfahren: allein auf der Strecke, gegen einen Geist (eigene Bestfahrt, schnellste online oder gewählt). */
+  async function startTT() {
+    // Geist: meist schon im Menü geladen, sonst höchstens 2,5 s warten
+    const p = prepGhost();
+    let gr = p.result;
+    if (gr === undefined) {
+      $('btn-tt').disabled = true;
+      gr = await Promise.race([p.promise, new Promise(r => setTimeout(() => r(null), 2500))]);
+      $('btn-tt').disabled = false;
+    }
+    if (!gr) gr = { data: loadGhost(settings.track), name: null };
     const name = $('input-name').value.trim() || playerName() || 'Du';
     const r = Engine.createRace({
       trackId: settings.track, difficulty: 'normal', seed: (Math.random() * 1e9) | 0, fill: false,
       entries: [{ id: 'me', name, human: true, local: true, craft: settings.craft }],
     });
-    const g = loadGhost(settings.track);
-    tt = { rec: [], ghost: g, gcar: null, pmax: null, saved: false };
+    const g = gr.data;
+    tt = { rec: [], ghost: g, ghostName: g ? gr.name : null, gcar: null, pmax: null, saved: false };
     if (g) {
       const n = g.s.length / GS;
       tt.pmax = new Float64Array(n);
@@ -445,7 +526,10 @@ const App = (() => {
       r.ghosts = [tt.gcar];
     }
     begin(r, r.cars[0], 'tt');
-    setTimeout(() => { if (kind === 'tt') toast(g ? t_('ttGhostOf', { t: fmt(g.t) }) : t_('ttNoGhost'), false, 2200); }, 400);
+    document.querySelector('.hud-delta small').textContent = tt.ghostName || t_('ghost');
+    setTimeout(() => {
+      if (kind === 'tt') toast(!g ? t_('ttNoGhost') : tt.ghostName ? t_('ttGhostOfName', { name: tt.ghostName, t: fmt(g.t) }) : t_('ttGhostOf', { t: fmt(g.t) }), false, 2200);
+    }, 400);
   }
 
   /** Geist zur Rennzeit t auf seine aufgezeichnete Stelle setzen; nach seinem Ziel verschwindet er. */
@@ -481,13 +565,17 @@ const App = (() => {
     tt.rec.push(Math.round(me.x), Math.round(me.y), Math.round(me.h * 1000), Math.round(me.z || 0), Math.round(me.prog), Math.round((me.steer || 0) * 100));
   }
 
+  /** Zeitfahrt im Ziel: neue eigene Bestfahrt wird der Geist (im Browser) und geht online, wenn angemeldet. */
   function saveTT() {
     if (!tt || !me || !me.finished) return;
-    const g = tt.ghost;
-    if (g && me.finishTime >= g.t) return;
     tt.rec.push(Math.round(me.x), Math.round(me.y), Math.round(me.h * 1000), Math.round(me.z || 0), Math.round(me.prog), 0);
     const data = { v: 1, t: me.finishTime, craft: me.craft, color: me.color, name: me.name, laps: me.lapTimes.slice(), s: tt.rec };
-    try { localStorage.setItem(ghostKey(race.track.id), JSON.stringify(data)); tt.saved = true; } catch (_) { /* Speicher voll */ }
+    const own = loadGhost(race.track.id);   // verglichen wird mit der eigenen Bestfahrt, nicht mit einem fremden Geist
+    if (!own || me.finishTime < own.t) {
+      try { localStorage.setItem(ghostKey(race.track.id), JSON.stringify(data)); tt.saved = true; } catch (_) { /* Speicher voll */ }
+    }
+    Online.submitGhost(race.track.id, data);   // nimmt nur Fahrten, die schneller sind als die schon hochgeladene
+    ghostPrep = null;                          // im Menü neu bestimmen
   }
 
   function toMenu() {
@@ -833,9 +921,9 @@ const App = (() => {
 
   function myDone() {
     myDoneAt = clock;
+    if (kind === 'tt') saveTT();   // vor dem Melden, damit der Geist mit hochgeht
     if (kind === 'tt' || kind === 'solo') reportOnline();
     if (kind === 'tt') {
-      saveTT();
       setTimeout(() => showResult(), 1600);
     } else if (kind === 'solo') {
       saveBest();
@@ -888,7 +976,10 @@ const App = (() => {
     $('result-best').textContent = t_('newBest');
     if (kind === 'tt') {
       const g = tt && tt.ghost;
-      $('result-best').textContent = !me.finished ? t_('retired') : (tt && tt.saved) || !g ? t_('ttSaved') : t_('ttMissed', { d: (me.finishTime - g.t).toFixed(2) + ' s' });
+      const nm = tt && tt.ghostName, d = g && me.finished ? Math.abs(me.finishTime - g.t).toFixed(2) + ' s' : '';
+      $('result-best').textContent = !me.finished ? t_('retired')
+        : nm ? t_(me.finishTime < g.t ? 'ttBeat' : 'ttMissedOf', { name: nm, d }) + (tt.saved ? ` · ${t_('ttSaved')}` : '')
+          : (tt && tt.saved) || !g ? t_('ttSaved') : t_('ttMissed', { d });
     }
     $('btn-again').textContent = t_(kind === 'mp' ? 'backLobby' : 'again');
     $('btn-menu').classList.toggle('hidden', false);
@@ -1165,6 +1256,8 @@ const App = (() => {
     bindMenu();
     bindAccount();
     Online.flush().catch(() => {});
+    // v26: Geister gehen jetzt auch online – Bestfahrten aus dem Browser einmal hochladen
+    if (Online.getPlayer() && !localStorage.getItem('turbo.ghostsync')) { localStorage.setItem('turbo.ghostsync', '1'); submitLocalBests(); }
     document.querySelectorAll('[data-craft-step]').forEach(b => b.addEventListener('click', () => stepCraft(Number(b.dataset.craftStep))));
     renderCraft();
     bindVersus();

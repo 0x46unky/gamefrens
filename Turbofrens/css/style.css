@@ -124,6 +124,10 @@ body.racing .stage { border: 0; border-radius: 0; }
 .pad-gas.down { background: rgba(41, 240, 255, .4); }
 .toast { left: 0; right: 0; top: 22%; text-align: center; font-weight: 800; font-size: clamp(1rem, 4vmin, 1.6rem); opacity: 0; transition: opacity .25s; }
 .toast.show { opacity: 1; }
+.ghost-info { margin: -.2rem 0 0; text-align: right; width: 100%; }
+.board-list .gpick { flex: none; width: 2rem; height: 1.8rem; margin-left: .3rem; border-radius: 8px; border: 1px solid var(--border);
+  background: transparent; cursor: pointer; font-size: .95rem; padding: 0; opacity: .75; }
+.board-list .gpick.on { background: var(--teal); border-color: var(--teal); opacity: 1; }
 /* Zuschauen nach dem Ziel */
 .spec-bar { left: 50%; transform: translateX(-50%); top: clamp(2.4rem, 10vmin, 3.6rem);
   display: flex; align-items: center; gap: .4rem; pointer-events: auto; padding: .3rem; border-radius: 999px;
