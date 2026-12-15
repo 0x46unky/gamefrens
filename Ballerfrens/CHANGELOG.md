@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Ballerfrens vN�
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v10** | Kampf: Startpunkte werden jede Runde neu verteilt (im Mehrspieler für alle gleich); Neustart nach Absturz zufällig unter den freien Punkten (≥ 5 m zu anderen, nicht zweimal derselbe) | – |
 | **v9** | Geist der eigenen Bestzeit im Solo-Rennen: läuft halbdurchsichtig mit, Abstand an jedem Tor (grün schneller, rot langsamer), Vergleich im Ergebnis; im Menü an/aus. Gespeichert je Strecke im Browser (Format für die spätere Bestenliste vorbereitet). Rennzeiten auf Hundertstel | – |
 | **v8** | Vier neue Karten: Säulenwald und Inselreich (Kampf), Zickzack und Wellenbahn (Rennen). Computer-Bälle hüpfen über niedrige Mauern und wählen kürzere Sprünge | – |
 | **v7** | Wabbeln: Bälle federn beim Absprung, auf Sprungfeldern und bei der Landung als gedämpfte Feder nach (auch fremde Bälle im Mehrspieler) | – |

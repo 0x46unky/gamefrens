@@ -29,7 +29,8 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 - Ball Radius 0,5 m, Beschleunigung 26 m/s² am Boden, 9 in der Luft, Höchsttempo am Boden ≈ 8,7 m/s, mit vollem Schwung ≈ 14 m/s.
 - Schuss: höchstens alle 0,32 s, Kugel 30 m/s, leichte Schwerkraft, fliegt höchstens 1,4 s.
 - Treffer: Wumms +11 %, Stoß 4 m/s + 0,1 × Wumms (dazu etwas nach oben), 0,25 s weniger Kontrolle.
-- Absturz unter y = −18: raus, Neustart nach 1,5 s an einem freien Startpunkt, 2 s geschützt, Wumms auf 0.
+- Kampf: Startpunkte jede Runde aus dem Seed gemischt. Absturz unter y = −18: raus, Neustart nach 1,5 s an einem zufälligen
+  freien Startpunkt (≥ 5 m zu anderen Bällen, nicht derselbe wie zuletzt), 2 s geschützt, Wumms auf 0.
 - **Solo:** 3 Minuten gegen 1–5 Computer-Bälle (Stärke wählbar).
 - **Mehrspieler:** 2–8 Spieler, 3 Minuten, der Gastgeber kann mit 0–4 Computer-Bällen auffüllen (höchstens 8 Bälle).
 - **Rennen:** Tor = Ring (Radius 2,4 m), durchfahren, wenn der Ballmittelpunkt innerhalb des Radius liegt. Neustart nach

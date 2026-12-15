@@ -247,6 +247,15 @@ const Engine = (() => {
       balls: [], shots: [], events: [], nextShot: 1, step: 0, authority,
     };
     const order = map.spawns.map((_, i) => i);
+    // Kampf: Startpunkte jede Runde neu verteilen (eigener Zufall aus dem Seed, damit alle im Mehrspieler dieselbe
+    // Verteilung haben – unabhängig davon, wer Computer-Bälle rechnet). Rennen: feste Startaufstellung.
+    if (mode !== 'race') {
+      const r = rng((seed ^ 0x5bd1e995) >>> 0);
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(r() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+    }
     players.forEach((pl, i) => {
       const sp = map.spawns[order[i % order.length]];
       g.balls.push({
@@ -258,7 +267,7 @@ const Engine = (() => {
         wumms: 0, ground: false, gn: [0, 1, 0], coyote: 0, jumpBuf: 0, fireCd: 0, stun: 0,
         out: 0, prot: RULES.protect, score: 0, kos: 0, falls: 0, hits: 0,
         lastHitBy: null, lastHitT: -99, spin: [0, 0, 0],
-        home: sp.slice(), gate: 0, finish: null, charge: 0,
+        home: sp.slice(), gate: 0, finish: null, charge: 0, lastSpawn: order[i % order.length],
         ai: pl.bot && !pl.remote ? { path: null, repath: 0, target: null, stuck: 0, lastP: sp.slice(), fireWait: 1 + random(), strafe: random() < 0.5 ? 1 : -1, jumpHold: 0, backup: 0 } : null,
       });
     });
@@ -267,15 +276,21 @@ const Engine = (() => {
 
   const emit = (g, e) => g.events.push(e);
 
+  /** Neustart im Kampf: zufällig unter den freien Punkten (≥ 5 m zu anderen Bällen), nicht zweimal derselbe. */
   function respawnPoint(g, ball) {
-    let best = g.map.spawns[0], bestD = -1;
-    for (const sp of g.map.spawns) {
+    const sp = g.map.spawns;
+    const dist = sp.map(p => {
       let d = Infinity;
-      for (const o of g.balls) if (o !== ball && !o.out) d = Math.min(d, len(o.p[0] - sp[0], o.p[1] - sp[1], o.p[2] - sp[2]));
-      d += g.random() * 4;
-      if (d > bestD) { bestD = d; best = sp; }
-    }
-    return best;
+      for (const o of g.balls) if (o !== ball && !(o.out > 0)) d = Math.min(d, len(o.p[0] - p[0], o.p[1] - p[1], o.p[2] - p[2]));
+      return d;
+    });
+    let free = sp.map((_, i) => i).filter(i => dist[i] >= 5 && i !== ball.lastSpawn);
+    if (!free.length) free = sp.map((_, i) => i).filter(i => i !== ball.lastSpawn);
+    // falls alles belegt ist: der freieste Punkt
+    let pick = free.length ? free[Math.floor(g.random() * free.length)] : 0;
+    if (dist[pick] < 2.5) pick = dist.indexOf(Math.max(...dist));
+    ball.lastSpawn = pick;
+    return sp[pick];
   }
 
   /** Richtung des Schusses: Blickrichtung oder (Zielhilfe) auf einen Gegner im Kegel, mit Vorhalt. */
