@@ -1,4 +1,5 @@
 // Töne per WebAudio: Triebwerk (Tonhöhe nach Tempo), Boost, Leitplanke, Rempler, Countdown, Runde.
+// Die Musik (music.js) läuft über denselben Ausgang, der Ton-Knopf schaltet also beides stumm.
 const Sound = (() => {
   let ac = null, master = null, eng = null, muted = localStorage.getItem('turbo.muted') === '1';
 
@@ -88,6 +89,8 @@ const Sound = (() => {
 
   return {
     ensure, engineOn, engine, engineOff, ...fx,
+    ctx: () => ac,
+    out: () => master,
     get muted() { return muted; },
     toggle() {
       muted = !muted;

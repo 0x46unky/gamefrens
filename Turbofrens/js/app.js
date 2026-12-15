@@ -1,6 +1,6 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 19;
+  const APP_VERSION = 20;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
@@ -79,6 +79,7 @@ const App = (() => {
   function buildMenu() {
     const k = Tracks.DEFS.findIndex(d => d.id === settings.track);
     $('btn-track-name').textContent = `${k + 1}. ${trackName(Tracks.DEFS[k])}`;
+    document.querySelectorAll('.seg-music button').forEach(b => b.classList.toggle('active', (b.dataset.v === 'on') === Music.enabled));
     for (const [id, key] of [['seg-diff', 'diff'], ['seg-steer', 'steer']]) {
       $(id).querySelectorAll('button').forEach(b => {
         b.classList.toggle('active', b.dataset.v === settings[key]);
@@ -290,6 +291,17 @@ const App = (() => {
       const url = `${location.origin}${location.pathname}?raum=${Versus.room}`;
       try { await navigator.clipboard.writeText(url); toastMenu(t_('copied')); } catch (_) { prompt('Link', url); }
     });
+    document.querySelectorAll('.seg-music').forEach(seg => seg.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      Music.enabled = b.dataset.v === 'on';
+      if (Music.enabled && kind === 'attract') Music.menu();
+      else if (Music.enabled && race && race.time > 0 && me && !me.finished && !me.retired) {
+        Music.race(Math.max(0, Tracks.DEFS.findIndex(d => d.id === race.track.id)));
+        if (paused) Music.pause(true);
+      }
+      buildMenu();
+    }));
     $('btn-mute').addEventListener('click', () => { $('btn-mute').textContent = Sound.toggle() ? '🔇' : '🔊'; });
     $('btn-mute').textContent = Sound.muted ? '🔇' : '🔊';
     $('btn-full').addEventListener('click', () => {
@@ -365,8 +377,8 @@ const App = (() => {
     document.querySelector('.hud-delta').classList.toggle('hidden', !(k === 'tt' && tt && tt.ghost));
     if (k !== 'tt') tt = null;
     show('pads', k !== 'attract' && (isTouch || Input.mode !== 'keys'));
-    if (k === 'attract') { Sound.engineOff(); leaveRaceScreen(); }
-    else { Sound.engineOn(); enterRaceScreen(); }
+    if (k === 'attract') { Sound.engineOff(); leaveRaceScreen(); Music.menu(); }
+    else { Sound.engineOn(); enterRaceScreen(); Music.stop(0.6); }
     $('hud-of').textContent = '/' + race.cars.length;
     $('result-online').textContent = '';
   }
@@ -468,6 +480,7 @@ const App = (() => {
     document.querySelectorAll('.sens-opt').forEach(el => el.classList.toggle('hidden', Input.mode !== 'tilt'));
     syncSens();
     if (p) Sound.engine(0, false, false);
+    Music.pause(p);
     last = performance.now();
   }
 
@@ -748,6 +761,7 @@ const App = (() => {
       if (n !== lastCount && n <= 3) { lastCount = n; banner(String(n), false, 900); Sound.count(); }
     } else if (before < 0) {
       banner(t_('go'), true, 800); Sound.go(); vibrate(60);
+      Music.race(Math.max(0, Tracks.DEFS.findIndex(d => d.id === race.track.id)));
     }
   }
 
@@ -771,13 +785,13 @@ const App = (() => {
           toast(msg);
           break;
         }
-        case 'final': Sound.final(); toast(t_('finalLap')); break;
-        case 'finish': Sound.finish(); banner(t_('finish'), true, 1500); vibrate([60, 40, 60]); myDone(); break;
+        case 'final': Sound.final(); Music.final(); toast(t_('finalLap')); break;
+        case 'finish': Sound.finish(); Music.finish(); banner(t_('finish'), true, 1500); vibrate([60, 40, 60]); myDone(); break;
         case 'jump': Sound.jump(); break;
         case 'land': Sound.land(); vibrate(30); break;
         case 'fall': Sound.fall(); toast(t_('fallMsg'), true, 1800); vibrate(200); break;
         case 'mine': Sound.mine(); toast(t_('mineMsg'), true, 1200); vibrate(150); break;
-        case 'retire': Sound.retire(); toast(t_('retiredMsg'), true, 2500); vibrate(300); myDone(); break;
+        case 'retire': Sound.retire(); Music.finish(); toast(t_('retiredMsg'), true, 2500); vibrate(300); myDone(); break;
       }
     }
     race.events.length = 0;

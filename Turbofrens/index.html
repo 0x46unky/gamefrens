@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1c1230">
   <title>Turbofrens</title>
-  <link rel="stylesheet" href="css/style.css?v=19">
+  <link rel="stylesheet" href="css/style.css?v=20">
 </head>
 <body>
   <header class="topbar">
@@ -80,6 +80,13 @@
               <button type="button" data-v="tilt" data-i18n="tilt">Neigen</button>
               <button type="button" data-v="touch" data-i18n="zones">Tippen</button>
               <button type="button" data-v="keys" data-i18n="keys">Tasten</button>
+            </div>
+          </div>
+          <div class="opt">
+            <span class="opt-label" data-i18n="music">Musik</span>
+            <div class="seg seg-music">
+              <button type="button" data-v="on" data-i18n="on">An</button>
+              <button type="button" data-v="off" data-i18n="off">Aus</button>
             </div>
           </div>
           <div class="opt sens-opt">
@@ -169,6 +176,13 @@
             <span class="opt-label" data-i18n="sensitivity">Empfindlichkeit</span>
             <div class="sens"><input type="range" id="sens-pause" class="sens-range" min="50" max="250" step="10" value="100"><span class="sens-val"></span></div>
           </div>
+          <div class="opt">
+            <span class="opt-label" data-i18n="music">Musik</span>
+            <div class="seg seg-music">
+              <button type="button" data-v="on" data-i18n="on">An</button>
+              <button type="button" data-v="off" data-i18n="off">Aus</button>
+            </div>
+          </div>
           <button type="button" id="btn-resume" class="primary big" data-i18n="resume">Weiter</button>
           <button type="button" id="btn-quit" class="secondary" data-i18n="quit">Zum Menü</button>
         </div>
@@ -190,16 +204,17 @@
 
   <p id="footer" class="footer">Turbofrens</p>
 
-  <script src="js/config.js?v=19"></script>
-  <script src="js/online.js?v=19"></script>
-  <script src="js/i18n.js?v=19"></script>
-  <script src="js/tracks.js?v=19"></script>
-  <script src="js/engine.js?v=19"></script>
-  <script src="js/render.js?v=19"></script>
-  <script src="js/input.js?v=19"></script>
-  <script src="js/sound.js?v=19"></script>
-  <script src="js/realtime.js?v=19"></script>
-  <script src="js/versus.js?v=19"></script>
-  <script src="js/app.js?v=19"></script>
+  <script src="js/config.js?v=20"></script>
+  <script src="js/online.js?v=20"></script>
+  <script src="js/i18n.js?v=20"></script>
+  <script src="js/tracks.js?v=20"></script>
+  <script src="js/engine.js?v=20"></script>
+  <script src="js/render.js?v=20"></script>
+  <script src="js/input.js?v=20"></script>
+  <script src="js/sound.js?v=20"></script>
+  <script src="js/music.js?v=20"></script>
+  <script src="js/realtime.js?v=20"></script>
+  <script src="js/versus.js?v=20"></script>
+  <script src="js/app.js?v=20"></script>
 </body>
 </html>
