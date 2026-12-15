@@ -33,15 +33,24 @@ Tests: `node test/engine.test.js` (Spiellogik), `node test/net.test.js` (Mehrspi
   Uhrwerk. Orange Plattformen bewegen sich (Fähren, Aufzüge, Schiebeplatten) – wer draufsteht, fährt mit.
   Die Karte wählt man in einer eigenen Ansicht mit Vorschau (im Menü bzw. in der Lobby auf den Kartennamen tippen).
 - **Mehrspieler:** 2–8 Spieler, 3 Minuten; der Gastgeber kann mit Computer-Bällen auffüllen.
+- **Online-Bestenliste:** im Menü „🏆 Bestenliste“. Rennen: Bestzeit je Strecke; Kampf: meiste Punkte je Karte,
+  Gegnerzahl und Stärke. Es zählen Solo-Runden. Mitmachen mit Namen; derselbe Spieler-Code gilt in allen Gamefrens-Spielen.
 
 ## Mehrspieler
 Raum erstellen → Code oder Link (`?raum=ABCD`) an Freunde schicken → Gastgeber startet. Jeder rechnet seinen
 eigenen Ball (kein Verzug beim Rollen); der Gastgeber rechnet die Computer-Bälle, entscheidet Treffer und zählt
 die Punkte. Verlässt er den Raum, wird die Runde abgebrochen. Nutzt Supabase Realtime im selben Projekt wie die
-anderen Gamefrens-Spiele (öffentliche Kanäle, keine Tabellen nötig).
+anderen Gamefrens-Spiele (öffentliche Kanäle).
+
+## Bestenliste (Supabase)
+`supabase/schema.sql` legt die Tabelle `baller_scores` und die Funktionen `baller_player`, `baller_submit`,
+`baller_leaderboard` und `baller_my_rank` an. Die Tabelle ist für den Browser gesperrt, Zugriff nur über die Funktionen;
+die Spieler kommen aus `public.players` (Wrdfrens). Der Server prüft Werte nur auf Plausibilität (Rennzeit ≥ Torstrecke
+/ 16 m/s, Kampf −90 bis 90 Punkte, ein Eintrag je Sekunde). Ohne Netz bleiben Ergebnisse in einer Warteschlange.
 
 ## Datenschutz
-Bestwerte und Einstellungen bleiben im Browser. In Räumen gehen nur der gewählte Name, eine zufällige
+Einstellungen bleiben im Browser. Wer bei der Bestenliste mitmacht, sendet Name und Solo-Bestwerte an Supabase
+(Frankfurt); ohne Anmeldung bleiben die Bestwerte im Browser. In Räumen gehen nur der gewählte Name, eine zufällige
 Sitzungs-ID und der Spielstand an die Mitspieler (Supabase Realtime, Frankfurt); gespeichert wird nichts. Kein Tracking, keine Werbung,
 keine externen Schriften.
 

@@ -1,0 +1,144 @@
+// Spieler und Online-Bestenliste über Supabase (RPC-Funktionen, siehe supabase/schema.sql).
+// Ein Eintrag (entry): { kind: 'race' | 'battle', map, rev, bots, skill }
+//   Rennen: Bestzeit je Strecke und Fassung; Kampf: Bestpunkte je Karte, Gegnerzahl und Stärke.
+const Online = (() => {
+  const API = `https://${SUPABASE_PROJECT}.supabase.co/rest/v1/rpc/`;
+  const PLAYER_KEY = 'baller.player';
+  // gleicher Spieler wie in den anderen Spielen (gleiche Adresse)
+  const SHARED_PLAYER_KEYS = ['fren.player', 'ratne.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player',
+    'tank.player', 'jump.player', 'bomb.player', 'turbo.player'];
+  const PENDING_KEY = 'baller.pending';
+  const SENT_KEY = 'baller.sent';          // schon gemeldete Bestwerte: { key: Wert }
+  const RETRY_DELAY = 1300;                // Server erlaubt ein Ergebnis je Sekunde
+
+  async function rpc(fn, body = {}) {
+    const res = await fetch(API + fn, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const text = await res.text();
+    if (!res.ok) {
+      let msg = `http_${res.status}`;
+      try { msg = JSON.parse(text).message || msg; } catch (_) { /* kein JSON */ }
+      throw new Error(msg);
+    }
+    return text ? JSON.parse(text) : null;
+  }
+
+  // ---------- Spieler ----------
+  function readPlayer(key) {
+    try {
+      const p = JSON.parse(localStorage.getItem(key));
+      return p && p.id && p.name ? { id: p.id, name: p.name } : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function getPlayer() {
+    const own = readPlayer(PLAYER_KEY);
+    if (own) return own;
+    if (localStorage.getItem(PLAYER_KEY) === 'guest') return null;
+    for (const key of SHARED_PLAYER_KEYS) {
+      const shared = readPlayer(key);
+      if (shared) { setPlayer(shared); return shared; }
+    }
+    return null;
+  }
+  const setPlayer = p => localStorage.setItem(PLAYER_KEY, JSON.stringify(p));
+  /** Abmelden: bewusst als Gast (andere Spiele nicht wieder übernehmen). */
+  function clearPlayer() {
+    localStorage.setItem(PLAYER_KEY, 'guest');
+    localStorage.removeItem(SENT_KEY);
+  }
+
+  async function register(name) {
+    const id = await rpc('register_player', { p_name: name.trim() });
+    const player = { id, name: name.trim() };
+    setPlayer(player);
+    localStorage.removeItem(SENT_KEY);
+    return player;
+  }
+
+  async function login(code) {
+    const id = code.trim().toLowerCase();
+    if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error('unknown_code');
+    const name = await rpc('baller_player', { p_player: id });
+    if (!name) throw new Error('unknown_code');
+    const player = { id, name };
+    setPlayer(player);
+    localStorage.removeItem(SENT_KEY);
+    return player;
+  }
+
+  // ---------- Bestenliste ----------
+  const isRace = e => e.kind === 'race';
+  /** Gruppe, in der verglichen wird (Rennen ohne Gegnerzahl/Stärke). */
+  const keyOf = e => isRace(e) ? `race:${e.map}:${e.rev}` : `battle:${e.map}:${e.bots}:${e.skill}`;
+  const better = (e, a, b) => isRace(e) ? a < b : a > b;
+  const params = e => ({ p_kind: e.kind, p_map: e.map, p_rev: e.rev || 1, p_bots: e.bots, p_skill: e.skill });
+
+  const leaderboard = (e, limit = 20) => rpc('baller_leaderboard', { ...params(e), p_limit: limit });
+  async function myRank(e) {
+    const p = getPlayer();
+    if (!p) return null;
+    const rows = await rpc('baller_my_rank', { p_player: p.id, ...params(e) });
+    return rows && rows[0] ? rows[0] : null;
+  }
+
+  // ---------- Ergebnisse mit Warteschlange (falls offline oder zu schnell) ----------
+  const readJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (_) { return d; } };
+  const readPending = () => readJSON(PENDING_KEY, []);
+  const writePending = list => localStorage.setItem(PENDING_KEY, JSON.stringify(list));
+
+  let flushing = null;
+  /** Überträgt alle offenen Ergebnisse. true, wenn die Warteschlange danach leer ist. */
+  function flush() {
+    if (!flushing) flushing = sendQueue().finally(() => { flushing = null; });
+    return flushing;
+  }
+
+  async function sendQueue() {
+    let list = readPending();
+    while (list.length) {
+      const e = list[0];
+      try {
+        await rpc('baller_submit', { p_player: e.player, ...params(e), p_value: e.value });
+        const sent = readJSON(SENT_KEY, {}), k = keyOf(e);
+        if (sent[k] == null || better(e, e.value, sent[k])) { sent[k] = e.value; localStorage.setItem(SENT_KEY, JSON.stringify(sent)); }
+      } catch (err) {
+        if (err.message === 'too_fast') { await new Promise(r => setTimeout(r, RETRY_DELAY)); continue; }
+        if (/implausible|unknown_player|foreign key|violates|invalid input/i.test(err.message)) {
+          console.warn('Ballerfrens: Ergebnis verworfen', err.message);
+        } else {
+          return false; // offline o. Ä.: später erneut
+        }
+      }
+      list = readPending().slice(1);
+      writePending(list);
+    }
+    return true;
+  }
+
+  /**
+   * Ergebnis melden – nur wenn es den bisher gemeldeten Bestwert dieses Spielers schlägt.
+   * @param {object} e      Eintrag { kind, map, rev, bots, skill }
+   * @param {number} value  Rennen: Zeit in Sekunden; Kampf: Punkte
+   * @returns {boolean} ob etwas in die Warteschlange kam
+   */
+  function submit(e, value) {
+    const p = getPlayer();
+    if (!p || !Number.isFinite(value)) return false;
+    const v = isRace(e) ? Math.round(value * 1000) : Math.round(value);
+    if (isRace(e) && !(v > 0)) return false;
+    const k = keyOf(e);
+    const sent = readJSON(SENT_KEY, {});
+    if (sent[k] != null && !better(e, v, sent[k])) return false;
+    if (readPending().some(x => x.player === p.id && keyOf(x) === k && !better(e, v, x.value))) return false;
+    writePending([...readPending(), { player: p.id, kind: e.kind, map: e.map, rev: e.rev || 1, bots: e.bots, skill: e.skill, value: v }]);
+    return true;
+  }
+
+  return { getPlayer, clearPlayer, register, login, leaderboard, myRank, submit, flush };
+})();

@@ -287,3 +287,21 @@ body.playing.touch .topbar, body.playing.touch .footer { display: none; }
   .hud-box { font-size: .9rem; min-width: 3rem; padding: .1rem .4rem; }
   .footer { display: none; }
 }
+
+/* ---------- Online-Bestenliste ---------- */
+.board-map { display: flex; align-items: center; gap: .8rem; min-width: 16rem; justify-content: space-between; }
+.board-map b { font-size: 1.15rem; color: var(--text); }
+.board-map .step { padding: .4rem .8rem; }
+.board-opts { display: flex; flex-direction: column; gap: .4rem; align-items: center; }
+.board-list { width: min(100%, 24rem); max-height: 40vh; overflow-y: auto; }
+.board-list .pl { min-width: 1.8rem; text-align: right; color: var(--muted); }
+.board-list li.info { justify-content: center; color: var(--muted); }
+.board-account { display: flex; flex-direction: column; gap: .4rem; align-items: center; font-size: .9rem; max-width: 24rem; }
+.board-account code { font-family: ui-monospace, Consolas, monospace; color: var(--teal); word-break: break-all; -webkit-user-select: all; user-select: all; }
+.board-account small { color: var(--muted); }
+.board-account .links { display: flex; gap: 1rem; justify-content: center; }
+.board-account .error { color: #ff8a8a; }
+.board-account form { margin: 0; }
+.board-account input { width: 12rem; }
+.board-account summary { cursor: pointer; }
+@media (max-height: 500px) { .board-list { max-height: 50vh; } }

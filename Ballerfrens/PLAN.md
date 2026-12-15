@@ -75,7 +75,8 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
      gleicher Endstand bei allen, Treffer kommen beim Besitzer an, Gastgeber sieht Mitspieler im Mittel 0,65 m daneben
    - ✅ Browser-Test mit zwei Tabs (Realtime durch BroadcastChannel ersetzt): Lobby, Runde, Ergebnis, Revanche
    - ⬜ Mit echten Geräten über Supabase Realtime testen
-7. ⬜ Spieler-Code und Bestenliste (Supabase, `supabase/schema.sql`)
+7. ✅ Spieler-Code und Bestenliste (Supabase, `supabase/schema.sql`): Rennen je Strecke/Fassung, Kampf je Karte/Gegner/Stärke;
+   im Browser getestet (Anmelden, Nachmelden der lokalen Bestwerte, Platz im Ergebnis), SQL als `anon` geprüft
 8. ✅ Weitere Karten (Kraterring, Himmelspfad, Turmlauf), Karten- und Moduswahl in Menü und Lobby
    - ✅ Node-Test: alle Karten zusammenhängend; auf beiden Strecken kommen Computer-Bälle aller Stärken ins Ziel (25–55 s)
 8b. ✅ Rennmodus solo (Zeitfahren, mit/ohne Computer) und im Mehrspieler; im Browser mit zwei Tabs getestet
@@ -105,7 +106,8 @@ js/gl.js         Kleine WebGL-Hilfen (Matrizen, Shader, Puffer)
 js/render.js     Zeichnen der Welt und der Namen/Wumms-Anzeigen
 js/input.js      Joystick, Schuss- und Sprungtaste, Kamera wischen, Tastatur, Maus
 js/sound.js      Töne per WebAudio
-js/config.js     Supabase-Projekt und öffentlicher Schlüssel (nur Realtime)
+js/config.js     Supabase-Projekt und öffentlicher Schlüssel
+js/online.js     Spieler und Online-Bestenliste (Supabase-RPC, Warteschlange für offline)
 js/realtime.js   Minimaler Supabase-Realtime-Client (WebSocket, Broadcast)
 js/versus.js     Räume, Lobby, Rundenstart
 js/preview.js    Vorschaubilder der Karten (Schrägansicht auf Canvas 2D) und Merkmale
@@ -115,4 +117,5 @@ js/app.js        Verbindet alles (Menü, Lobby, Countdown, Spielschleife, Ergebn
 test/engine.test.js  Node-Test der Spiellogik
 test/net.test.js     Node-Test des Mehrspieler-Abgleichs mit Verzögerung
 test/ghost.test.js   Node-Test des Geists (Aufzeichnung gegen echte Fahrt)
+supabase/schema.sql  Tabelle und Funktionen der Bestenliste
 ```

@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 11; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 12; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -22,6 +22,7 @@
     if (typeof syncSens === 'function' && document.querySelector('.sens-val')) try { syncSens(); } catch (_) { /* vor dem Start */ }
     if (setupReady) { showSetup(); updateBest(); }
     if (Versus.room) renderLobby();
+    if (!$('ov-board').classList.contains('hidden')) { renderAccount(); loadBoard(); }
     document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
   }
   document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
@@ -37,6 +38,8 @@
   const portrait = () => window.innerHeight > window.innerWidth;
 
   function playerName() {
+    const p = Online.getPlayer();
+    if (p) return p.name;
     for (const key of SHARED_PLAYER_KEYS) {
       try {
         const p = JSON.parse(localStorage.getItem(key));
@@ -115,7 +118,7 @@
   }
 
   // ---------- Overlays ----------
-  const overlays = ['ov-menu', 'ov-pause', 'ov-over', 'ov-lobby', 'ov-maps'];
+  const overlays = ['ov-menu', 'ov-pause', 'ov-over', 'ov-lobby', 'ov-maps', 'ov-board'];
   function show(id) { overlays.forEach(o => $(o).classList.toggle('hidden', o !== id)); }
 
   let toastTimer = 0;
@@ -346,6 +349,11 @@
       $('over-best').classList.add('hidden');
     }
     if (!(mode === 'solo' && game.mode === 'race')) $('over-ghost').textContent = '';
+    $('over-online').textContent = '';
+    if (mode === 'solo' && me) {
+      const race = game.mode === 'race';
+      if (!race || me.finish != null) reportOnline(soloEntry(), race ? me.finish : me.score);
+    }
     setTimeout(() => {
       if (!resultShown) return;
       show('ov-over');
@@ -840,6 +848,143 @@
     scrollToCard(picker.focus, false);
   });
 
+  // ---------- Online-Bestenliste (Supabase, siehe js/online.js) ----------
+  // Rennen: Bestzeit je Strecke und Fassung; Kampf: Bestpunkte je Karte, Gegnerzahl und Stärke (wie die Bestwerte im Browser)
+  const entryFor = (mapId, bots, skill) => {
+    const d = MAPS.byId(mapId);
+    return { kind: d.mode === 'race' ? 'race' : 'battle', map: d.id, rev: d.mode === 'race' ? d.rev || 1 : 1, bots, skill };
+  };
+  const soloEntry = () => entryFor(menuMap(), menuBots(), setup.skill);
+  const fmtValue = (e, v) => e.kind === 'race' ? fmtTime(v / 1000) : t('pts', { n: v });
+  const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /** Nach einer Solo-Runde: Ergebnis melden und die Platzierung im Ergebnis zeigen. */
+  async function reportOnline(e, value) {
+    const el = $('over-online');
+    if (!Online.getPlayer()) { el.textContent = t('onlineNo'); return; }
+    Online.submit(e, value);
+    const ok = await Online.flush();
+    if (!ok) { el.textContent = t('onlineOff'); return; }
+    try {
+      const r = await Online.myRank(e);
+      el.textContent = r ? t('onlineRank', { r: r.rank, n: r.total }) : '';
+    } catch (_) { el.textContent = t('onlineOff'); }
+  }
+
+  /** Nach dem Anmelden: Bestwerte aus dem Browser nachmelden (der Server nimmt nur plausible Werte). */
+  function submitLocalBests() {
+    for (const [k, v] of Object.entries(getBest())) {
+      let m = /^race-(\w+)\.r(\d+)$/.exec(k);
+      if (m) {
+        const d = MAPS.list.find(x => x.id === m[1] && x.mode === 'race');
+        if (d && (d.rev || 1) === +m[2]) Online.submit(entryFor(d.id, 0, 'normal'), v);
+        continue;
+      }
+      m = /^(\w+)-([1-5])-(easy|normal|hard)$/.exec(k);
+      const d = m && MAPS.list.find(x => x.id === m[1] && x.mode === 'battle');
+      if (d) Online.submit(entryFor(d.id, +m[2], m[3]), v);
+    }
+    Online.flush();
+  }
+
+  const board = { map: 'park', bots: 3, skill: 'normal', seq: 0, codeShown: false, back: 'ov-menu' };
+  function openBoard() {
+    board.map = menuMap();
+    board.bots = setup.bots;
+    board.skill = setup.skill;
+    board.back = 'ov-menu';
+    show('ov-board');
+    renderAccount();
+    loadBoard();
+  }
+  function closeBoard() {
+    show(board.back);
+    showSetup(); updateBest();
+  }
+
+  async function loadBoard() {
+    const seq = ++board.seq;
+    const e = entryFor(board.map, board.bots, board.skill);
+    $('board-map').textContent = `${MAPS.list.findIndex(d => d.id === board.map) + 1}. ${mapName(board.map)}`;
+    $('board-kind').textContent = t(e.kind === 'race' ? 'boardRace' : 'boardBattle');
+    $('board-opts').classList.toggle('hidden', e.kind === 'race');
+    document.querySelectorAll('[data-bbots]').forEach(b => b.classList.toggle('active', +b.dataset.bbots === board.bots));
+    document.querySelectorAll('[data-bskill]').forEach(b => b.classList.toggle('active', b.dataset.bskill === board.skill));
+    const ol = $('board-list');
+    ol.innerHTML = `<li class="info">${esc(t('boardLoading'))}</li>`;
+    $('board-me').textContent = '';
+    try {
+      await Online.flush();
+      const [rows, mine] = await Promise.all([Online.leaderboard(e, 50), Online.myRank(e)]);
+      if (seq !== board.seq) return;
+      const me = Online.getPlayer();
+      ol.innerHTML = rows && rows.length ? '' : `<li class="info">${esc(t('boardEmpty'))}</li>`;
+      for (const r of rows || []) {
+        const li = document.createElement('li');
+        if (me && r.name === me.name) li.className = 'me';
+        li.innerHTML = `<span class="pl">${esc(r.rank)}.</span><span class="nm">${esc(r.name)}</span><span class="pts">${esc(fmtValue(e, r.value))}</span>`;
+        ol.appendChild(li);
+      }
+      $('board-me').textContent = !me ? '' : mine ? t('youRank', { r: mine.rank, n: mine.total, v: fmtValue(e, mine.value) }) : t('youNone');
+    } catch (err) {
+      console.warn(err);
+      if (seq === board.seq) ol.innerHTML = `<li class="info">${esc(t('boardErr'))}</li>`;
+    }
+  }
+
+  function renderAccount(msg = '') {
+    const box = $('board-account'), p = Online.getPlayer();
+    if (p) {
+      box.innerHTML = `<div>${esc(t('loggedAs'))} <b class="accent">${esc(p.name)}</b></div>`
+        + (board.codeShown ? `<div><code>${esc(p.id)}</code><br><small>${esc(t('codeInfo'))}</small></div>` : '')
+        + `<div class="links"><button type="button" class="link" data-acc="code">${esc(t('showCode'))}</button>`
+        + `<button type="button" class="link" data-acc="logout">${esc(t('logout'))}</button></div>`;
+    } else {
+      box.innerHTML = `<div class="muted">${esc(t('joinHint'))}</div>`
+        + `<form class="row-input" data-acc-form="join"><input name="v" maxlength="20" autocomplete="nickname"><button type="submit" class="primary">${esc(t('joinBoard'))}</button></form>`
+        + `<details><summary class="link">${esc(t('haveCode'))}</summary><form class="row-input" data-acc-form="login" style="margin-top:.4rem"><input name="v" autocomplete="off" spellcheck="false" placeholder="${esc(t('codePh'))}"><button type="submit" class="secondary">${esc(t('login'))}</button></form></details>`;
+      box.querySelector('[data-acc-form="join"] input').value = $('input-name').value.trim() || playerName() || '';
+    }
+    if (msg) { const el = document.createElement('div'); el.className = 'error'; el.textContent = msg; box.appendChild(el); }
+  }
+
+  $('board-account').addEventListener('click', e => {
+    const b = e.target.closest('[data-acc]');
+    if (!b) return;
+    if (b.dataset.acc === 'code') { board.codeShown = !board.codeShown; renderAccount(); }
+    if (b.dataset.acc === 'logout') { Online.clearPlayer(); board.codeShown = false; renderAccount(); loadBoard(); syncNameField(); }
+  });
+  $('board-account').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target, v = f.querySelector('input').value.trim();
+    f.querySelector('button').disabled = true;
+    try {
+      if (f.dataset.accForm === 'join') {
+        if (v.length < 2 || v.length > 20) { renderAccount(t('nameShort')); return; }
+        await Online.register(v);
+      } else {
+        await Online.login(v);
+      }
+      submitLocalBests();
+      renderAccount();
+      loadBoard();
+      syncNameField();
+    } catch (err) {
+      renderAccount(/name_taken|duplicate/i.test(err.message) ? t('nameTaken') : /unknown_code/.test(err.message) ? t('badCode') : t('boardErr'));
+    }
+  });
+  $('btn-board').addEventListener('click', openBoard);
+  $('btn-board-back').addEventListener('click', closeBoard);
+  document.querySelectorAll('[data-board-step]').forEach(b => b.addEventListener('click', () => {
+    const n = MAPS.list.length, k = MAPS.list.findIndex(d => d.id === board.map);
+    board.map = MAPS.list[(k + Number(b.dataset.boardStep) + n) % n].id;
+    loadBoard();
+  }));
+  document.querySelectorAll('[data-bbots]').forEach(b => b.addEventListener('click', () => { board.bots = +b.dataset.bbots; loadBoard(); }));
+  document.querySelectorAll('[data-bskill]').forEach(b => b.addEventListener('click', () => { board.skill = b.dataset.bskill; loadBoard(); }));
+  /** Namensfeld für Räume nur ohne Gamefrens-Spieler. */
+  function syncNameField() { $('name-field').classList.toggle('hidden', !!playerName()); }
+
   // für Tests im Browser (nur lesen)
   window.Ballerfrens = { get game() { return game; }, get cam() { return cam; }, get me() { return ME; } };
 
@@ -852,7 +997,8 @@
   resize();
   // Name für Räume (nur nötig ohne Gamefrens-Spieler)
   $('input-name').value = localStorage.getItem(NAME_KEY) || '';
-  $('name-field').classList.toggle('hidden', !!playerName());
+  syncNameField();
+  Online.flush().catch(() => {});
   // Einladungslink ?raum=ABCD
   const invite = new URLSearchParams(location.search).get('raum');
   if (invite) {
