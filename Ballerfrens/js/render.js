@@ -222,8 +222,28 @@ const Render = (() => {
   // ---------- Effekte ----------
   function visOf(id) {
     let v = vis.get(id);
-    if (!v) { v = { squash: 0, flash: 0, blink: 2 + Math.random() * 3, blinkT: 0, q: null, w: [0, 0, 0] }; vis.set(id, v); }
+    if (!v) { v = { squash: 0, sqv: 0, pvy: 0, flash: 0, blink: 2 + Math.random() * 3, blinkT: 0, q: null, w: [0, 0, 0] }; vis.set(id, v); }
     return v;
+  }
+
+  // ---------- Wabbeln: gedämpfte Feder (squash > 0 platt, < 0 gestreckt) ----------
+  const WOBBLE_W = 2 * Math.PI * 3.2, WOBBLE_DAMP = 0.17;   // ~3 Schwingungen/s, klingt in ~1 s ab
+  /** Stoß in die Feder: positiv drückt platt (Landung), negativ streckt (Absprung). */
+  const wobble = (id, kick) => { const v = visOf(id); v.sqv += kick; };
+  function updateWobble(b, v, dt) {
+    // Fremde Bälle melden kein Landen/Springen: an der Fallgeschwindigkeit erkennen
+    if (b.ctrl === 'remote') {
+      if (v.pvy < -4 && Math.abs(b.v[1]) < 1.5) v.sqv += Math.min(14, -v.pvy * 1.1);
+      else if (v.pvy < 2 && b.v[1] > 6) v.sqv -= 9;
+      v.pvy = b.v[1];
+    }
+    const n = dt > 0.02 ? 2 : 1, h = dt / n;
+    for (let i = 0; i < n; i++) {
+      v.sqv += (-WOBBLE_W * WOBBLE_W * v.squash - 2 * WOBBLE_DAMP * WOBBLE_W * v.sqv) * h;
+      v.squash += v.sqv * h;
+    }
+    if (v.squash > 0.9) { v.squash = 0.9; v.sqv = Math.min(0, v.sqv); }
+    if (v.squash < -0.9) { v.squash = -0.9; v.sqv = Math.max(0, v.sqv); }
   }
 
   // ---------- Drehlage der Bälle (nur Darstellung): Quaternionen [x, y, z, w] ----------
@@ -277,11 +297,11 @@ const Render = (() => {
     for (const e of events) {
       const b = e.id != null ? g.balls.find(o => o.id === e.id) : null;
       if (e.t === 'hit' && b) { visOf(b.id).flash = 1; puff(e.p, '#ffffff', 8, 4, 0.1, 0.35); puff(e.p, b.color, 6, 3, 0.12, 0.5); }
-      else if (e.t === 'land' && b) visOf(b.id).squash = Math.min(1, e.s / 12);
-      else if (e.t === 'jump' && b) visOf(b.id).squash = -0.5;
+      else if (e.t === 'land' && b) wobble(b.id, Math.min(14, e.s * 1.1));
+      else if (e.t === 'jump' && b) wobble(b.id, -9);
       else if (e.t === 'poof') puff(e.p, e.color, 5, 2, 0.08, 0.3);
       else if (e.t === 'shield') puff(e.p, [0.7, 0.9, 1], 6, 3, 0.08, 0.3);
-      else if (e.t === 'pad' && b) { visOf(b.id).squash = -0.8; puff([b.p[0], b.p[1] - 0.4, b.p[2]], '#ffd84a', 10, 3, 0.1, 0.5); }
+      else if (e.t === 'pad' && b) { wobble(b.id, -14); puff([b.p[0], b.p[1] - 0.4, b.p[2]], '#ffd84a', 10, 3, 0.1, 0.5); }
       else if (e.t === 'spawn' && b) { puff(b.p, b.color, 14, 3, 0.12, 0.6); const v = visOf(b.id); v.q = null; v.w = [0, 0, 0]; }
       else if (e.t === 'bump' && e.p) puff(e.p, '#ffffff', 4, 2, 0.08, 0.25);
     }
@@ -424,7 +444,7 @@ const Render = (() => {
     for (const b of g.balls) {
       if (b.out > 0) continue;
       const v = visOf(b.id);
-      v.squash += (0 - v.squash) * Math.min(1, dt * 10);
+      updateWobble(b, v, dt);
       v.flash = Math.max(0, v.flash - dt * 5);
       v.blink -= dt;
       if (v.blink <= 0) { v.blinkT = 0.12; v.blink = 2 + Math.random() * 4; }
