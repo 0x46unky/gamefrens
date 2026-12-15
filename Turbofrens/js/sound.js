@@ -1,17 +1,24 @@
 // Töne per WebAudio: Triebwerk (Tonhöhe nach Tempo), Boost, Leitplanke, Rempler, Countdown, Runde.
-// Die Musik (music.js) läuft über denselben Ausgang, der Ton-Knopf schaltet also beides stumm.
+// Die Musik (music.js) hat einen eigenen Ausgang am Kompressor vorbei; der Ton-Knopf schaltet beides stumm.
 const Sound = (() => {
-  let ac = null, master = null, eng = null, muted = localStorage.getItem('turbo.muted') === '1';
+  const MUSIC_GAIN = 0.74;   // gleicher Pegel wie vorher durch den Kompressor
+  let ac = null, master = null, music = null, eng = null, muted = localStorage.getItem('turbo.muted') === '1';
 
   function ensure() {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return true; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
-    ac = new AC();
+    // Größerer Audiopuffer als der Standard (10 ms): Auf schwächeren Handys kam der Audio-Thread neben der Grafik
+    // sonst nicht immer hinterher, und die Musik knisterte. Ein paar Millisekunden mehr Verzögerung stören hier nicht.
+    try { ac = new AC({ latencyHint: 'playback' }); } catch (_) { ac = new AC(); }
     master = ac.createGain();
     master.gain.value = muted ? 0 : 0.5;
     const comp = ac.createDynamicsCompressor();
     master.connect(comp); comp.connect(ac.destination);
+    // Musik am Kompressor vorbei (hat ihren eigenen), sonst wird sie doppelt verdichtet
+    music = ac.createGain();
+    music.gain.value = muted ? 0 : MUSIC_GAIN;
+    music.connect(ac.destination);
     return true;
   }
 
@@ -90,12 +97,13 @@ const Sound = (() => {
   return {
     ensure, engineOn, engine, engineOff, ...fx,
     ctx: () => ac,
-    out: () => master,
+    musicOut: () => music,
     get muted() { return muted; },
     toggle() {
       muted = !muted;
       localStorage.setItem('turbo.muted', muted ? '1' : '0');
       if (master) master.gain.value = muted ? 0 : 0.5;
+      if (music) music.gain.value = muted ? 0 : MUSIC_GAIN;
       return muted;
     },
   };

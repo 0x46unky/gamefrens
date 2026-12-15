@@ -4,7 +4,7 @@
 //   40 Takte im Kreis (Groove → Lead A → Breakdown mit Riser → Lead B/A). Letzte Runde: ab dem nächsten Takt
 //   alles voll. Ziel: Schlussakkord, dann aus.
 // - Menü: ruhige Variante ohne Schlagzeug, beginnt nach der ersten Berührung/Taste (Browser-Vorgabe).
-// Läuft über den Ausgang von Sound, damit der Ton-Knopf auch die Musik stummschaltet.
+// Läuft über den Musik-Ausgang von Sound, damit der Ton-Knopf auch die Musik stummschaltet.
 const Music = (() => {
   'use strict';
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -62,8 +62,8 @@ const Music = (() => {
     const trim = ac.createGain(); trim.gain.value = 0.8;
     const clip = ac.createWaveShaper(), curve = new Float32Array(2048);
     for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh((i / (curve.length - 1)) * 4 - 2) / Math.tanh(2) * 0.95;
-    clip.curve = curve; clip.oversample = '4x';
-    master.connect(comp); comp.connect(trim); trim.connect(clip); clip.connect(bus); bus.connect(Sound.out());
+    clip.curve = curve; clip.oversample = 'none';   // bei unseren Pegeln fast linear; 4x kostete viel Rechenzeit
+    master.connect(comp); comp.connect(trim); trim.connect(clip); clip.connect(bus); bus.connect(Sound.musicOut());
 
     const delay = ac.createDelay(1); delay.delayTime.value = beat * 0.75;
     const fb = ac.createGain(); fb.gain.value = 0.36;
@@ -243,9 +243,9 @@ const Music = (() => {
   function pump() {
     if (!song || paused || !ac) return;
     const S = song, now = ac.currentTime;
-    // nach Hänger (Tab im Hintergrund) nicht alles nachholen, sondern aufschließen
-    const behind = Math.floor((now - 0.05 - S.t0) / S.S16) - S.step;
-    if (behind > 0) S.step += behind;
+    // nach Hänger (Strecke laden, Tab im Hintergrund) verpasste Noten auslassen statt verspätet mit hartem Einsatz
+    // nachzuholen (das knackt)
+    while (S.t0 + S.step * S.S16 < now + 0.005) S.step++;
     while (S.t0 + S.step * S.S16 < now + 0.5) {
       const go = S.kind === 'race' ? schedRace(S.step, S.t0 + S.step * S.S16) : schedMenu(S.step, S.t0 + S.step * S.S16);
       if (!go) { const fade = S.S16 * 16; dropBus(fade); song = null; clearInterval(timer); return; }
