@@ -1,0 +1,195 @@
+:root {
+  --bg: #1c1230;
+  --panel: #2a1c45;
+  --text: #f1ecfa;
+  --muted: #a99bc4;
+  --border: #4a3870;
+  --key: #574384;
+  --accent: #7bd389;
+  --accent-ink: #1c1230;
+  --teal: #2ec4b6;
+  --pink: #e8577e;
+  --fire: #ff5d73;
+  --pad-w: clamp(118px, 21vw, 230px);
+}
+
+* { box-sizing: border-box; }
+button, input { font-family: inherit; }
+.hidden { display: none !important; }
+
+html, body { height: 100%; }
+body {
+  margin: 0;
+  height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- Kopfzeile ---------- */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem; padding: .45rem 1rem;
+  background: var(--panel); border-bottom: 1px solid var(--border);
+  flex: none;
+}
+.logo a { color: inherit; text-decoration: none; }
+.logo { margin: 0; font-size: 1.4rem; letter-spacing: .12em; color: var(--accent); }
+.actions { display: flex; align-items: center; gap: .6rem; }
+.icon-btn {
+  background: transparent; border: 1px solid var(--border); color: var(--text);
+  border-radius: 8px; padding: .3rem .5rem; font-size: 1rem; cursor: pointer;
+}
+.lang-switch { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.lang-switch button { background: transparent; color: var(--muted); border: 0; padding: .35rem .6rem;
+  font-size: .8rem; font-weight: 700; cursor: pointer; }
+.lang-switch button.active { background: var(--accent); color: var(--accent-ink); }
+
+/* ---------- Spielbereich: Joystick | Feld | Schusstaste ---------- */
+.play { flex: 1; min-height: 0; display: flex; align-items: stretch; }
+.field { position: relative; flex: 1; min-width: 0; overflow: hidden; background: #150d26; touch-action: none; }
+.field canvas { position: absolute; left: 0; top: 0; display: block; }
+#hud { pointer-events: none; }
+
+.pad {
+  flex: none; width: var(--pad-w);
+  display: none; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, #221639, #1a102c);
+  touch-action: none;
+}
+.pad-left { border-right: 1px solid var(--border); }
+.pad-right { border-left: 1px solid var(--border); }
+.touch .pad { display: flex; }
+
+.stick {
+  position: relative;
+  width: calc(var(--pad-w) * .84); height: calc(var(--pad-w) * .84);
+  max-width: 78vh; max-height: 78vh;
+  border-radius: 50%;
+  border: 3px solid var(--key);
+  background: radial-gradient(circle, rgba(123, 211, 137, .1) 0 30%, rgba(87, 67, 132, .25) 31% 100%);
+  display: flex; align-items: center; justify-content: center;
+  touch-action: none;
+}
+.stick.active { border-color: var(--accent); }
+.stick-knob {
+  width: 38%; height: 38%; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #a6efb1, var(--accent) 60%, #4f9e5c);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .4);
+  pointer-events: none;
+}
+
+.fire {
+  width: calc(var(--pad-w) * .7); height: calc(var(--pad-w) * .7);
+  max-width: 64vh; max-height: 64vh;
+  border-radius: 50%;
+  border: 3px solid #ff9aa8;
+  background: radial-gradient(circle at 38% 32%, #ff9aa8, var(--fire) 55%, #b8324a);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .45);
+  display: flex; align-items: center; justify-content: center;
+  touch-action: none; cursor: pointer;
+}
+.fire.active { transform: scale(.93); filter: brightness(1.2); }
+.fire-dot { width: 26%; height: 26%; border-radius: 50%; background: #fff3f5; box-shadow: 0 0 12px #fff; }
+
+/* ---------- Anzeigen im Spiel ---------- */
+.hud-bar {
+  position: absolute; left: 0; right: 0; top: 0;
+  display: flex; justify-content: center; align-items: flex-start; gap: .5rem;
+  padding: .4rem; pointer-events: none;
+}
+.hud-box {
+  display: flex; flex-direction: column; align-items: center; min-width: 3.6rem;
+  background: rgba(21, 13, 38, .6); border: 1px solid rgba(74, 56, 112, .8); border-radius: 8px;
+  padding: .15rem .5rem; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 1.05rem;
+}
+.hud-label { font-size: .6rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.hud-time span:last-child { color: var(--accent); }
+#hud-wumms { color: #fff; }
+.hud-pause { pointer-events: auto; position: absolute; right: .4rem; top: .4rem; background: rgba(21, 13, 38, .6); }
+
+.count {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: clamp(3rem, 14vh, 7rem); font-weight: 800; color: #fff;
+  text-shadow: 0 4px 0 rgba(21, 13, 38, .8); pointer-events: none;
+}
+.toast {
+  position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%);
+  background: rgba(21, 13, 38, .8); border: 1px solid var(--border); border-radius: 999px;
+  padding: .35rem .9rem; font-weight: 600; font-size: .9rem; white-space: nowrap;
+  opacity: 0; transition: opacity .2s; pointer-events: none;
+}
+.toast.show { opacity: 1; }
+.toast.good { border-color: var(--accent); color: var(--accent); }
+.toast.bad { border-color: var(--pink); color: #ffb3c3; }
+
+/* ---------- Overlays ---------- */
+.overlay {
+  position: absolute; inset: 0; overflow-y: auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: .55rem;
+  padding: 1rem; text-align: center;
+  background: rgba(21, 13, 38, .82);
+  -webkit-user-select: text; user-select: text;
+}
+.ov-title { margin: 0; font-size: 1.8rem; letter-spacing: .1em; color: var(--accent); }
+.muted { color: var(--muted); }
+.small { font-size: .85rem; }
+.tagline { margin: 0; }
+.accent { color: var(--accent); font-weight: 700; margin: 0; }
+.error { color: var(--pink); margin: 0; min-height: 1em; }
+.controls-hint { margin: 0; color: var(--muted); font-size: .8rem; max-width: 34rem; line-height: 1.4; }
+.touch .mouse-only { display: none; }
+body:not(.touch) .touch-only { display: none; }
+.row { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: center; }
+
+button.primary, button.secondary {
+  border-radius: 10px; padding: .55rem 1.2rem; font-weight: 700; font-size: 1rem; cursor: pointer; border: 0;
+}
+button.primary { background: var(--accent); color: var(--accent-ink); }
+button.primary.big { font-size: 1.2rem; padding: .65rem 2.2rem; }
+button.secondary { background: var(--key); color: var(--text); }
+
+.choice { display: flex; align-items: center; gap: .6rem; }
+.choice-label { color: var(--muted); font-size: .85rem; min-width: 4.5rem; text-align: right; }
+.chips { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.chips button { background: transparent; color: var(--text); border: 0; padding: .4rem .75rem; font-weight: 700; cursor: pointer; }
+.chips button + button { border-left: 1px solid var(--border); }
+.chips button.active { background: var(--teal); color: var(--accent-ink); }
+
+.results { list-style: none; margin: 0; padding: 0; min-width: 16rem; }
+.results li {
+  display: flex; align-items: center; gap: .6rem; padding: .25rem .6rem; border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.results li.me { background: rgba(123, 211, 137, .15); }
+.results .dot { width: .9rem; height: .9rem; border-radius: 50%; flex: none; }
+.results .nm { flex: 1; text-align: left; font-weight: 600; }
+.results .pts { font-weight: 800; min-width: 2.5rem; text-align: right; }
+.results .sub { color: var(--muted); font-size: .8rem; }
+
+.rotate { position: fixed; z-index: 50; background: var(--bg); }
+.rotate-icon { font-size: 3rem; }
+
+.footer { margin: 0; padding: .2rem; text-align: center; color: var(--muted); font-size: .7rem; flex: none; }
+
+/* Während des Spiels am Handy: alles fürs Spielfeld */
+body.playing.touch .topbar, body.playing.touch .footer { display: none; }
+
+/* flache Bildschirme (Handy quer) */
+@media (max-height: 500px) {
+  .topbar { padding: .25rem .8rem; }
+  .logo { font-size: 1.1rem; }
+  .ov-title { font-size: 1.4rem; }
+  .overlay { gap: .4rem; padding: .6rem; justify-content: flex-start; }
+  .controls-hint { font-size: .72rem; }
+  .hud-box { font-size: .9rem; min-width: 3rem; padding: .1rem .4rem; }
+  .footer { display: none; }
+}

@@ -1,0 +1,11 @@
+# Änderungen
+
+Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Ballerfrens vN“) und als Git-Tag (`ballerfrens-vN`).
+
+| Version | Neu | SQL-Update |
+|---|---|---|
+| **v1** | Erste spielbare Fassung: 3D-Arena „Wolkenpark“ (WebGL), Bälle mit Augen, Hüpfen, Sprungfelder, Schüsse mit Zielhilfe, Wumms und Absturz, Solo gegen 1–5 Computer-Bälle mit Wegenetz, Handy-Steuerung im Querformat (Joystick links, Schusstaste rechts), Tastatur/Maus, eigene Töne | – |
+
+## Neue Version veröffentlichen
+1. `APP_VERSION` in `js/app.js` und alle `?v=` in `index.html` auf die neue Nummer setzen.
+2. Diese Tabelle ergänzen, committen, Git-Tag setzen (`git tag -a ballerfrens-vN -m ballerfrens-vN`) und hochladen (`git push --follow-tags`).

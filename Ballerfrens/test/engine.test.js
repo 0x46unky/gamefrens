@@ -1,0 +1,57 @@
+// Node-Test der Spiellogik: node test/engine.test.js
+const MAPS = require('../js/maps.js');
+global.MAPS = MAPS;
+const Engine = require('../js/engine.js');
+Engine._setMaps(MAPS);
+const assert = (c, msg) => { if (!c) { console.error('FEHLER:', msg); process.exitCode = 1; } };
+
+const map = Engine.buildMap(MAPS.park);
+const nav = map.nav;
+const counts = { walk: 0, jump: 0, pad: 0 };
+nav.nodes.forEach(n => n.edges.forEach(e => counts[e.type]++));
+console.log('Wegenetz:', nav.nodes.length, 'Punkte', counts);
+// Jede Insel soll von der Mitte aus erreichbar sein
+const start = Engine.nearestNode(nav, [0, 0.5, -5]);
+let unreachable = 0;
+for (const n of nav.nodes) if (n !== start && !Engine.findPath(nav, start, n)) unreachable++;
+console.log('von der Mitte unerreichbar:', unreachable);
+assert(unreachable < nav.nodes.length * 0.1, 'zu viele unerreichbare Punkte');
+
+// Ball fällt auf die Mitte und bleibt liegen
+let g = Engine.create({ players: [{ id: 'me', name: 'Ich' }], seed: 3 });
+for (let i = 0; i < 600; i++) Engine.tick(g, {});
+const me = g.balls[0];
+console.log('Ruhelage', me.p.map(v => v.toFixed(3)).join(' '), 'Boden', me.ground);
+assert(me.ground && Math.abs(me.p[1] - 0.5) < 0.02, 'Ball liegt nicht auf der Mitte');
+
+// Hüpfen: Scheitel ~1,8 m
+g.phase = 'play';
+let maxY = 0;
+const inp = { me: { jump: true } };
+for (let i = 0; i < 200; i++) { Engine.tick(g, inp); inp.me.jump = false; maxY = Math.max(maxY, me.p[1]); }
+console.log('Sprunghöhe', (maxY - 0.5).toFixed(2));
+assert(maxY - 0.5 > 1.6 && maxY - 0.5 < 2.1, 'Sprunghöhe');
+
+// Rampe nach Norden hinauf rollen
+me.p = [0, 0.6, -4]; me.v = [0, 0, 0];
+for (let i = 0; i < 400; i++) Engine.tick(g, { me: { mx: 0, mz: -1 } });
+console.log('nach Rampe', me.p.map(v => v.toFixed(2)).join(' '));
+assert(me.p[1] > 3.3 && me.p[2] < -14, 'Rampe hinauf');
+
+// Volle Runde: 1 untätiger Spieler + 5 Computer
+for (const skill of ['easy', 'normal', 'hard']) {
+  g = Engine.create({ players: [{ id: 'me', name: 'Ich' }, ...[1, 2, 3, 4, 5].map(i => ({ id: 'b' + i, name: 'Bot' + i, bot: skill }))], seed: 7, duration: 180 });
+  let shots = 0, hits = 0, ticks = 0, inside = 0;
+  const t0 = Date.now();
+  while (g.phase !== 'over' && ticks < 120 * 200) {
+    Engine.tick(g, {});
+    ticks++;
+    for (const e of g.events) { if (e.t === 'shot') shots++; if (e.t === 'hit') hits++; }
+    g.events.length = 0;
+    for (const b of g.balls) if (!b.out) for (const box of g.map.boxes) { const h = Engine.sphereBox(b.p[0], b.p[1], b.p[2], 0.3, box); if (h) inside++; }
+  }
+  const ms = (Date.now() - t0) / ticks;
+  console.log(`${skill}: ${shots} Schüsse, ${hits} Treffer, tief im Quader ${inside}, ${ms.toFixed(3)} ms/Schritt`);
+  console.log('  ' + Engine.ranking(g).map(b => `${b.name} ${b.score} (KO ${b.kos}, ab ${b.falls})`).join(' | '));
+  assert(inside === 0, 'Ball steckt im Quader');
+}
