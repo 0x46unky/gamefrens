@@ -12,6 +12,8 @@ const Online = (() => {
   const SENT_KEY = 'baller.sent2';         // schon gemeldete Bestwerte: { key: Wert } (2: seit es das Gerät gibt)
   // Gerät wie bei der Steuerung im Spiel: mit Touch gibt es Joystick und Tasten
   const DEVICE = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0) ? 'mobile' : 'pc';
+  const GHOST_PENDING_KEY = 'baller.ghostPending';  // offene Geister: { 'strecke.rN': { player, device, data } }
+  const GHOST_SENT_KEY = 'baller.ghostSent';        // schon hochgeladene Geister: { 'strecke.rN': Zeit in s }
   const RETRY_DELAY = 1300;                // Server erlaubt ein Ergebnis je Sekunde
 
   async function rpc(fn, body = {}) {
@@ -54,6 +56,7 @@ const Online = (() => {
   function clearPlayer() {
     localStorage.setItem(PLAYER_KEY, 'guest');
     localStorage.removeItem(SENT_KEY);
+    localStorage.removeItem(GHOST_SENT_KEY);
   }
 
   async function register(name) {
@@ -61,6 +64,7 @@ const Online = (() => {
     const player = { id, name: name.trim() };
     setPlayer(player);
     localStorage.removeItem(SENT_KEY);
+    localStorage.removeItem(GHOST_SENT_KEY);
     return player;
   }
 
@@ -72,6 +76,7 @@ const Online = (() => {
     const player = { id, name };
     setPlayer(player);
     localStorage.removeItem(SENT_KEY);
+    localStorage.removeItem(GHOST_SENT_KEY);
     return player;
   }
 
@@ -103,8 +108,8 @@ const Online = (() => {
   /** Überträgt alle offenen Ergebnisse. true, wenn die Warteschlange danach leer ist. */
   function flush() {
     // läuft schon eine Übertragung, danach das inzwischen Hinzugekommene senden
-    if (flushing) return flushing.then(ok => (ok && readPending().length ? flush() : ok));
-    flushing = sendQueue().finally(() => { flushing = null; });
+    if (flushing) return flushing.then(ok => (ok && hasPending() ? flush() : ok));
+    flushing = sendQueue().then(ok => ok && sendGhosts()).finally(() => { flushing = null; });
     return flushing;
   }
 
@@ -149,5 +154,63 @@ const Online = (() => {
     return true;
   }
 
-  return { getPlayer, clearPlayer, register, login, leaderboard, myRank, myRanks, submit, flush, device: DEVICE };
+  // ---------- Geister (beste Fahrt je Strecke und Gerät, Format siehe js/ghost.js) ----------
+  const readGhostPending = () => readJSON(GHOST_PENDING_KEY, {});
+  const hasPending = () => readPending().length > 0 || Object.keys(readGhostPending()).length > 0;
+  const splitKey = k => { const m = /^(\w+)\.r(\d+)$/.exec(k); return m ? { map: m[1], rev: +m[2] } : null; };
+
+  /** Fahrt zum Hochladen vormerken – nur wenn sie schneller ist als die schon hochgeladene bzw. vorgemerkte. */
+  function submitGhost(data) {
+    const p = getPlayer();
+    if (!p || !data || !splitKey(data.map) || !(data.time > 0)) return false;
+    const sent = readJSON(GHOST_SENT_KEY, {});
+    if (sent[data.map] != null && sent[data.map] <= data.time) return false;
+    const pend = readGhostPending(), old = pend[data.map];
+    if (old && old.player === p.id && old.data.time <= data.time) return false;
+    pend[data.map] = { player: p.id, device: DEVICE, data };
+    try { localStorage.setItem(GHOST_PENDING_KEY, JSON.stringify(pend)); } catch (_) { return false; }  // Speicher voll
+    return true;
+  }
+
+  async function sendGhosts() {
+    for (;;) {
+      const pend = readGhostPending(), k = Object.keys(pend)[0];
+      if (!k) return true;
+      const e = pend[k], mr = splitKey(k);
+      try {
+        await rpc('baller_ghost_submit', { p_player: e.player, p_map: mr.map, p_rev: mr.rev, p_device: e.device || DEVICE, p_data: e.data });
+        const sent = readJSON(GHOST_SENT_KEY, {});
+        if (sent[k] == null || e.data.time < sent[k]) { sent[k] = e.data.time; localStorage.setItem(GHOST_SENT_KEY, JSON.stringify(sent)); }
+      } catch (err) {
+        if (err.message === 'too_fast') { await new Promise(r => setTimeout(r, RETRY_DELAY)); continue; }
+        if (/implausible|unknown_player|foreign key|violates|invalid input/i.test(err.message)) console.warn('Ballerfrens: Geist verworfen', err.message);
+        else return false; // offline o. Ä.: später erneut
+      }
+      const now = readGhostPending();
+      if (now[k] && now[k].data.time >= e.data.time) delete now[k];   // nicht, wenn inzwischen eine schnellere vorgemerkt ist
+      localStorage.setItem(GHOST_PENDING_KEY, JSON.stringify(now));
+    }
+  }
+
+  const ghostCache = new Map();   // id -> Fahrt
+  /** Fahrt eines Geists laden (aus der Bestenliste oder bestGhost/myGhost). */
+  async function getGhost(id) {
+    if (!ghostCache.has(id)) ghostCache.set(id, await rpc('baller_ghost_get', { p_id: id }));
+    return ghostCache.get(id);
+  }
+  /** Schnellster Geist einer Strecke: { id, name, device, time_ms } oder null. */
+  async function bestGhost(map, rev) {
+    const rows = await rpc('baller_ghost_best', { p_map: map, p_rev: rev });
+    return rows && rows[0] ? rows[0] : null;
+  }
+  /** Eigener schnellster Geist (von jedem Gerät): { id, device, time_ms } oder null. */
+  async function myGhost(map, rev) {
+    const p = getPlayer();
+    if (!p) return null;
+    const rows = await rpc('baller_ghost_mine', { p_player: p.id, p_map: map, p_rev: rev });
+    return rows && rows[0] ? rows[0] : null;
+  }
+
+  return { getPlayer, clearPlayer, register, login, leaderboard, myRank, myRanks, submit, flush, device: DEVICE,
+    submitGhost, getGhost, bestGhost, myGhost };
 })();

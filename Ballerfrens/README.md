@@ -28,7 +28,9 @@ Tests: `node test/engine.test.js` (Spiellogik), `node test/net.test.js` (Mehrspi
 - **Kampf (solo):** 3 Minuten gegen 1–5 Computer-Bälle, Stärke leicht/mittel/schwer. Bestwert je Einstellung im Browser.
 - **Rennen:** durch alle Tore so schnell wie möglich ins goldene Ziel; wer abstürzt, startet am letzten Tor neu.
   Allein als Zeitfahren (zum Üben der Steuerung), mit 1–5 Computer-Bällen oder im Mehrspieler. Bestzeit je Strecke.
-  Solo fährt der **Geist** deiner Bestzeit halbdurchsichtig mit; an jedem Tor siehst du den Abstand (im Menü abschaltbar).
+  Solo fährt ein **Geist** halbdurchsichtig mit; an jedem Tor siehst du den Abstand. Im Menü: **Meiner** (deine schnellste Fahrt,
+  auch von anderen Geräten), **Bester** (schnellste Fahrt aller Spieler) oder **Aus**; in der Bestenliste wählt 👻 den Geist
+  eines bestimmten Spielers. Wer bei der Bestenliste mitmacht, lädt seine Bestfahrten mit hoch.
 - **Karten:** Kampf – Wolkenpark, Kraterring, Säulenwald, Inselreich; Rennen – Himmelspfad, Turmlauf, Zickzack, Wellenbahn,
   Uhrwerk. Orange Plattformen bewegen sich (Fähren, Aufzüge, Schiebeplatten) – wer draufsteht, fährt mit.
   Die Karte wählt man in einer eigenen Ansicht mit Vorschau (im Menü bzw. in der Lobby auf den Kartennamen tippen).
@@ -52,8 +54,8 @@ die Spieler kommen aus `public.players` (Wrdfrens). Der Server prüft Werte nur 
 / 16 m/s, Kampf −90 bis 90 Punkte, ein Eintrag je Sekunde). Ohne Netz bleiben Ergebnisse in einer Warteschlange.
 
 ## Datenschutz
-Einstellungen bleiben im Browser. Wer bei der Bestenliste mitmacht, sendet Name und Solo-Bestwerte an Supabase
-(Frankfurt); ohne Anmeldung bleiben die Bestwerte im Browser. In Räumen gehen nur der gewählte Name, eine zufällige
+Einstellungen bleiben im Browser. Wer bei der Bestenliste mitmacht, sendet Name, Solo-Bestwerte und die Bestfahrten
+(Geister: Positionen der eigenen Kugel) an Supabase (Frankfurt); ohne Anmeldung bleiben die Bestwerte im Browser. In Räumen gehen nur der gewählte Name, eine zufällige
 Sitzungs-ID und der Spielstand an die Mitspieler (Supabase Realtime, Frankfurt); gespeichert wird nichts. Kein Tracking, keine Werbung,
 keine externen Schriften.
 

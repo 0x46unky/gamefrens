@@ -62,7 +62,7 @@ const Ghost = (() => {
     return { p, v, face: P[a + 3] / 100 + df * kk, out: P[a + 4] === 1, done: t >= d.time };
   }
 
-  return { recorder, record, finish, load, save, clear, sample, DT };
+  return { recorder, record, finish, load, save, clear, sample, valid, DT };
 })();
 
 if (typeof module !== 'undefined') module.exports = Ghost;

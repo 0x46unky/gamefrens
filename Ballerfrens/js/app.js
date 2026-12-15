@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 16; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 17; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -56,6 +56,11 @@
     const saved = JSON.parse(localStorage.getItem(SETUP_KEY)) || {};
     setup = { ...setup, ...saved, map: { ...setup.map, ...(saved.map || {}) }, mpMap: { ...setup.mpMap, ...(saved.mpMap || {}) } };
   } catch (_) { /* Standard */ }
+  // Geist im Solo-Rennen: 'me' (eigene Bestfahrt, auch von anderen Geräten), 'top' (schnellste online), 'pick' (aus der
+  // Bestenliste gewählt, je Strecke in ghostPick), 'off'. Früher true/false.
+  if (setup.ghost === true || setup.ghost == null) setup.ghost = 'me';
+  else if (setup.ghost === false) setup.ghost = 'off';
+  setup.ghostPick = setup.ghostPick || {};
   const saveSetup = () => localStorage.setItem(SETUP_KEY, JSON.stringify(setup));
   const menuMap = () => setup.map[setup.gm];
   const menuBots = () => (setup.gm === 'race' ? setup.raceBots : setup.bots);
@@ -70,13 +75,63 @@
     setupReady = true;
     document.querySelectorAll('[data-bots]').forEach(b => b.classList.toggle('active', +b.dataset.bots === menuBots()));
     document.querySelectorAll('[data-skill]').forEach(b => b.classList.toggle('active', b.dataset.skill === setup.skill));
-    document.querySelectorAll('[data-ghost]').forEach(b => b.classList.toggle('active', (b.dataset.ghost === 'on') === (setup.ghost !== false)));
-    const gd = setup.gm === 'race' ? Ghost.load(raceKey(menuMap())) : null;
-    $('ghost-info').textContent = gd ? t('ghostHas', { time: fmtTime(gd.time) }) : t('ghostNone');
+    const pk = setup.ghostPick[raceKey(menuMap())];
+    $('ghost-pick').classList.toggle('hidden', !pk);
+    $('ghost-pick').textContent = pk ? `👻 ${pk.name}` : '';
+    document.querySelectorAll('[data-ghost]').forEach(b => b.classList.toggle('active', b.dataset.ghost === ghostMode()));
+    if (setup.gm === 'race') prepGhost();
+    showGhostInfo();
   }
   document.querySelectorAll('[data-ghost]').forEach(b => b.addEventListener('click', () => {
-    setup.ghost = b.dataset.ghost === 'on'; saveSetup(); showSetup();
+    setup.ghost = b.dataset.ghost; saveSetup(); showSetup();
   }));
+
+  // ---------- Geist wählen und laden (im Browser und über Supabase) ----------
+  /** Gewählte Art; 'pick' ohne gewählten Geist auf dieser Strecke gilt als 'me'. */
+  const ghostMode = () => (setup.ghost === 'pick' && !setup.ghostPick[raceKey(menuMap())] ? 'me' : setup.ghost);
+  const isMyName = n => { const p = Online.getPlayer(); return !!p && p.name === n; };
+  let ghostPrep = null;   // { sig, promise, result: { data, name, device, fallback } | undefined }
+  /** Geist für die Strecke im Menü schon im Menü laden, damit der Start nicht warten muss. */
+  function prepGhost() {
+    const key = raceKey(menuMap()), mode_ = ghostMode();
+    if (setup.gm !== 'race' || mode_ === 'off') { ghostPrep = null; return null; }
+    const sig = `${key}|${mode_}|${(setup.ghostPick[key] || {}).id || ''}`;
+    if (ghostPrep && ghostPrep.sig === sig) return ghostPrep;
+    const d = MAPS.byId(menuMap()), prep = { sig, result: undefined };
+    prep.promise = resolveGhost(mode_, key, d.id, d.rev || 1)
+      .catch(err => { console.warn('Ballerfrens: Geist nicht geladen', err); return { data: Ghost.load(key), name: null, fallback: mode_ !== 'me' }; })
+      .then(r => { prep.result = r; if (ghostPrep === prep) showGhostInfo(); return r; });
+    ghostPrep = prep;
+    return prep;
+  }
+  async function resolveGhost(mode_, key, map, rev) {
+    const local = Ghost.load(key);
+    const ok = d => (d && Ghost.valid(d) && d.map === key ? d : null);
+    if (mode_ === 'me') {
+      const m = await Online.myGhost(map, rev).catch(() => null);
+      if (m && (!local || m.time_ms < Math.round(local.time * 1000))) {
+        const d = ok(await Online.getGhost(m.id));
+        if (d) return { data: d, name: null };
+      }
+      return { data: local, name: null };
+    }
+    const g = mode_ === 'top' ? await Online.bestGhost(map, rev) : setup.ghostPick[key];
+    if (g) {
+      const d = ok(await Online.getGhost(g.id));
+      if (d) return { data: d, name: isMyName(g.name) ? null : g.name, device: g.device };
+    }
+    return { data: local, name: null, fallback: true };
+  }
+  function showGhostInfo() {
+    const el = $('ghost-info');
+    if (setup.gm !== 'race' || ghostMode() === 'off') { el.textContent = ''; return; }
+    const r = ghostPrep && ghostPrep.result;
+    if (r === undefined || !ghostPrep) { el.textContent = t('ghostLoading'); return; }
+    if (!r.data) el.textContent = t('ghostNone');
+    else if (r.fallback) el.textContent = `${t('ghostNoneOnline')} ${fmtTime(r.data.time)}`;
+    else if (r.name) el.textContent = t('ghostInfoOf', { name: r.name, time: fmtTime(r.data.time) }) + (r.device ? ` ${r.device === 'mobile' ? '📱' : '🖥️'}` : '');
+    else el.textContent = t('ghostHas', { time: fmtTime(r.data.time) });
+  }
 
   /** Abstand zum Geist kurz unter der Zeit anzeigen (grün = schneller). */
   let deltaTimer = 0;
@@ -151,7 +206,7 @@
   let mode = 'solo', net = null, resultShown = false;
   let inputs = {};
   // Geist der Bestzeit (nur Solo-Rennen): Aufzeichnung der laufenden Fahrt und gespeicherte Bestfahrt
-  let ghostRec = null, ghostData = null;
+  let ghostRec = null, ghostData = null, ghostName = null;   // ghostName: null = eigener Geist
   const cam = { yaw: 0, pitch: 0.36, dist: 7.2, at: [0, 1, 0], manual: 0, eye: [0, 5, 10] };
   let lastCount = 4;
 
@@ -170,7 +225,21 @@
     cam.at = [0, 1, 0];
   }
 
-  function startGame() {
+  let starting = false;
+  async function startGame() {
+    if (starting) return;
+    // Geist für das Solo-Rennen: meist schon im Menü geladen, sonst höchstens 2,5 s warten
+    let gr = null;
+    if (setup.gm === 'race' && ghostMode() !== 'off') {
+      const p = prepGhost();
+      if (p && p.result !== undefined) gr = p.result;
+      else if (p) {
+        starting = true; $('btn-play').disabled = true;
+        gr = await Promise.race([p.promise, new Promise(r => setTimeout(() => r(null), 2500))]);
+        starting = false; $('btn-play').disabled = false;
+      }
+      if (!gr) gr = { data: Ghost.load(raceKey(menuMap())), name: null };
+    }
     if (Versus.room) { leaveRoom(); }
     ME = 'me';
     const players = [{ id: ME, name: playerName() || t('you') }];
@@ -179,7 +248,8 @@
     mode = 'solo'; net = null;
     const race = setup.gm === 'race';
     ghostRec = race ? Ghost.recorder(raceKey(menuMap())) : null;
-    ghostData = race && setup.ghost !== false ? Ghost.load(raceKey(menuMap())) : null;
+    ghostData = race && gr ? gr.data : null;
+    ghostName = race && gr ? gr.name : null;
     begin(Engine.create({ mapId: menuMap(), players, seed: (Math.random() * 1e9) | 0, duration: race ? Engine.RULES.raceDuration : Engine.RULES.duration }));
   }
 
@@ -284,7 +354,7 @@
 
   function toMenu() {
     setWatching(false);
-    mode = 'solo'; net = null; ghostRec = null; ghostData = null;
+    mode = 'solo'; net = null; ghostRec = null; ghostData = null; ghostName = null;
     document.body.classList.remove('playing', 'mp');
     showSetup();
     $('hud-bar').classList.add('hidden');
@@ -377,13 +447,17 @@
       const prev = ghostData ? ghostData.time : best[bestKey()];
       const isBest = me.finish != null && (best[bestKey()] == null || me.finish < best[bestKey()]);
       if (isBest) { best[bestKey()] = Math.round(me.finish * 1000) / 1000; localStorage.setItem(BEST_KEY, JSON.stringify(best)); }
-      // Neue Bestzeit: diese Fahrt wird der Geist für das nächste Mal
+      // Neue Bestzeit: diese Fahrt wird der Geist für das nächste Mal (im Browser und online, wenn angemeldet)
       if (me.finish != null && ghostRec) {
-        const old = Ghost.load(ghostRec.map);
-        if (!old || me.finish < old.time) Ghost.save(Ghost.finish(ghostRec, me.finish));
+        const run = Ghost.finish(ghostRec, me.finish), old = Ghost.load(ghostRec.map);
+        if (!old || me.finish < old.time) Ghost.save(run);
+        Online.submitGhost(run);   // nimmt nur Fahrten, die schneller sind als die schon hochgeladene
+        ghostPrep = null;          // im Menü neu bestimmen
       }
       $('over-best').classList.toggle('hidden', !isBest);
-      $('over-ghost').textContent = me.finish != null && prev != null ? t(me.finish < prev ? 'fasterBy' : 'slowerBy', { d: fmtDelta(Math.abs(me.finish - prev)) }) : '';
+      const dd = me.finish != null && prev != null ? fmtDelta(Math.abs(me.finish - prev)) : null;
+      $('over-ghost').textContent = dd == null ? '' : ghostData && ghostName
+        ? t(me.finish < prev ? 'fasterThan' : 'slowerThan', { d: dd, name: ghostName }) : t(me.finish < prev ? 'fasterBy' : 'slowerBy', { d: dd });
     } else if (mode === 'solo') {
       const best = getBest();
       const isBest = best[bestKey()] == null || me.score > best[bestKey()];
@@ -554,7 +628,7 @@
       let ghost = null;
       if (ghostData && !demo && mode === 'solo') {
         const s = Ghost.sample(ghostData, game.phase === 'count' ? 0 : game.time);
-        if (!s.out) ghost = { ...s, label: t('ghostLabel', { time: fmtTime(ghostData.time) }) };
+        if (!s.out) ghost = { ...s, label: ghostName ? t('ghostOf', { name: ghostName, time: fmtTime(ghostData.time) }) : t('ghostLabel', { time: fmtTime(ghostData.time) }) };
       }
       Render.frame(game, { dt: paused ? 0 : dt, time: now / 1000, meId: demo ? null : ME, nextGate: meB ? meB.gate : 0, gateFor: meB ? meB.id : null, ghost });
       updateHud();
@@ -933,6 +1007,8 @@
       const d = m && MAPS.list.find(x => x.id === m[1] && x.mode === 'battle');
       if (d) Online.submit(entryFor(d.id, +m[2], m[3]), v);
     }
+    // Geister aus dem Browser (je Strecke in der aktuellen Fassung)
+    for (const d of MAPS.forMode('race')) { const g = Ghost.load(raceKey(d.id)); if (g) Online.submitGhost(g); }
     Online.flush();
   }
 
@@ -978,6 +1054,20 @@
         if (me && r.name === me.name) li.className = 'me';
         li.innerHTML = `<span class="pl">${esc(r.rank)}.</span><span class="nm">${esc(r.name)}</span><span class="pts">${esc(fmtValue(e, r.value))}</span>`
           + `<span class="dev" title="${esc(devName(r.device))}">${devIcon(r.device)}</span>`;
+        // Rennen: 👻 wählt diesen Geist als Gegner (nur wenn die Fahrt gespeichert ist)
+        if (e.kind === 'race') {
+          const pk = setup.ghostPick[raceKey(board.map)];
+          li.insertAdjacentHTML('beforeend', r.ghost_id == null ? '<span class="gnone"></span>'
+            : `<button type="button" class="gpick${setup.ghost === 'pick' && pk && String(pk.id) === String(r.ghost_id) ? ' on' : ''}" title="${esc(t('ghostPickTitle'))}">👻</button>`);
+          const gb = li.querySelector('.gpick');
+          if (gb) gb.addEventListener('click', () => {
+            setup.ghostPick[raceKey(board.map)] = { id: Number(r.ghost_id), name: r.name, device: r.device };
+            setup.ghost = 'pick';
+            saveSetup();
+            ol.querySelectorAll('.gpick').forEach(x => x.classList.toggle('on', x === gb));
+            toast(t('ghostPicked', { name: r.name }), 'good');
+          });
+        }
         ol.appendChild(li);
       }
       // eigene Platzierung je Gerät, dieses Gerät zuerst
@@ -1045,7 +1135,8 @@
   function syncNameField() { $('name-field').classList.toggle('hidden', !!playerName()); }
 
   // für Tests im Browser (nur lesen)
-  window.Ballerfrens = { get game() { return game; }, get cam() { return cam; }, get me() { return ME; } };
+  window.Ballerfrens = { get game() { return game; }, get cam() { return cam; }, get me() { return ME; },
+    get ghost() { return ghostData ? { name: ghostName, time: ghostData.time } : null; } };
 
   $('footer').textContent = `Ballerfrens v${APP_VERSION}`;
   showFsButton();
@@ -1059,7 +1150,10 @@
   syncNameField();
   Online.flush().catch(() => {});
   // v14: Einträge haben jetzt ein Gerät – Bestwerte aus dem Browser einmal neu melden
-  if (Online.getPlayer() && !localStorage.getItem('baller.sync2')) { localStorage.setItem('baller.sync2', '1'); submitLocalBests(); }
+  // v17: Geister gehen jetzt auch online – Bestfahrten aus dem Browser einmal hochladen
+  if (Online.getPlayer() && !localStorage.getItem('baller.sync3')) {
+    localStorage.setItem('baller.sync2', '1'); localStorage.setItem('baller.sync3', '1'); submitLocalBests();
+  }
   // Einladungslink ?raum=ABCD
   const invite = new URLSearchParams(location.search).get('raum');
   if (invite) {

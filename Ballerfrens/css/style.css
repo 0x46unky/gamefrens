@@ -153,7 +153,7 @@ body.watching .pad { display: none !important; }
   text-shadow: 0 4px 0 rgba(21, 13, 38, .8); pointer-events: none;
 }
 .toast {
-  position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%);
+  position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); z-index: 5;   /* auch über Overlays lesbar */
   background: rgba(21, 13, 38, .8); border: 1px solid var(--border); border-radius: 999px;
   padding: .35rem .9rem; font-weight: 600; font-size: .9rem; white-space: nowrap;
   opacity: 0; transition: opacity .2s; pointer-events: none;
@@ -305,6 +305,10 @@ body.playing.touch .topbar, body.playing.touch .footer { display: none; }
 .board-list .pl { min-width: 1.8rem; text-align: right; color: var(--muted); }
 .board-list li.info { justify-content: center; color: var(--muted); }
 .board-list .dev { flex: none; width: 1.4rem; text-align: center; font-size: .95rem; }
+.board-list .gpick { flex: none; width: 2rem; height: 1.8rem; border-radius: 8px; border: 1px solid var(--border); background: transparent;
+  cursor: pointer; font-size: .95rem; padding: 0; opacity: .75; }
+.board-list .gpick.on { background: var(--teal); border-color: var(--teal); opacity: 1; }
+.board-list .gnone { flex: none; width: 2rem; }
 #board-me { white-space: pre-line; }
 .board-account { display: flex; flex-direction: column; gap: .4rem; align-items: center; font-size: .9rem; max-width: 24rem; }
 .board-account code { font-family: ui-monospace, Consolas, monospace; color: var(--teal); word-break: break-all; -webkit-user-select: all; user-select: all; }

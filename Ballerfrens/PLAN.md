@@ -84,7 +84,8 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 8c. ✅ Vier weitere Karten (Säulenwald, Inselreich, Zickzack, Wellenbahn); Node-Test: alle zusammenhängend, auf allen
     Strecken kommen Computer-Bälle aller Stärken ins Ziel
 8d. ✅ Geist der eigenen Bestzeit (Solo-Rennen), gespeichert im Browser; Node-Test `test/ghost.test.js`
-8e. ⬜ Geister über Supabase: Bestfahrten hochladen, Geist von Freunden/Tagesbestem wählbar (Format siehe unten)
+8e. ✅ Geister über Supabase (v17): Bestfahrt je Spieler/Strecke/Gerät in `baller_ghosts` (Server prüft Strecke, Zeit, Probenzahl,
+    Tore), Geist „Meiner“ (auch von anderen Geräten), „Bester“ oder per 👻 aus der Bestenliste; im Browser mit zwei Spielern getestet
 8f. ✅ Bewegliche Plattformen, Rennstrecken doppelt so lang, fünfte Strecke Uhrwerk, Kartenauswahl mit Vorschau
     - ✅ Node-Test: auf allen fünf Strecken kommen Computer-Bälle aller Stärken ins Ziel (Uhrwerk mit Wartezeiten 2–5 min)
 8g. ⬜ Uhr der beweglichen Plattformen im Mehrspieler an den Gastgeber angleichen (heute um die Netzverzögerung versetzt)

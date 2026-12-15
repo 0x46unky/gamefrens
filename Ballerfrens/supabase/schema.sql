@@ -29,6 +29,23 @@ alter table public.baller_scores add column if not exists device text not null d
 alter table public.baller_scores alter column device drop default;
 create index if not exists baller_scores_board  on public.baller_scores (kind, map, rev, bots, skill, value);
 
+-- Geister: beste Fahrt je Spieler, Strecke (mit Fassung) und Gerät, als JSON im Format von js/ghost.js (v1):
+-- { v: 1, map: 'strecke.rN', time (s), dt: 0.1, gates: [s …], p: [x, y, z, blick, raus, …] } – 10 Proben je Sekunde.
+create table if not exists public.baller_ghosts (
+  id         bigint generated always as identity primary key,
+  player_id  uuid not null references public.players (id) on delete cascade,
+  map        text not null,
+  rev        smallint not null check (rev between 1 and 99),
+  device     text not null check (device in ('pc', 'mobile')),
+  time_ms    int  not null check (time_ms between 1000 and 300000),
+  data       jsonb not null,
+  updated_at timestamptz not null default now(),
+  unique (player_id, map, rev, device)
+);
+create index if not exists baller_ghosts_board on public.baller_ghosts (map, rev, time_ms);
+alter table public.baller_ghosts enable row level security;
+revoke all on public.baller_ghosts from anon, authenticated;
+
 -- alte Fassungen der Funktionen (ohne Gerät) entfernen
 drop function if exists public.baller_submit(uuid, text, text, int, int, text, int);
 drop function if exists public.baller_leaderboard(text, text, int, int, text, int);
@@ -83,7 +100,7 @@ $$;
 -- Bestenliste: bestes Ergebnis je Spieler und Gerät (ein Spieler kann also zweimal auftauchen). Rennen: kleinste Zeit, bots/skill egal. Kampf: meiste Punkte je bots/skill.
 -- Bei Gleichstand zählt, wer es zuerst geschafft hat.
 create or replace function public.baller_leaderboard(p_kind text, p_map text, p_rev int, p_bots int, p_skill text, p_limit int default 20)
-returns table (rank bigint, name text, value int, bots smallint, skill text, device text, at timestamptz)
+returns table (rank bigint, name text, value int, bots smallint, skill text, device text, at timestamptz, ghost_id bigint)
 language sql stable security definer set search_path = ''
 as $$
   with best as (
@@ -94,9 +111,11 @@ as $$
     order by s.player_id, s.device, case when p_kind = 'race' then s.value else -s.value end, s.created_at
   )
   select rank() over (order by case when p_kind = 'race' then b.value else -b.value end),
-         p.name, b.value, b.bots, b.skill, b.device, b.created_at
+         p.name, b.value, b.bots, b.skill, b.device, b.created_at, g.id
   from best b
   join public.players p on p.id = b.player_id
+  left join public.baller_ghosts g
+    on p_kind = 'race' and g.player_id = b.player_id and g.device = b.device and g.map = p_map and g.rev = p_rev
   order by case when p_kind = 'race' then b.value else -b.value end, b.created_at
   limit least(greatest(p_limit, 1), 100);
 $$;
@@ -122,13 +141,105 @@ as $$
   order by m.device;
 $$;
 
+-- ---------- Geister ----------
+
+-- Bestfahrt hochladen; ersetzt die gespeicherte nur, wenn sie schneller ist. Prüft das Format grob:
+-- Strecke und Fassung passen, Zeit plausibel (wie baller_submit), 10 Proben je Sekunde passend zur Zeit, Tore aufsteigend.
+create or replace function public.baller_ghost_submit(p_player uuid, p_map text, p_rev int, p_device text, p_data jsonb)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  min_ms int := case p_map
+    when 'skypath' then 14000 when 'tower' then 7000 when 'zigzag' then 11500
+    when 'waves' then 13500 when 'clockwork' then 11500
+  end;
+  t numeric; ms int; n int; g jsonb; prev numeric := 0; x jsonb;
+begin
+  if not exists (select 1 from public.players where id = p_player) then
+    raise exception 'unknown_player' using errcode = 'P0001';
+  end if;
+  if min_ms is null or p_rev not between 1 and 99 or p_device is null or p_device not in ('pc', 'mobile')
+     or jsonb_typeof(p_data) <> 'object' or octet_length(p_data::text) > 250000
+     or p_data->>'v' <> '1' or p_data->>'map' <> p_map || '.r' || p_rev
+     or jsonb_typeof(p_data->'time') <> 'number' or (p_data->>'dt')::numeric <> 0.1
+     or jsonb_typeof(p_data->'p') <> 'array' or jsonb_typeof(p_data->'gates') <> 'array' then
+    raise exception 'implausible' using errcode = 'P0001';
+  end if;
+  t := (p_data->>'time')::numeric;
+  ms := round(t * 1000);
+  n := jsonb_array_length(p_data->'p');
+  g := p_data->'gates';
+  if ms not between min_ms and 300000 or n % 5 <> 0 or n / 5 < floor(t * 10) - 3 or n / 5 > ceil(t * 10) + 5
+     or jsonb_array_length(g) not between 1 and 30 then
+    raise exception 'implausible' using errcode = 'P0001';
+  end if;
+  for x in select * from jsonb_array_elements(g) loop
+    if jsonb_typeof(x) <> 'number' or x::text::numeric < prev or x::text::numeric > t then
+      raise exception 'implausible' using errcode = 'P0001';
+    end if;
+    prev := x::text::numeric;
+  end loop;
+  if exists (select 1 from public.baller_ghosts
+             where player_id = p_player and updated_at > now() - interval '1 second') then
+    raise exception 'too_fast' using errcode = 'P0001';
+  end if;
+  insert into public.baller_ghosts as o (player_id, map, rev, device, time_ms, data)
+  values (p_player, p_map, p_rev, p_device, ms,
+          jsonb_build_object('v', 1, 'map', p_data->'map', 'time', p_data->'time', 'dt', 0.1, 'gates', g, 'p', p_data->'p'))
+  on conflict (player_id, map, rev, device) do update
+    set time_ms = excluded.time_ms, data = excluded.data, updated_at = now()
+    where excluded.time_ms < o.time_ms;
+end;
+$$;
+
+-- Fahrt eines Geists (die ID kommt aus der Bestenliste oder den Funktionen unten).
+create or replace function public.baller_ghost_get(p_id bigint)
+returns jsonb
+language sql stable security definer set search_path = ''
+as $$
+  select data from public.baller_ghosts where id = p_id;
+$$;
+
+-- Schnellster Geist einer Strecke.
+create or replace function public.baller_ghost_best(p_map text, p_rev int)
+returns table (id bigint, name text, device text, time_ms int)
+language sql stable security definer set search_path = ''
+as $$
+  select g.id, p.name, g.device, g.time_ms
+  from public.baller_ghosts g join public.players p on p.id = g.player_id
+  where g.map = p_map and g.rev = p_rev
+  order by g.time_ms, g.updated_at
+  limit 1;
+$$;
+
+-- Eigener schnellster Geist einer Strecke (von welchem Gerät auch immer).
+create or replace function public.baller_ghost_mine(p_player uuid, p_map text, p_rev int)
+returns table (id bigint, device text, time_ms int)
+language sql stable security definer set search_path = ''
+as $$
+  select g.id, g.device, g.time_ms
+  from public.baller_ghosts g
+  where g.player_id = p_player and g.map = p_map and g.rev = p_rev
+  order by g.time_ms
+  limit 1;
+$$;
+
 -- Postgres gibt neue Funktionen standardmäßig an PUBLIC frei – nur anon soll sie aufrufen.
 revoke execute on function public.baller_player(uuid)                                   from public;
 revoke execute on function public.baller_submit(uuid, text, text, int, int, text, int, text) from public;
 revoke execute on function public.baller_leaderboard(text, text, int, int, text, int)   from public;
 revoke execute on function public.baller_my_rank(uuid, text, text, int, int, text)      from public;
+revoke execute on function public.baller_ghost_submit(uuid, text, int, text, jsonb)      from public;
+revoke execute on function public.baller_ghost_get(bigint)                                from public;
+revoke execute on function public.baller_ghost_best(text, int)                            from public;
+revoke execute on function public.baller_ghost_mine(uuid, text, int)                      from public;
 
 grant execute on function public.baller_player(uuid)                                   to anon;
 grant execute on function public.baller_submit(uuid, text, text, int, int, text, int, text) to anon;
 grant execute on function public.baller_leaderboard(text, text, int, int, text, int)   to anon;
 grant execute on function public.baller_my_rank(uuid, text, text, int, int, text)      to anon;
+grant execute on function public.baller_ghost_submit(uuid, text, int, text, jsonb)      to anon;
+grant execute on function public.baller_ghost_get(bigint)                                to anon;
+grant execute on function public.baller_ghost_best(text, int)                            to anon;
+grant execute on function public.baller_ghost_mine(uuid, text, int)                      to anon;
