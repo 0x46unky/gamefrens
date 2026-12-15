@@ -579,7 +579,7 @@ const Render = (() => {
     hctx.globalAlpha = 1;
     // Wegweiser zum nächsten Tor
     const gt = g.gates && opts.nextGate != null ? g.gates[opts.nextGate] : null;
-    const me = g.balls.find(b => b.id === meId);
+    const me = g.balls.find(b => b.id === (opts.gateFor != null ? opts.gateFor : meId));   // beim Zuschauen: Tor des Beobachteten
     if (gt && me && !me.out && me.finish == null) gateMarker(gt, me, opts.nextGate === g.gates.length - 1);
   }
 

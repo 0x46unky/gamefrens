@@ -137,6 +137,14 @@ body {
   font-weight: 800; font-size: 1.1rem; font-variant-numeric: tabular-nums; pointer-events: none;
 }
 .hud-delta.good { color: #7bd389; }
+/* Zuschauen nach dem Ziel */
+.spec-bar { position: absolute; left: 50%; transform: translateX(-50%); top: 3.6rem; display: flex; align-items: center; gap: .4rem;
+  padding: .3rem; border-radius: 999px; background: rgba(21, 13, 38, .8); border: 1px solid var(--border); max-width: 94%; }
+.spec-bar button { background: var(--key); color: var(--text); border: 0; border-radius: 999px; width: 2.4rem; height: 2.4rem; font-size: 1rem; cursor: pointer; flex: none; }
+.spec-name { padding: 0 .4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.spec-name b { color: var(--teal); }
+body.watching .pad { display: none !important; }
+@media (max-height: 500px) { .spec-bar { top: 2.9rem; } .spec-bar button { width: 2rem; height: 2rem; } }
 .hud-delta.bad { color: #ff8a9b; }
 @media (max-height: 500px) { .hud-delta { top: 2.9rem; font-size: 1rem; } }
 .count {

@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 15; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 16; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -197,6 +197,8 @@
     cam.yaw = me.face; cam.at = [me.p[0], me.p[1] + 0.6, me.p[2]]; cam.manual = 0;
     document.body.classList.toggle('mp', mode === 'mp');
     document.body.classList.toggle('race', game.mode === 'race');
+    specId = null;
+    setWatching(mode === 'mp' && !ME);   // Zuschauer ohne Ball schauen von Anfang an zu
     Input.reset();
     show(null);
     $('hud-bar').classList.remove('hidden');
@@ -243,7 +245,45 @@
 
   const myBall = () => game && game.balls.find(b => b.id === ME && !b.gone);
 
+  // ---------- Zuschauen im Mehrspieler ----------
+  // Nach dem eigenen Ziel im Rennen (oder als Zuschauer ohne Ball) folgt die Kamera einem anderen Ball; ◀ ▶ wechselt.
+  let watching = false, specId = null;
+  const specBall = () => game && game.balls.find(b => b.id === specId && !b.gone);
+  /** Wen man beobachten kann: im Rennen nur, wer noch fährt (nach Platz), sonst alle. */
+  const specCands = () => Engine.ranking(game).filter(b => b.id !== ME && !b.gone && (game.mode !== 'race' || b.finish == null));
+  function setWatching(on) {
+    watching = !!on && mode === 'mp' && !!game && !demo && !resultShown;
+    $('spec-bar').classList.toggle('hidden', !watching);
+    document.body.classList.toggle('watching', watching);
+    if (watching) { Input.reset(); checkSpec(); }
+  }
+  /** Beobachteter Ball im Ziel oder weg: zum Bestplatzierten, der noch fährt. */
+  function checkSpec() {
+    const b = specBall();
+    if (!b || (game.mode === 'race' && b.finish != null)) {
+      const next = specCands()[0] || (!b && Engine.ranking(game).find(o => o.id !== ME && !o.gone));
+      if (next) specId = next.id;
+    }
+    const s = specBall();
+    $('spec-name').textContent = !s ? '–' : game.mode !== 'race' ? s.name
+      : `${s.name} · ${s.finish != null ? t('specDone') : t('specGate', { n: Math.min(s.gate, game.gates.length), m: game.gates.length })}`;
+  }
+  function stepSpec(d) {
+    const list = specCands().length ? specCands() : Engine.ranking(game).filter(b => b.id !== ME && !b.gone);
+    if (!list.length) return;
+    const k = list.findIndex(b => b.id === specId);
+    specId = list[(k < 0 ? 0 : k + d + list.length) % list.length].id;
+    checkSpec();
+  }
+  document.querySelectorAll('[data-spec]').forEach(b => b.addEventListener('click', () => stepSpec(Number(b.dataset.spec))));
+  document.addEventListener('keydown', e => {
+    if (!watching || e.repeat || e.target.tagName === 'INPUT') return;
+    if (e.code === 'ArrowLeft') stepSpec(-1);
+    if (e.code === 'ArrowRight') stepSpec(1);
+  });
+
   function toMenu() {
+    setWatching(false);
     mode = 'solo'; net = null; ghostRec = null; ghostData = null;
     document.body.classList.remove('playing', 'mp');
     showSetup();
@@ -315,6 +355,8 @@
             Sound.play.finish();
             toast(t('finishMe', { time: fmtTime(e.time) }), 'good');
             if (ghostData) showDelta(e.time - ghostData.time);
+            // Mehrspieler: den anderen zuschauen, solange sie noch fahren
+            if (mode === 'mp') setTimeout(() => { if (mode === 'mp' && !resultShown && specCands().length) setWatching(true); }, 1500);
           }
           else toast(t('finishOther', { name: nameOf(e.id), time: fmtTime(e.time) }));
           break;
@@ -326,6 +368,7 @@
   function finish() {
     Sound.play.over();
     resultShown = true;
+    setWatching(false);
     if (mode === 'mp') Versus.endMatch();
     renderResult();
     const me = myBall();
@@ -409,7 +452,7 @@
       focus = [0, 2, 0];
       cam.dist = 26; cam.pitch = 0.42;
     } else {
-      const me = myBall() || game.balls.find(b => !b.out && !b.gone) || game.balls[0];
+      const me = (watching && specBall()) || myBall() || game.balls.find(b => !b.out && !b.gone) || game.balls[0];
       cam.dist = portrait() ? 8.5 : 7.2;
       cam.pitch = 0.36;
       focus = me.out > 0 ? cam.at : [me.p[0], me.p[1] + 0.6, me.p[2]];
@@ -423,7 +466,7 @@
       cam.manual -= dt;
       // langsam in Fahrtrichtung drehen
       const sp = Math.hypot(me.v[0], me.v[2]);
-      const moving = Math.hypot(inp.jx, inp.jy) > 0.3;
+      const moving = watching || Math.hypot(inp.jx, inp.jy) > 0.3;   // beim Zuschauen immer mitdrehen
       if (cam.manual <= 0 && moving && sp > 1.5 && me.out <= 0) {
         const d = angDiff(cam.yaw, Math.atan2(me.v[0], me.v[2]));
         if (Math.abs(d) < 2.2) cam.yaw += d * Math.min(1, dt * 1.6 * Math.min(1, sp / 6));
@@ -483,7 +526,8 @@
     lastT = now;
     const inp = Input.read();
     if (game && !paused) {
-      if (!demo && inputs[ME]) {
+      if (!demo && inputs[ME] && watching) Object.assign(inputs[ME], { mx: 0, mz: 0, jump: false, fire: false });
+      else if (!demo && inputs[ME]) {
         // Joystick relativ zur Kamera: vor = Blickrichtung, rechts = rechts im Bild
         const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);
         const i = inputs[ME];
@@ -505,13 +549,14 @@
     }
     if (game) {
       updateCamera(paused ? 0 : dt, inp);
-      const meB = !demo && myBall();
+      if (watching) checkSpec();
+      const meB = !demo && ((watching && specBall()) || myBall());
       let ghost = null;
       if (ghostData && !demo && mode === 'solo') {
         const s = Ghost.sample(ghostData, game.phase === 'count' ? 0 : game.time);
         if (!s.out) ghost = { ...s, label: t('ghostLabel', { time: fmtTime(ghostData.time) }) };
       }
-      Render.frame(game, { dt: paused ? 0 : dt, time: now / 1000, meId: demo ? null : ME, nextGate: meB ? meB.gate : 0, ghost });
+      Render.frame(game, { dt: paused ? 0 : dt, time: now / 1000, meId: demo ? null : ME, nextGate: meB ? meB.gate : 0, gateFor: meB ? meB.id : null, ghost });
       updateHud();
     }
     animatePicker(now);
@@ -579,6 +624,7 @@
   }
 
   function toLobby() {
+    setWatching(false);
     if (!Versus.room) { toMenu(); return; }
     mode = 'mp'; net = null; resultShown = false;
     document.body.classList.remove('playing');

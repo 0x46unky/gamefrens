@@ -1,6 +1,6 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 24;
+  const APP_VERSION = 25;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
@@ -20,6 +20,8 @@ const App = (() => {
   let race = null, me = null, kind = 'attract';   // attract | solo | mp
   let paused = false, acc = 0, last = 0, clock = 0;
   let camH = 0, camZ = 0, camCar = null, steerSm = 0, boostVis = 0;
+  // Zuschauen im Mehrspieler: nach dem eigenen Ziel (oder als Zuschauer ohne Gleiter) einem anderen folgen
+  let specCar = null, watching = false;
   let resultShown = false, resultFinal = false, myDoneAt = 0, stepCount = 0;
   let lowBeep = 0, boostTold = false, pitTold = 0, lastCount = null, bannerUntil = 0;
   let wakeLock = null;
@@ -287,6 +289,14 @@ const App = (() => {
     });
     $('btn-create').addEventListener('click', () => joinRoom(''));
     $('form-join').addEventListener('submit', e => { e.preventDefault(); joinRoom($('input-room').value); });
+    document.querySelectorAll('[data-spec]').forEach(b => b.addEventListener('click', () => stepSpec(Number(b.dataset.spec))));
+    $('btn-spec-result').addEventListener('click', () => setWatching(false));
+    $('btn-watch').addEventListener('click', () => setWatching(true));
+    document.addEventListener('keydown', e => {
+      if (!watching || e.repeat) return;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') stepSpec(-1);
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') stepSpec(1);
+    });
     $('btn-again').addEventListener('click', () => { if (kind === 'mp') toLobby(); else if (kind === 'tt') startTT(); else startSolo(); });
     $('btn-menu').addEventListener('click', toMenu);
     $('btn-resume').addEventListener('click', () => setPaused(false));
@@ -376,6 +386,7 @@ const App = (() => {
     acc = 0; paused = false; steerSm = 0; boostVis = 0; stepCount = 0;
     resultShown = false; resultFinal = false; myDoneAt = 0;
     boostTold = false; pitTold = 0; lastCount = null; lowBeep = 0;
+    specCar = null; setWatching(k === 'mp' && !me);   // Zuschauer ohne Gleiter schauen von Anfang an zu
     Input.reset();
     // Pause/Ergebnis immer schließen; Menü und Lobby nur beim echten Rennen (das Demo-Rennen läuft hinter ihnen)
     for (const id of ['ov-pause', 'ov-result']) show(id, false);
@@ -386,7 +397,7 @@ const App = (() => {
     $('hud-place').parentElement.classList.toggle('hidden', k === 'tt');
     document.querySelector('.hud-delta').classList.toggle('hidden', !(k === 'tt' && tt && tt.ghost));
     if (k !== 'tt') tt = null;
-    show('pads', k !== 'attract' && (isTouch || Input.mode !== 'keys'));
+    show('pads', k !== 'attract' && !watching && (isTouch || Input.mode !== 'keys'));
     $('pads').classList.toggle('mode-touch', Input.mode === 'touch');
     if (k === 'attract') { Sound.engineOff(); leaveRaceScreen(); Music.menu(); }
     else { Sound.engineOn(); enterRaceScreen(); Music.stop(0.6); }
@@ -830,8 +841,30 @@ const App = (() => {
       saveBest();
       setTimeout(() => showResult(), 1600);
     } else {
-      setTimeout(() => showResult(), 1600);
+      // Mehrspieler: zuschauen, solange andere noch fahren (Zwischenstand über 🏁)
+      setTimeout(() => { if (kind !== 'mp' || resultFinal) return; showResult(); setWatching(specCands().length > 0); }, 1600);
     }
+  }
+
+  // ---------- Zuschauen ----------
+  /** Wer noch fährt, in Rennreihenfolge. */
+  const specCands = () => Engine.rank(race).filter(c => c !== me && !c.finished && !c.retired);
+  function setWatching(on) {
+    watching = on && kind === 'mp' && !resultFinal;
+    show('spec-bar', watching);
+    if (watching) { show('ov-result', false); show('pads', false); updateSpecName(); }
+    else if (resultShown) show('ov-result', true);
+    show('btn-watch', kind === 'mp' && !resultFinal && !watching && specCands().length > 0);
+  }
+  function stepSpec(d) {
+    const list = specCands().length ? specCands() : Engine.rank(race).filter(c => c !== me);
+    if (!list.length) return;
+    const k = list.indexOf(specCar);
+    specCar = list[(k < 0 ? 0 : k + d + list.length) % list.length];
+    updateSpecName();
+  }
+  function updateSpecName() {
+    if (specCar) setText('spec-name', `${specCar.place}. ${specCar.name}`);
   }
 
   let newBest = false;
@@ -916,7 +949,14 @@ const App = (() => {
       }
     }
     if (kind === 'attract' && (!camCar || camCar.finished)) camCar = race.cars.find(c => !c.finished) || race.cars[0];
-    if (kind === 'mp' && !me) camCar = Engine.rank(race)[0];
+    if (kind === 'mp' && (watching || !me)) {
+      // beobachteter Gleiter im Ziel oder weg: zum Bestplatzierten, der noch fährt
+      if (!specCar || specCar.finished || specCar.retired || !race.cars.includes(specCar)) {
+        const next = specCands()[0];
+        if (next || !specCar) { specCar = next || Engine.rank(race)[0]; hudCache['spec-name'] = null; }
+      }
+      camCar = specCar;
+    }
     const c = camCar;
     camH += Engine.wrapA(c.rh - camH) * (1 - Math.exp(-7 * dt));
     const boosting = c.boostT > 0 || c.dashT > 0 ? 1 : 0;
@@ -931,8 +971,9 @@ const App = (() => {
   let hudCache = {};
   function setText(id, v) { if (hudCache[id] !== v) { hudCache[id] = v; $(id).textContent = v; } }
   function hud(now) {
-    const c = me || camCar;
+    const c = watching || !me ? camCar : me;
     setText('hud-place', String(c.place));
+    if (watching) updateSpecName();
     if (kind === 'tt' && tt && tt.ghost) {
       const d = c.finished ? c.finishTime - tt.ghost.t : race.time > 0.5 ? ghostDelta() : null;
       setText('hud-delta', d == null ? '–' : fmtD(d));
@@ -1077,7 +1118,9 @@ const App = (() => {
     if ((done || timeout) && (myDoneAt || !me)) {
       resultFinal = true;
       Versus.endMatch();
+      setWatching(false);
       if (!resultShown) showResult();
+      show('ov-result', true);
       renderResult();
     }
   }

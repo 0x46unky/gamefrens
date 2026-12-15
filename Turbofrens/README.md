@@ -54,6 +54,7 @@ später nachgetragen.
 ## Mehrspieler
 Raum erstellen → Code oder Link (`?raum=ABCD`) an Freunde schicken → Gastgeber startet. Jeder rechnet seinen
 eigenen Gleiter (keine Eingabeverzögerung), der Gastgeber zusätzlich die Computer-Fahrer.
+Wer im Ziel ist, schaut den anderen zu: ◀ ▶ bzw. Pfeiltasten wechseln den Gleiter, 🏁 zeigt den Zwischenstand.
 
 ## Lokal starten
 Im Gamefrens-Ordner `python -m http.server 8000`, dann http://localhost:8000/Turbofrens/ öffnen.

@@ -6,7 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Ballerfrens</title>
-  <link rel="stylesheet" href="css/style.css?v=15">
+  <link rel="stylesheet" href="css/style.css?v=16">
 </head>
 <body>
   <header class="topbar">
@@ -44,6 +44,12 @@
         <button type="button" id="btn-pause" class="icon-btn hud-pause" data-i18n-title="pause" title="Pause">⏸</button>
       </div>
       <div id="hud-delta" class="hud-delta hidden"></div>
+      <!-- Zuschauen nach dem Ziel (Mehrspieler) -->
+      <div id="spec-bar" class="spec-bar hidden">
+        <button type="button" data-spec="-1" aria-label="◀">◀</button>
+        <span class="spec-name">👁 <b id="spec-name"></b></span>
+        <button type="button" data-spec="1" aria-label="▶">▶</button>
+      </div>
       <div id="count" class="count hidden"></div>
       <div id="toast" class="toast" role="status"></div>
 
@@ -240,20 +246,20 @@
 
   <p id="footer" class="footer">Ballerfrens</p>
 
-  <script src="js/config.js?v=15"></script>
-  <script src="js/i18n.js?v=15"></script>
-  <script src="js/maps.js?v=15"></script>
-  <script src="js/engine.js?v=15"></script>
-  <script src="js/gl.js?v=15"></script>
-  <script src="js/render.js?v=15"></script>
-  <script src="js/input.js?v=15"></script>
-  <script src="js/realtime.js?v=15"></script>
-  <script src="js/online.js?v=15"></script>
-  <script src="js/versus.js?v=15"></script>
-  <script src="js/net.js?v=15"></script>
-  <script src="js/ghost.js?v=15"></script>
-  <script src="js/preview.js?v=15"></script>
-  <script src="js/sound.js?v=15"></script>
-  <script src="js/app.js?v=15"></script>
+  <script src="js/config.js?v=16"></script>
+  <script src="js/i18n.js?v=16"></script>
+  <script src="js/maps.js?v=16"></script>
+  <script src="js/engine.js?v=16"></script>
+  <script src="js/gl.js?v=16"></script>
+  <script src="js/render.js?v=16"></script>
+  <script src="js/input.js?v=16"></script>
+  <script src="js/realtime.js?v=16"></script>
+  <script src="js/online.js?v=16"></script>
+  <script src="js/versus.js?v=16"></script>
+  <script src="js/net.js?v=16"></script>
+  <script src="js/ghost.js?v=16"></script>
+  <script src="js/preview.js?v=16"></script>
+  <script src="js/sound.js?v=16"></script>
+  <script src="js/app.js?v=16"></script>
 </body>
 </html>

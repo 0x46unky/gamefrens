@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Ballerfrens vN�
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v16** | Zuschauen im Mehrspieler-Rennen: nach dem eigenen Ziel folgt die Kamera dem Bestplatzierten, der noch fährt (oben „👁 Name · Tor n/m“, ◀ ▶ bzw. Pfeiltasten wechseln, springt weiter, wenn der Beobachtete ins Ziel kommt). Zuschauer ohne Ball (ab dem 9. Spieler) können so ebenfalls wechseln | – |
 | **v15** | Stärkeres Wabbeln: Bälle verformen sich beim Landen, Springen und auf Sprungfeldern etwa dreimal so deutlich (normale Landung ≈ 22 % platt statt 8 %) und federn länger nach (≈ 1,5 s statt 0,9 s) | – |
 | **v14** | Bestenliste mit Gerät: hinter jedem Eintrag 📱 (Handy, Touch-Steuerung) oder 🖥️ (PC, Tastatur/Maus). Gemeinsame Liste, aber je Spieler ein Eintrag pro Gerät; „Dein Platz“ zeigt beide. Bestwerte aus dem Browser werden einmal neu gemeldet. Fehler behoben: Nachmelden direkt nach dem Laden blieb in der Warteschlange liegen | `supabase/schema.sql`: Spalte `device`, `baller_submit` mit `p_device`, Liste und Platz je Gerät – eingespielt, alte Einträge ohne Gerät gelöscht |
 | **v13** | Bestenliste auch über 🏆 in der Titelzeile wie bei den anderen Gamefrens-Spielen: von überall erreichbar, ein laufendes Solo-Spiel wird angehalten, „Zurück“ führt dorthin zurück, wo man war | – |

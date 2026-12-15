@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Turbofrens vN�
 
 | Version | Neu |
 |---|---|
+| **v25** | Zuschauen im Mehrspieler: nach dem Ziel statt der Ergebnisliste die Kamera beim Bestplatzierten, der noch fährt (oben „👁 Platz. Name“, ◀ ▶ bzw. Pfeiltasten wechseln, springt weiter, wenn er ins Ziel kommt). 🏁 zeigt den Zwischenstand, dort „👁 Zuschauen“ zurück; am Rennende erscheint das Ergebnis. Zuschauer ohne Gleiter können ebenfalls wechseln. |
 | **v24** | Neue Touch-Steuerung für Handys (Standard): halbdurchsichtiger Joystick links, nur links/rechts und stufenlos; Bremse rechts oben, Gas darunter. Im Menü „Steuerung: Touch/Neigung“ (am PC ausgeblendet). Ersetzt das Lenken über die Bildhälften; wer Neigung gewählt hatte, behält sie. Ohne Neigungssensor geht es mit dem Joystick weiter. |
 | **v23** | Bestenliste auch über 🏆 in der Titelzeile wie bei den anderen Gamefrens-Spielen: von überall erreichbar, ein laufendes Solo-Rennen oder Zeitfahren wird angehalten, „Zurück“ führt dorthin zurück, wo man war. |
 | **v22** | Triebwerk leiser im Verhältnis zur Musik: gut 5 dB zurückgenommen, liegt im Rennen jetzt rund 9 dB unter der Musik (vorher knapp 4 dB). Übrige Geräusche (Boost, Leitplanke, Runden, Countdown) unverändert. |

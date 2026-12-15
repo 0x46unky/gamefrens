@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1c1230">
   <title>Turbofrens</title>
-  <link rel="stylesheet" href="css/style.css?v=24">
+  <link rel="stylesheet" href="css/style.css?v=25">
 </head>
 <body>
   <header class="topbar">
@@ -46,6 +46,13 @@
         </div>
         <div class="steer-bar"><div id="hud-steer" class="steer-dot"></div></div>
         <div id="toast" class="toast" role="status"></div>
+        <!-- Zuschauen nach dem Ziel (Mehrspieler) -->
+        <div id="spec-bar" class="spec-bar hidden">
+          <button type="button" data-spec="-1" aria-label="◀">◀</button>
+          <span class="spec-name">👁 <b id="spec-name"></b></span>
+          <button type="button" data-spec="1" aria-label="▶">▶</button>
+          <button type="button" id="btn-spec-result" data-i18n-title="standings" title="Zwischenstand">🏁</button>
+        </div>
         <div id="banner" class="banner"></div>
       </div>
 
@@ -196,6 +203,7 @@
           <p id="result-best" class="accent hidden" data-i18n="newBest">Neue Bestzeit!</p>
           <ol id="result-list" class="result-list"></ol>
           <p id="result-online" class="muted small"></p>
+          <button type="button" id="btn-watch" class="secondary big hidden">👁 <span data-i18n="watch">Zuschauen</span></button>
           <button type="button" id="btn-again" class="primary big" data-i18n="again">Nochmal</button>
           <button type="button" id="btn-menu" class="secondary big" data-i18n="menu">Menü</button>
         </div>
@@ -205,17 +213,17 @@
 
   <p id="footer" class="footer">Turbofrens</p>
 
-  <script src="js/config.js?v=24"></script>
-  <script src="js/online.js?v=24"></script>
-  <script src="js/i18n.js?v=24"></script>
-  <script src="js/tracks.js?v=24"></script>
-  <script src="js/engine.js?v=24"></script>
-  <script src="js/render.js?v=24"></script>
-  <script src="js/input.js?v=24"></script>
-  <script src="js/sound.js?v=24"></script>
-  <script src="js/music.js?v=24"></script>
-  <script src="js/realtime.js?v=24"></script>
-  <script src="js/versus.js?v=24"></script>
-  <script src="js/app.js?v=24"></script>
+  <script src="js/config.js?v=25"></script>
+  <script src="js/online.js?v=25"></script>
+  <script src="js/i18n.js?v=25"></script>
+  <script src="js/tracks.js?v=25"></script>
+  <script src="js/engine.js?v=25"></script>
+  <script src="js/render.js?v=25"></script>
+  <script src="js/input.js?v=25"></script>
+  <script src="js/sound.js?v=25"></script>
+  <script src="js/music.js?v=25"></script>
+  <script src="js/realtime.js?v=25"></script>
+  <script src="js/versus.js?v=25"></script>
+  <script src="js/app.js?v=25"></script>
 </body>
 </html>
