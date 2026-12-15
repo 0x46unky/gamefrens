@@ -18,7 +18,7 @@ Supabase-Projekt, daher gilt ein Spieler-Code überall.
 | Jumpfrens | Endlos-Läufer mit Doppelsprung, Tageslauf gegen die Geister der Freunde | [Jumpfrens/](Jumpfrens/) |
 | Bombfrens | Bomben-Labyrinth mit Extras, solo gegen Computer oder Mehrspieler 2–8 | [Bombfrens/](Bombfrens/) |
 | Turbofrens | Neon-Gleiterrennen in Mode-7-Optik mit 8 Strecken, Neigungssteuerung, solo gegen Computer oder Mehrspieler 2–8 | [Turbofrens/](Turbofrens/) |
-| Ballerfrens | Bunte Bälle mit Augen in einer 3D-Parkour-Arena (WebGL), schießen sich gegenseitig herunter; solo gegen Computer (Mehrspieler folgt) | [Ballerfrens/](Ballerfrens/) |
+| Ballerfrens | Bunte Bälle mit Augen in einer 3D-Parkour-Arena (WebGL), schießen sich gegenseitig herunter; solo gegen Computer oder Mehrspieler 2–8 | [Ballerfrens/](Ballerfrens/) |
 | 10 Jahre Die Unternehmensberater | Grußvideo als Retro-3D-Demo (kein Spiel), lässt sich als Video speichern | [Berater/](Berater/) |
 
 ## Lokal starten

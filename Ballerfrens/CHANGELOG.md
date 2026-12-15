@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Ballerfrens vN�
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v2** | Mehrspieler für 2–8 über Raum-Code oder Link: jeder rechnet seinen eigenen Ball, der Gastgeber rechnet Computer-Bälle (0–4 zum Auffüllen), entscheidet Treffer und zählt Punkte; Lobby, Revanche, Zuschauer ab dem 9. Spieler | – |
 | **v1** | Erste spielbare Fassung: 3D-Arena „Wolkenpark“ (WebGL), Bälle mit Augen, Hüpfen, Sprungfelder, Schüsse mit Zielhilfe, Wumms und Absturz, Solo gegen 1–5 Computer-Bälle mit Wegenetz, Handy-Steuerung im Querformat (Joystick links, Schusstaste rechts), Tastatur/Maus, eigene Töne | – |
 
 ## Neue Version veröffentlichen

@@ -8,7 +8,7 @@ WebGL, ohne Bibliotheken. Deutsch/Englisch.
 
 ## Lokal starten
 Im Gamefrens-Ordner (eine Ebene höher): `python -m http.server 8000` und http://localhost:8000/Ballerfrens/ öffnen.
-Test der Spiellogik: `node test/engine.test.js`.
+Tests: `node test/engine.test.js` (Spiellogik) und `node test/net.test.js` (Mehrspieler mit Verzögerung).
 
 ## Steuerung
 - **Handy (quer halten):** In der Mitte das Spielfeld. Links ein Kreis als Joystick: ziehen zum Rollen
@@ -22,9 +22,17 @@ Test der Spiellogik: `node test/engine.test.js`.
 - Wer von der Karte fällt, kommt nach 1,5 s wieder (2 s geschützt, Wumms wieder 0).
 - +1 Punkt für jeden Ball, den man herunterschießt (letzter Treffer innerhalb von 6 s), −1 für jeden eigenen Absturz.
 - **Solo:** 3 Minuten gegen 1–5 Computer-Bälle, Stärke leicht/mittel/schwer. Bestwert je Einstellung im Browser.
+- **Mehrspieler:** 2–8 Spieler, 3 Minuten; der Gastgeber kann mit Computer-Bällen auffüllen.
+
+## Mehrspieler
+Raum erstellen → Code oder Link (`?raum=ABCD`) an Freunde schicken → Gastgeber startet. Jeder rechnet seinen
+eigenen Ball (kein Verzug beim Rollen); der Gastgeber rechnet die Computer-Bälle, entscheidet Treffer und zählt
+die Punkte. Verlässt er den Raum, wird die Runde abgebrochen. Nutzt Supabase Realtime im selben Projekt wie die
+anderen Gamefrens-Spiele (öffentliche Kanäle, keine Tabellen nötig).
 
 ## Datenschutz
-Noch keine Daten an einen Server: Bestwerte und Einstellungen bleiben im Browser. Kein Tracking, keine Werbung,
+Bestwerte und Einstellungen bleiben im Browser. In Räumen gehen nur der gewählte Name, eine zufällige
+Sitzungs-ID und der Spielstand an die Mitspieler (Supabase Realtime, Frankfurt); gespeichert wird nichts. Kein Tracking, keine Werbung,
 keine externen Schriften.
 
 Plan und nächste Schritte: [PLAN.md](PLAN.md).

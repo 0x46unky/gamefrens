@@ -1,13 +1,14 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 1; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 2; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
   const SETUP_KEY = 'baller.setup';
   const SHARED_PLAYER_KEYS = ['fren.player', 'ratne.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'jump.player', 'bomb.player', 'turbo.player'];
   const BOT_NAMES = ['Murmel', 'Flummi', 'Knödel', 'Bommel', 'Klicker', 'Pompom', 'Kugelblitz'];
-  const ME = 'me';
+  let ME = 'me';                 // eigene Ball-ID (im Mehrspieler die Sitzungs-ID)
+  const NAME_KEY = 'baller.name';
 
   // ---------- Sprache ----------
   let lang = localStorage.getItem(LANG_KEY) || ((navigator.language || '').toLowerCase().startsWith('de') ? 'de' : 'en');
@@ -16,6 +17,9 @@
     document.documentElement.lang = lang;
     document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+    if (game && resultShown) renderResult();
+    if (Versus.room) renderLobby();
     document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
   }
   document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
@@ -41,7 +45,7 @@
   }
 
   // ---------- Einstellungen im Menü ----------
-  let setup = { bots: 3, skill: 'normal' };
+  let setup = { bots: 3, skill: 'normal', mpBots: 0 };
   try { setup = { ...setup, ...JSON.parse(localStorage.getItem(SETUP_KEY)) }; } catch (_) { /* Standard */ }
   function showSetup() {
     document.querySelectorAll('[data-bots]').forEach(b => b.classList.toggle('active', +b.dataset.bots === setup.bots));
@@ -63,7 +67,7 @@
   }
 
   // ---------- Overlays ----------
-  const overlays = ['ov-menu', 'ov-pause', 'ov-over'];
+  const overlays = ['ov-menu', 'ov-pause', 'ov-over', 'ov-lobby'];
   function show(id) { overlays.forEach(o => $(o).classList.toggle('hidden', o !== id)); }
 
   let toastTimer = 0;
@@ -93,7 +97,8 @@
 
   // ---------- Spiel ----------
   let game = null, paused = false, lastT = 0, demo = true;
-  const inputs = { [ME]: { mx: 0, mz: 0, jump: false, fire: false } };
+  let mode = 'solo', net = null, resultShown = false;
+  let inputs = {};
   const cam = { yaw: 0, pitch: 0.36, dist: 7.2, at: [0, 1, 0], manual: 0, eye: [0, 5, 10] };
   let lastCount = 4;
 
@@ -110,17 +115,28 @@
   }
 
   function startGame() {
-    Sound.unlock();
+    if (Versus.room) { leaveRoom(); }
+    ME = 'me';
     const players = [{ id: ME, name: playerName() || t('you') }];
     const names = BOT_NAMES.slice().sort(() => Math.random() - 0.5);
     for (let i = 0; i < setup.bots; i++) players.push({ id: 'b' + i, name: names[i], bot: setup.skill });
-    game = Engine.create({ players, seed: (Math.random() * 1e9) | 0 });
+    mode = 'solo'; net = null;
+    begin(Engine.create({ players, seed: (Math.random() * 1e9) | 0 }));
+  }
+
+  /** Spiel anzeigen und Steuerung starten (solo und Mehrspieler). */
+  function begin(g) {
+    Sound.unlock();
+    game = g;
+    inputs = ME ? { [ME]: { mx: 0, mz: 0, jump: false, fire: false } } : {};
     Render.setMap(game.map);
     demo = false;
     paused = false;
+    resultShown = false;
     lastCount = 4;
-    const me = game.balls[0];
+    const me = myBall() || game.balls[0];
     cam.yaw = me.face; cam.at = [me.p[0], me.p[1] + 0.6, me.p[2]]; cam.manual = 0;
+    document.body.classList.toggle('mp', mode === 'mp');
     Input.reset();
     show(null);
     $('hud-bar').classList.remove('hidden');
@@ -140,8 +156,11 @@
     }
   }
 
+  const myBall = () => game && game.balls.find(b => b.id === ME && !b.gone);
+
   function toMenu() {
-    document.body.classList.remove('playing');
+    mode = 'solo'; net = null;
+    document.body.classList.remove('playing', 'mp');
     $('hud-bar').classList.add('hidden');
     $('count').classList.add('hidden');
     show('ov-menu');
@@ -152,8 +171,11 @@
   }
 
   function setPause(on) {
-    if (demo || !game || game.phase === 'over') return;
-    paused = on;
+    if (demo || !game || resultShown) return;
+    // im Mehrspieler läuft das Spiel weiter, nur das Menü erscheint
+    paused = on && mode === 'solo';
+    $('btn-quit').textContent = t(mode === 'mp' ? 'leaveMatch' : 'quit');
+    $('btn-resume').classList.toggle('hidden', false);
     show(on ? 'ov-pause' : null);
     Input.reset();
   }
@@ -161,7 +183,7 @@
   function checkRotate() {
     const need = isTouch && portrait() && !demo;
     $('ov-rotate').classList.toggle('hidden', !need);
-    if (need && !paused) setPause(true);
+    if (need && $('ov-pause').classList.contains('hidden')) setPause(true);
   }
 
   // ---------- Ereignisse ----------
@@ -195,8 +217,24 @@
 
   function finish() {
     Sound.play.over();
-    const rank = Engine.ranking(game);
-    const me = game.balls.find(b => b.id === ME);
+    resultShown = true;
+    if (mode === 'mp') Versus.endMatch();
+    renderResult();
+    if (mode === 'solo') {
+      const me = myBall();
+      const best = getBest();
+      const isBest = best[bestKey()] == null || me.score > best[bestKey()];
+      if (isBest) { best[bestKey()] = me.score; localStorage.setItem(BEST_KEY, JSON.stringify(best)); }
+      $('over-best').classList.toggle('hidden', !isBest);
+    } else {
+      $('over-best').classList.add('hidden');
+    }
+    setTimeout(() => { if (resultShown) show('ov-over'); }, 700);
+  }
+
+  function renderResult() {
+    const rank = Engine.ranking(game).filter(b => !b.gone || b.score || b.kos);
+    const me = myBall();
     const list = $('over-list');
     list.innerHTML = '';
     rank.forEach((b, i) => {
@@ -209,12 +247,12 @@
       li.querySelector('.pts').textContent = b.score;
       list.appendChild(li);
     });
-    $('over-line').textContent = t('resultLine', { score: me.score, kos: me.kos, falls: me.falls });
-    const best = getBest();
-    const isBest = best[bestKey()] == null || me.score > best[bestKey()];
-    if (isBest) { best[bestKey()] = me.score; localStorage.setItem(BEST_KEY, JSON.stringify(best)); }
-    $('over-best').classList.toggle('hidden', !isBest);
-    setTimeout(() => show('ov-over'), 700);
+    $('over-line').textContent = me ? t('resultLine', { score: me.score, kos: me.kos, falls: me.falls }) : '';
+    const mp = mode === 'mp';
+    $('over-wait').classList.toggle('hidden', !mp || !!(net && net.final) || Versus.isHost());
+    $('btn-again').classList.toggle('hidden', mp && !Versus.isHost());
+    $('btn-again').textContent = t(mp ? 'rematch' : 'again');
+    $('btn-menu').textContent = t(mp ? 'backLobby' : 'menu');
   }
 
   // ---------- Kamera ----------
@@ -227,7 +265,7 @@
       focus = [0, 2, 0];
       cam.dist = 26; cam.pitch = 0.42;
     } else {
-      const me = game.balls.find(b => b.id === ME);
+      const me = myBall() || game.balls.find(b => !b.out && !b.gone) || game.balls[0];
       cam.dist = portrait() ? 8.5 : 7.2;
       cam.pitch = 0.36;
       focus = me.out > 0 ? cam.at : [me.p[0], me.p[1] + 0.6, me.p[2]];
@@ -269,7 +307,7 @@
   // ---------- Anzeigen ----------
   function updateHud() {
     if (demo) return;
-    const me = game.balls.find(b => b.id === ME);
+    const me = myBall();
     if (game.phase === 'count') {
       const n = Math.ceil(game.countdown);
       if (n !== lastCount && n > 0) {
@@ -281,10 +319,11 @@
     }
     const left = Math.max(0, game.duration - game.time);
     $('hud-time').textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
+    if (!me) return;
     $('hud-score').textContent = me.score;
     $('hud-wumms').textContent = `${me.wumms}%`;
     $('hud-wumms').style.color = me.wumms > 80 ? '#ff7a7a' : me.wumms > 40 ? '#ffd84a' : '#fff';
-    const rank = Engine.ranking(game);
+    const rank = Engine.ranking(game).filter(b => !b.gone);
     $('hud-place').textContent = `${rank.indexOf(me) + 1}/${rank.length}`;
   }
 
@@ -294,7 +333,7 @@
     lastT = now;
     const inp = Input.read();
     if (game && !paused) {
-      if (!demo) {
+      if (!demo && inputs[ME]) {
         // Joystick relativ zur Kamera: vor = Blickrichtung, rechts = rechts im Bild
         const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);
         const i = inputs[ME];
@@ -303,8 +342,10 @@
         if (inp.jump) i.jump = true;
         i.fire = inp.fire;
       }
+      if (net) net.smooth(dt, now);
       Engine.update(game, inputs, dt);
       handleEvents(game.events);
+      if (net) { net.afterStep(game.events); net.update(dt); }
       game.events.length = 0;
       if (demo && game.time > 300) newDemo();
     }
@@ -318,9 +359,12 @@
 
   // ---------- Knöpfe ----------
   $('btn-play').addEventListener('click', startGame);
-  $('btn-again').addEventListener('click', startGame);
-  $('btn-menu').addEventListener('click', toMenu);
-  $('btn-quit').addEventListener('click', () => { paused = false; toMenu(); });
+  $('btn-again').addEventListener('click', () => { if (mode === 'mp') startMatch(); else startGame(); });
+  $('btn-menu').addEventListener('click', () => { if (mode === 'mp') toLobby(); else toMenu(); });
+  $('btn-quit').addEventListener('click', () => {
+    paused = false;
+    if (mode === 'mp') { Versus.send('quit', {}); Versus.endMatch(); toLobby(); } else toMenu();
+  });
   $('btn-resume').addEventListener('click', () => { if (!(isTouch && portrait())) setPause(false); });
   $('btn-pause').addEventListener('click', () => setPause(true));
   $('btn-mute').addEventListener('click', () => { $('btn-mute').textContent = Sound.toggle() ? '🔇' : '🔊'; });
@@ -332,8 +376,164 @@
     if (paused) { if (!(isTouch && portrait())) setPause(false); } else setPause(true);
   });
 
+  // ---------- Mehrspieler ----------
+  function myName() {
+    return (playerName() || $('input-name').value.trim()).slice(0, 20);
+  }
+
+  async function enterRoom(code) {
+    $('menu-error').textContent = '';
+    const name = myName();
+    if (name.length < 2) {
+      $('menu-error').textContent = t('errName');
+      $('name-field').classList.remove('hidden');
+      $('input-name').focus();
+      return;
+    }
+    if (!playerName()) localStorage.setItem(NAME_KEY, name);
+    Sound.unlock();
+    $('btn-create-room').disabled = true;
+    try {
+      const room = await Versus.join(code, name);
+      const q = new URLSearchParams(location.search);
+      q.set('raum', room);
+      history.replaceState(null, '', `${location.pathname}?${q}`);
+      toLobby();
+    } catch (err) {
+      console.warn(err);
+      $('menu-error').textContent = t('connErr');
+      await Versus.leave();
+    } finally {
+      $('btn-create-room').disabled = false;
+    }
+  }
+
+  function leaveRoom() {
+    Versus.leave();
+    history.replaceState(null, '', location.pathname);
+  }
+
+  function toLobby() {
+    if (!Versus.room) { toMenu(); return; }
+    mode = 'mp'; net = null; resultShown = false;
+    document.body.classList.remove('playing');
+    $('hud-bar').classList.add('hidden');
+    $('count').classList.add('hidden');
+    if (!demo) newDemo();
+    show('ov-lobby');
+    renderLobby();
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    setTimeout(resize, 50);
+  }
+
+  function renderLobby() {
+    if (!Versus.room) return;
+    $('lobby-code').textContent = Versus.room;
+    const ul = $('lobby-players');
+    ul.innerHTML = '';
+    const mem = Versus.members();
+    mem.forEach((m, i) => {
+      const li = document.createElement('li');
+      if (m.id === Versus.me.id) li.className = 'me';
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.background = i < Versus.MAX_PLAYERS ? Engine.COLORS[i % Engine.COLORS.length] : 'transparent';
+      const nm = document.createElement('span');
+      nm.className = 'nm';
+      nm.textContent = (i === 0 ? '★ ' : '') + m.name + (m.id === Versus.me.id ? ` (${t('you')})` : '');
+      const tag = document.createElement('span');
+      tag.className = 'sub';
+      tag.textContent = i >= Versus.MAX_PLAYERS ? t('spectator') : m.matchId ? t('playing') : '';
+      li.append(dot, nm, tag);
+      ul.appendChild(li);
+    });
+    const host = Versus.isHost();
+    const humans = Math.min(Versus.MAX_PLAYERS, mem.length);
+    const maxBots = Versus.MAX_PLAYERS - humans;
+    document.querySelectorAll('[data-mpbots]').forEach(b => {
+      b.classList.toggle('active', +b.dataset.mpbots === Math.min(setup.mpBots, maxBots));
+      b.disabled = +b.dataset.mpbots > maxBots;
+    });
+    document.querySelectorAll('[data-mpskill]').forEach(b => b.classList.toggle('active', b.dataset.mpskill === setup.skill));
+    $('lobby-host').classList.toggle('hidden', !host);
+    $('btn-start').classList.toggle('hidden', !host || mem.length < 2 || Versus.busy);
+    $('lobby-info').textContent = Versus.busy ? t('busy')
+      : mem.length < 2 ? t('needTwo') : host ? '' : t('waitHost', { name: mem[0].name });
+  }
+
+  function startMatch() {
+    if (!Versus.isHost()) return;
+    const maxBots = Versus.MAX_PLAYERS - Math.min(Versus.MAX_PLAYERS, Versus.members().length);
+    // Rundendauer: 3 Minuten (zum Ausprobieren per ?dauer=Sekunden kürzer)
+    const opts = { bots: Math.min(setup.mpBots, maxBots), skill: setup.skill, duration: +new URLSearchParams(location.search).get('dauer') || 180 };
+    if (!Versus.start(opts)) {
+      // Mitspieler noch in der alten Runde: kurz warten
+      setTimeout(() => { if (Versus.isHost() && !Versus.busy) Versus.start(opts); }, 1500);
+    }
+  }
+
+  function startMp(m) {
+    const host = m.host === Versus.me.id;
+    const players = m.players.map(p => ({ id: p.id, name: p.name, remote: p.id !== Versus.me.id }));
+    // Computer-Bälle: Namen aus dem Seed, damit alle dieselben sehen
+    for (let i = 0; i < m.bots; i++) {
+      players.push({ id: 'b' + i, name: BOT_NAMES[(m.seed + i) % BOT_NAMES.length], bot: m.skill, remote: !host });
+    }
+    ME = m.spectator ? null : Versus.me.id;
+    mode = 'mp';
+    const g = Engine.create({ players, seed: m.seed, authority: host, duration: m.duration });
+    net = Net.create(g, { meId: ME, hostId: m.host, isHost: host, send: (ev, payload) => Versus.send(ev, payload) });
+    begin(g);
+  }
+
+  document.querySelectorAll('[data-mpbots]').forEach(b => b.addEventListener('click', () => {
+    setup.mpBots = +b.dataset.mpbots; localStorage.setItem(SETUP_KEY, JSON.stringify(setup)); renderLobby();
+  }));
+  document.querySelectorAll('[data-mpskill]').forEach(b => b.addEventListener('click', () => {
+    setup.skill = b.dataset.mpskill; localStorage.setItem(SETUP_KEY, JSON.stringify(setup)); renderLobby(); showSetup();
+  }));
+  $('btn-create-room').addEventListener('click', () => enterRoom(''));
+  $('form-join').addEventListener('submit', e => {
+    e.preventDefault();
+    const code = Versus.normalizeCode($('input-room').value);
+    if (code.length >= 4) enterRoom(code);
+  });
+  $('btn-start').addEventListener('click', startMatch);
+  $('btn-leave').addEventListener('click', () => { leaveRoom(); toMenu(); });
+  $('btn-copy-link').addEventListener('click', async () => {
+    const url = `${location.origin}${location.pathname}?raum=${Versus.room}`;
+    try {
+      if (navigator.share && isTouch) await navigator.share({ title: 'Ballerfrens', url });
+      else { await navigator.clipboard.writeText(url); toast(t('copied'), 'good'); }
+    } catch (_) { /* abgebrochen */ }
+  });
+
+  Versus.on('change', () => { if (!$('ov-lobby').classList.contains('hidden')) renderLobby(); });
+  Versus.on('status', s => {
+    if (s === 'reconnecting') toast(t('reconnecting'));
+    if (s === 'error') toast(t('connErr'), 'bad');
+  });
+  Versus.on('start', m => startMp(m));
+  Versus.on('game', ({ event, data }) => {
+    if (mode !== 'mp' || !net || !game) return;
+    if (event === 'quit') { net.gone(data.id); return; }
+    const r = net.receive(event, data, performance.now());
+    if (r === 'final' && resultShown) renderResult();
+  });
+  Versus.on('gone', id => {
+    if (mode !== 'mp' || !net || !game) return;
+    net.gone(id);
+    const m = Versus.match;
+    if (m && id === m.host && !resultShown) {
+      toast(t('hostLeft'), 'bad');
+      Versus.endMatch();
+      setTimeout(toLobby, 1500);
+    }
+  });
+  window.addEventListener('beforeunload', () => { if (Versus.room) Versus.leave(); });
+
   // für Tests im Browser (nur lesen)
-  window.Ballerfrens = { get game() { return game; }, get cam() { return cam; } };
+  window.Ballerfrens = { get game() { return game; }, get cam() { return cam; }, get me() { return ME; } };
 
   $('footer').textContent = `Ballerfrens v${APP_VERSION}`;
   applyLang();
@@ -341,5 +541,15 @@
   updateBest();
   newDemo();
   resize();
+  // Name für Räume (nur nötig ohne Gamefrens-Spieler)
+  $('input-name').value = localStorage.getItem(NAME_KEY) || '';
+  $('name-field').classList.toggle('hidden', !!playerName());
+  // Einladungslink ?raum=ABCD
+  const invite = new URLSearchParams(location.search).get('raum');
+  if (invite) {
+    $('input-room').value = Versus.normalizeCode(invite);
+    if (myName().length >= 2) enterRoom(invite);
+    else { $('name-field').classList.remove('hidden'); $('input-name').focus(); }
+  }
   requestAnimationFrame(loop);
 })();

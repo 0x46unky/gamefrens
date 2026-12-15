@@ -6,7 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Ballerfrens</title>
-  <link rel="stylesheet" href="css/style.css?v=1">
+  <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
   <header class="topbar">
@@ -68,8 +68,51 @@
         <p class="controls-hint touch-only" data-i18n="controlsTouch"></p>
         <p class="controls-hint mouse-only" data-i18n="controlsKeys"></p>
         <p class="controls-hint" data-i18n="rules"></p>
-        <p class="muted small" data-i18n="soon"></p>
+        <hr>
+        <h3 class="sub-title" data-i18n="mpTitle">Multiplayer</h3>
+        <label id="name-field" class="field hidden">
+          <span data-i18n="yourName">Your name</span>
+          <input id="input-name" maxlength="20" autocomplete="nickname">
+        </label>
+        <div class="row">
+          <button type="button" id="btn-create-room" class="secondary" data-i18n="createRoom">Create room</button>
+          <form id="form-join" class="row-input">
+            <input id="input-room" maxlength="6" autocomplete="off" spellcheck="false" data-i18n-placeholder="roomCode" placeholder="Room code">
+            <button type="submit" class="secondary" data-i18n="joinRoom">Join</button>
+          </form>
+        </div>
         <p id="menu-error" class="error" role="alert"></p>
+      </div>
+
+      <!-- Lobby -->
+      <div id="ov-lobby" class="overlay hidden">
+        <span class="muted small" data-i18n="room">Room</span>
+        <h2 class="room-code" id="lobby-code">----</h2>
+        <button type="button" id="btn-copy-link" class="link" data-i18n="copyLink">Copy link</button>
+        <ul id="lobby-players" class="results lobby-players"></ul>
+        <div id="lobby-host" class="lobby-host hidden">
+          <div class="choice">
+            <span class="choice-label" data-i18n="compBalls">Computer</span>
+            <div class="chips">
+              <button type="button" data-mpbots="0">0</button><button type="button" data-mpbots="1">1</button>
+              <button type="button" data-mpbots="2">2</button><button type="button" data-mpbots="3">3</button>
+              <button type="button" data-mpbots="4">4</button>
+            </div>
+          </div>
+          <div class="choice">
+            <span class="choice-label" data-i18n="strength">Strength</span>
+            <div class="chips">
+              <button type="button" data-mpskill="easy" data-i18n="easy">Easy</button>
+              <button type="button" data-mpskill="normal" data-i18n="normal">Normal</button>
+              <button type="button" data-mpskill="hard" data-i18n="hard">Hard</button>
+            </div>
+          </div>
+        </div>
+        <p id="lobby-info" class="muted"></p>
+        <div class="row">
+          <button type="button" id="btn-start" class="primary big hidden" data-i18n="start">Start</button>
+          <button type="button" id="btn-leave" class="secondary" data-i18n="leave">Leave room</button>
+        </div>
       </div>
 
       <!-- Pause -->
@@ -85,6 +128,7 @@
         <p id="over-best" class="accent hidden" data-i18n="newBest">New best!</p>
         <ol id="over-list" class="results"></ol>
         <p id="over-line" class="muted"></p>
+        <p id="over-wait" class="muted small hidden" data-i18n="waitFinal"></p>
         <div class="row">
           <button type="button" id="btn-again" class="primary big" data-i18n="again">Play again</button>
           <button type="button" id="btn-menu" class="secondary" data-i18n="menu">Menu</button>
@@ -106,13 +150,17 @@
 
   <p id="footer" class="footer">Ballerfrens</p>
 
-  <script src="js/i18n.js?v=1"></script>
-  <script src="js/maps.js?v=1"></script>
-  <script src="js/engine.js?v=1"></script>
-  <script src="js/gl.js?v=1"></script>
-  <script src="js/render.js?v=1"></script>
-  <script src="js/input.js?v=1"></script>
-  <script src="js/sound.js?v=1"></script>
-  <script src="js/app.js?v=1"></script>
+  <script src="js/config.js?v=2"></script>
+  <script src="js/i18n.js?v=2"></script>
+  <script src="js/maps.js?v=2"></script>
+  <script src="js/engine.js?v=2"></script>
+  <script src="js/gl.js?v=2"></script>
+  <script src="js/render.js?v=2"></script>
+  <script src="js/input.js?v=2"></script>
+  <script src="js/realtime.js?v=2"></script>
+  <script src="js/versus.js?v=2"></script>
+  <script src="js/net.js?v=2"></script>
+  <script src="js/sound.js?v=2"></script>
+  <script src="js/app.js?v=2"></script>
 </body>
 </html>

@@ -17,6 +17,7 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 | Steuerung Handy | Querformat. Links ein Kreis als Joystick (bewegt relativ zur Kamera), kurzes Tippen auf den Kreis = Hüpfen. Mitte Spielfeld, rechts nur die Schusstaste (gedrückt halten = Dauerfeuer) | gewünscht |
 | Steuerung PC | WASD/Pfeile rollen, Leertaste hüpfen, J/K/Enter oder linke Maustaste schießen, Q/E oder Maus ziehen dreht die Kamera, P/Esc Pause | |
 | Physik | Kugel gegen gedrehte Quader (OBB), feste Schrittweite 1/120 s, Schwerkraft 22 m/s², Sprung 9 m/s (≈ 1,8 m hoch), Sprungfelder 17 m/s | einfache, stabile Rechnung ohne Bibliothek; Spiellogik ohne DOM (für Mehrspieler und Node-Tests) |
+| Mehrspieler | Wie Turbofrens: **jeder rechnet seinen eigenen Ball** und sendet 12×/s Position/Tempo/Blickrichtung. Der Gastgeber (älteste Sitzung) rechnet zusätzlich die Computer-Bälle, **entscheidet Treffer** und führt die Punkte. Fremde Bälle werden vorausgerechnet und geglättet; Zusammenstöße schieben nur den eigenen Ball | Rollen und Hüpfen ohne Verzögerung; ein einziger Schiedsrichter für Treffer und Punkte, damit alle denselben Stand sehen |
 | Computer-Bälle | Wegenetz wird aus der Karte erzeugt (Punkte auf begehbaren Flächen, Kanten zum Rollen, Springen, Sprungfeld), A* zum Ziel, schießen mit Zielfehler | fühlt sich nach Absicht an, ohne dass die Karte von Hand beschriftet werden muss |
 
 ## Regeln (Werte in `js/engine.js`, `RULES`)
@@ -25,6 +26,17 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 - Treffer: Wumms +11 %, Stoß 4 m/s + 0,1 × Wumms (dazu etwas nach oben), 0,25 s weniger Kontrolle.
 - Absturz unter y = −18: raus, Neustart nach 1,5 s an einem freien Startpunkt, 2 s geschützt, Wumms auf 0.
 - **Solo:** 3 Minuten gegen 1–5 Computer-Bälle (Stärke wählbar).
+- **Mehrspieler:** 2–8 Spieler, 3 Minuten, der Gastgeber kann mit 0–4 Computer-Bällen auffüllen (höchstens 8 Bälle).
+
+## Mehrspieler-Ablauf
+1. Raum anlegen → 4-stelliger Code + Link (`?raum=ABCD`); Gastgeber = älteste Sitzung. Mehr als 8 schauen zu.
+2. `start` (Gastgeber → alle): Seed, Spielerliste, Anzahl/Stärke der Computer-Bälle, Dauer. 3 s Countdown.
+3. `ball` (jeder Mitspieler, 12×/s): eigener Stand `[x, y, z, vx, vy, vz, Blick, raus, geschützt, Wumms]`.
+4. `bots` (Gastgeber, 12×/s): Computer-Bälle `c`, eigener Ball `h`, 3×/s Punkte `s`; am Ende dreimal mit `fin`.
+5. `shot` (wer den Ball rechnet): neuer Schuss mit Startpunkt und Tempo; die anderen holen ~60 ms Laufzeit nach.
+6. `hit` (Gastgeber): Treffer mit Richtung und neuem Wumms – nur beim Besitzer des getroffenen Balls wirkt der Stoß.
+7. `fall` (wer den Ball rechnet): Absturz mit dem letzten Treffer; der Gastgeber zählt die Punkte.
+8. `quit`: Mitspieler verlässt die Runde; Verlässt der Gastgeber den Raum, wird die Runde abgebrochen.
 
 ## Schritte
 1. ✅ Plan, Ordner, Eintrag im Hauptmenü
@@ -32,7 +44,11 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 3. ✅ WebGL-Renderer: Karte mit Kanten, Bälle mit Augen, Schatten, Schüsse, Treffer-Wölkchen, Abgrund mit Raster
 4. ✅ Steuerung: Joystick + Tippen zum Hüpfen links, Schusstaste rechts, Kamera wischen; Tastatur/Maus
 5. ✅ Computer-Bälle (Wegenetz + A*), Solo-Runde mit Countdown, Ergebnis, Bestwert im Browser
-6. ⬜ Mehrspieler 2–8 wie Tankfrens/Turbofrens: Raum-Code, Gastgeber rechnet, Supabase Realtime
+6. ✅ Mehrspieler 2–8 wie Turbofrens: Raum-Code und Link, Lobby, Computer-Bälle zum Auffüllen, Revanche
+   - ✅ Node-Test (`test/net.test.js`): Gastgeber + 2 Mitspieler + 2 Computer-Bälle mit 40–140 ms Verzögerung –
+     gleicher Endstand bei allen, Treffer kommen beim Besitzer an, Gastgeber sieht Mitspieler im Mittel 0,65 m daneben
+   - ✅ Browser-Test mit zwei Tabs (Realtime durch BroadcastChannel ersetzt): Lobby, Runde, Ergebnis, Revanche
+   - ⬜ Mit echten Geräten über Supabase Realtime testen
 7. ⬜ Spieler-Code und Bestenliste (Supabase, `supabase/schema.sql`)
 8. ⬜ Weitere Karten (z. B. Turm, Brücken, bewegliche Plattformen), Kartenwahl im Menü
 9. ⬜ Spielwerte nach echten Runden abstimmen
@@ -48,6 +64,11 @@ js/gl.js         Kleine WebGL-Hilfen (Matrizen, Shader, Puffer)
 js/render.js     Zeichnen der Welt und der Namen/Wumms-Anzeigen
 js/input.js      Joystick, Schusstaste, Kamera wischen, Tastatur, Maus
 js/sound.js      Töne per WebAudio
-js/app.js        Verbindet alles (Menü, Countdown, Spielschleife, Ergebnis)
+js/config.js     Supabase-Projekt und öffentlicher Schlüssel (nur Realtime)
+js/realtime.js   Minimaler Supabase-Realtime-Client (WebSocket, Broadcast)
+js/versus.js     Räume, Lobby, Rundenstart
+js/net.js        Mehrspieler-Abgleich ohne DOM (eigener Ball, Computer-Bälle, Treffer, Punkte)
+js/app.js        Verbindet alles (Menü, Lobby, Countdown, Spielschleife, Ergebnis)
 test/engine.test.js  Node-Test der Spiellogik
+test/net.test.js     Node-Test des Mehrspieler-Abgleichs mit Verzögerung
 ```

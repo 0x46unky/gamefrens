@@ -227,23 +227,29 @@ const Engine = (() => {
   /**
    * players: [{ id, name, color?, bot?: 'easy'|'normal'|'hard' }]
    */
-  function create({ mapId = 'park', players, seed = 1, duration = RULES.duration }) {
+  /**
+   * players: [{ id, name, color?, bot?: 'easy'|'normal'|'hard', remote?: true }]
+   * remote: Ball wird anderswo gerechnet (Mehrspieler) und nur über das Netz gesetzt.
+   * authority: dieses Spiel entscheidet Treffer und Punkte (solo und beim Gastgeber).
+   */
+  function create({ mapId = 'park', players, seed = 1, duration = RULES.duration, authority = true }) {
     const map = buildMap(MAPS_REF.byId(mapId));
     const random = rng(seed);
     const g = {
       map, random, time: 0, phase: 'count', countdown: RULES.countdown, duration,
-      balls: [], shots: [], events: [], nextShot: 1, step: 0,
+      balls: [], shots: [], events: [], nextShot: 1, step: 0, authority,
     };
     const order = map.spawns.map((_, i) => i);
     players.forEach((pl, i) => {
       const sp = map.spawns[order[i % order.length]];
       g.balls.push({
         id: pl.id, name: pl.name, color: pl.color || COLORS[i % COLORS.length], bot: pl.bot || null,
+        ctrl: pl.remote ? 'remote' : pl.bot ? 'bot' : 'local',
         p: sp.slice(), v: [0, 0, 0], face: Math.atan2(-sp[0], -sp[2]),
         wumms: 0, ground: false, gn: [0, 1, 0], coyote: 0, jumpBuf: 0, fireCd: 0, stun: 0,
         out: 0, prot: RULES.protect, score: 0, kos: 0, falls: 0, hits: 0,
         lastHitBy: null, lastHitT: -99, spin: [0, 0, 0],
-        ai: pl.bot ? { path: null, repath: 0, target: null, stuck: 0, lastP: sp.slice(), fireWait: 1 + random(), strafe: random() < 0.5 ? 1 : -1, jumpHold: 0 } : null,
+        ai: pl.bot && !pl.remote ? { path: null, repath: 0, target: null, stuck: 0, lastP: sp.slice(), fireWait: 1 + random(), strafe: random() < 0.5 ? 1 : -1, jumpHold: 0 } : null,
       });
     });
     return g;
@@ -308,9 +314,10 @@ const Engine = (() => {
     // nicht durch eine Wand direkt vor dem Ball schießen
     if (!lineClear(g.map, b.p, origin)) origin.splice(0, 3, b.p[0], b.p[1] + 0.15, b.p[2]);
     const d = aimDir(g, b, origin);
-    g.shots.push({ id: g.nextShot++, owner: b.id, color: b.color, p: origin, v: d.map(x => x * RULES.shotSpeed), life: RULES.shotLife });
+    const shot = { key: b.id + '#' + g.nextShot++, owner: b.id, color: b.color, p: origin, v: d.map(x => x * RULES.shotSpeed), life: RULES.shotLife };
+    g.shots.push(shot);
     b.fireCd = RULES.fireCooldown + (b.bot ? BOT_SKILL[b.bot].fireExtra * (0.5 + g.random()) : 0);
-    emit(g, { t: 'shot', id: b.id, p: origin.slice() });
+    emit(g, { t: 'shot', id: b.id, key: shot.key, p: origin.slice(), v: shot.v.slice() });
   }
 
   function hitBall(g, target, by, dir, power = 1) {
@@ -328,11 +335,47 @@ const Engine = (() => {
 
   function knockOut(g, b) {
     b.out = RULES.respawnDelay;
-    b.falls++;
     const by = b.lastHitBy != null && g.time - b.lastHitT < RULES.creditTime ? g.balls.find(o => o.id === b.lastHitBy) : null;
-    if (by && by !== b) { by.score++; by.kos++; }
-    b.score--;
-    emit(g, { t: 'fall', id: b.id, by: by ? by.id : null, p: b.p.slice() });
+    if (g.authority) scoreFall(g, b.id, by ? by.id : null);
+    emit(g, { t: 'fall', id: b.id, by: by && by !== b ? by.id : null, p: b.p.slice() });
+  }
+
+  /** Punkte für einen Absturz (nur wer entscheidet: solo/Gastgeber). */
+  function scoreFall(g, id, byId) {
+    const b = g.balls.find(o => o.id === id);
+    if (!b) return;
+    const by = byId != null && byId !== id ? g.balls.find(o => o.id === byId) : null;
+    b.falls++; b.score--;
+    if (by) { by.score++; by.kos++; }
+    if (b.ctrl === 'remote') b.wumms = 0;
+  }
+
+  /** Schuss aus dem Netz übernehmen (Mitspieler oder Computer-Ball des Gastgebers). */
+  function addShot(g, { key, owner, p, v, age = 0 }) {
+    if (g.shots.some(s => s.key === key)) return;
+    const o = g.balls.find(b => b.id === owner);
+    const s = { key, owner, color: o ? o.color : '#ffffff', p: p.slice(), v: v.slice(), life: RULES.shotLife };
+    g.shots.push(s);
+    // Laufzeit im Netz nachholen (höchstens 0,15 s), damit der Schuss nicht hinterherhinkt
+    if (age > 0) for (let t = 0; t < Math.min(age, 0.15); t += RULES.dt) {
+      s.v[1] -= RULES.shotGravity * RULES.dt;
+      s.p[0] += s.v[0] * RULES.dt; s.p[1] += s.v[1] * RULES.dt; s.p[2] += s.v[2] * RULES.dt;
+    }
+  }
+  const removeShot = (g, key) => { g.shots = g.shots.filter(s => s.key !== key); };
+
+  /** Treffer, den der Gastgeber gemeldet hat: beim Besitzer des Balls wirkt der Stoß, sonst nur die Anzeige. */
+  function applyHit(g, { victim, by, dir, w, key, p }) {
+    const b = g.balls.find(o => o.id === victim);
+    if (key) removeShot(g, key);
+    if (!b) return;
+    if (b.ctrl !== 'remote' && b.out <= 0) {
+      b.wumms = Math.max(0, w - RULES.wummsPerHit);
+      hitBall(g, b, g.balls.find(o => o.id === by) || null, dir);
+    } else {
+      b.wumms = w;
+    }
+    emit(g, { t: 'hit', id: victim, by, p: p || b.p.slice(), w, net: true });
   }
 
   function respawn(g, b) {
@@ -417,7 +460,10 @@ const Engine = (() => {
     b.spin[2] -= b.v[0] * dt / R.radius;
 
     if (playing && inp.fire && b.fireCd <= 0) fire(g, b);
-    if (b.p[1] < g.map.killY) knockOut(g, b);
+    if (b.p[1] < g.map.killY) {
+      if (playing) knockOut(g, b);
+      else { b.out = 1e9; b.v = [0, 0, 0]; }   // nach Spielende zählt nichts mehr
+    }
   }
 
   function collideBalls(g) {
@@ -432,14 +478,17 @@ const Engine = (() => {
         const d = len(dx, dy, dz);
         if (d >= r2 || d < 1e-6) continue;
         const nx = dx / d, ny = dy / d, nz = dz / d;
+        // Fremd gerechnete Bälle (Mitspieler) bewegt nur ihr Besitzer; jeder schiebt seinen eigenen.
+        const ma = a.ctrl !== 'remote', mb = b.ctrl !== 'remote';
+        if (!ma && !mb) continue;
         const push = (r2 - d) / 2;
-        a.p[0] -= nx * push; a.p[1] -= ny * push; a.p[2] -= nz * push;
-        b.p[0] += nx * push; b.p[1] += ny * push; b.p[2] += nz * push;
+        if (ma) { a.p[0] -= nx * push; a.p[1] -= ny * push; a.p[2] -= nz * push; }
+        if (mb) { b.p[0] += nx * push; b.p[1] += ny * push; b.p[2] += nz * push; }
         const rv = (b.v[0] - a.v[0]) * nx + (b.v[1] - a.v[1]) * ny + (b.v[2] - a.v[2]) * nz;
         if (rv >= 0) continue;
         const j2 = -rv * 0.85;            // elastisch mit etwas Verlust
-        a.v[0] -= nx * j2; a.v[1] -= ny * j2; a.v[2] -= nz * j2;
-        b.v[0] += nx * j2; b.v[1] += ny * j2; b.v[2] += nz * j2;
+        if (ma) { a.v[0] -= nx * j2; a.v[1] -= ny * j2; a.v[2] -= nz * j2; }
+        if (mb) { b.v[0] += nx * j2; b.v[1] += ny * j2; b.v[2] += nz * j2; }
         if (-rv > 5) {
           // kräftiger Rempler zählt als Treffer für den Schnelleren
           const va = a.v[0] * nx + a.v[2] * nz, vb = -(b.v[0] * nx + b.v[2] * nz);
@@ -475,10 +524,13 @@ const Engine = (() => {
       if (hitBall_) {
         if (hitBall_.prot > 0) {
           emit(g, { t: 'shield', id: hitBall_.id, p: s.p.slice() });
-        } else {
+        } else if (g.authority) {
           const by = g.balls.find(o => o.id === s.owner);
           hitBall(g, hitBall_, by, s.v);
-          emit(g, { t: 'hit', id: hitBall_.id, by: s.owner, p: s.p.slice(), w: hitBall_.wumms });
+          emit(g, { t: 'hit', id: hitBall_.id, by: s.owner, p: s.p.slice(), w: hitBall_.wumms, key: s.key, dir: s.v.slice() });
+        } else {
+          // Mitspieler: Treffer entscheidet der Gastgeber; hier verschwindet die Kugel nur
+          emit(g, { t: 'poof', p: s.p.slice(), color: s.color });
         }
         continue;
       }
@@ -636,6 +688,7 @@ const Engine = (() => {
       if (g.time >= g.duration) { g.phase = 'over'; emit(g, { t: 'over' }); }
     }
     for (const b of g.balls) {
+      if (b.ctrl === 'remote') continue;
       const inp = b.ai ? botInput(g, b, dt) : (inputs[b.id] || {});
       stepBall(g, b, inp, dt);
     }
@@ -648,7 +701,7 @@ const Engine = (() => {
 
   let MAPS_REF = typeof MAPS !== 'undefined' ? MAPS : null;
   return {
-    RULES, BOT_SKILL, COLORS, create, update, tick, ranking,
+    RULES, BOT_SKILL, COLORS, create, update, tick, ranking, addShot, removeShot, applyHit, scoreFall,
     buildMap, raycast, groundAt, lineClear, findPath, nearestNode, sphereBox,
     _setMaps(m) { MAPS_REF = m; },
   };
