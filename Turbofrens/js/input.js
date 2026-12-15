@@ -1,6 +1,7 @@
 // Steuerung.
-// - Neigung: Schwerkraft in der Bildschirmebene (aus deviceorientation beta/gamma, umgerechnet auf die aktuelle
-//   Bildschirmdrehung). Funktioniert wie ein Lenkrad (Gerät vor sich, drehen) und auch flach gehalten (kippen).
+// - Neigung: Schwerkraft in der Bildschirmebene (aus deviceorientation beta/gamma, ersatzweise aus devicemotion
+//   accelerationIncludingGravity; umgerechnet auf die aktuelle Bildschirmdrehung). Funktioniert wie ein Lenkrad
+//   (Gerät vor sich, drehen) und auch flach gehalten (kippen).
 //   Voller Einschlag bei TILT_FULL Grad (v3: 15°, vorher 24°).
 // - Knöpfe über dem Spielfeld: Gas (rechts unten), Bremse (links unten). Doppeltipp auf Gas oder ins Bild = Boost.
 // - Ohne Neigungssensor auf Touch: linke/rechte Bildhälfte (oberhalb der Knöpfe) halten = lenken.
@@ -9,7 +10,7 @@ const Input = (() => {
   const TILT_FULL = 15, DEAD = 1;   // bei Empfindlichkeit 1; der Regler teilt TILT_FULL
   const keys = new Set();
   const touches = new Map();         // pointerId -> zone ('gas' | 'brake' | 'left' | 'right' | 'tap')
-  let tiltSteer = 0, tiltSeen = false, tiltOn = false;
+  let tiltSteer = 0, tiltSeen = false, tiltOn = false, orientOk = false;
   let boostReq = false, lastTap = 0;
   let mode = 'keys';                 // 'tilt' | 'touch' | 'keys'
   let handlers = {};
@@ -39,12 +40,8 @@ const Input = (() => {
     return typeof window.orientation === 'number' ? window.orientation : 0;
   }
 
-  function onOrient(e) {
-    if (e.beta == null || e.gamma == null) return;
-    tiltSeen = true;
-    const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180;
-    // Schwerkraft (nach unten) im Gerätesystem: x rechts, y oben, z aus dem Bildschirm
-    const gx = Math.cos(b) * Math.sin(g), gy = -Math.sin(b);
+  // Schwerkraft (nach unten) im Gerätesystem (x rechts, y oben) → Lenkwert
+  function applyGravity(gx, gy) {
     const th = screenAngle() * Math.PI / 180;
     // ins Bildschirmsystem drehen
     const sx = gx * Math.cos(th) - gy * Math.sin(th);
@@ -53,18 +50,51 @@ const Input = (() => {
     tiltSteer = Math.max(-1, Math.min(1, v));
   }
 
+  function onOrient(e) {
+    if (e.beta == null || e.gamma == null) return;
+    orientOk = true; tiltSeen = true;
+    const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180;
+    applyGravity(Math.cos(b) * Math.sin(g), -Math.sin(b));
+  }
+
+  // Ersatz, wenn deviceorientation keine Winkel liefert (z. B. Android-Geräte ohne Gyroskop/Drehvektor-Sensor,
+  // etwa Fairphone 3): Schwerkraft direkt aus dem Beschleunigungssensor. accelerationIncludingGravity zeigt
+  // nach oben (Gegenkraft), daher Vorzeichen umdrehen; leicht geglättet gegen Rütteln.
+  let mgx = 0, mgy = 0, mInit = false;
+  function onMotion(e) {
+    if (orientOk) return;
+    const a = e.accelerationIncludingGravity;
+    if (!a || a.x == null || a.y == null) return;
+    const z = a.z == null ? 0 : a.z;
+    const n = Math.hypot(a.x, a.y, z);
+    if (!(n > 1)) return;
+    const gx = -a.x / n, gy = -a.y / n;
+    if (!mInit) { mgx = gx; mgy = gy; mInit = true; }
+    else { mgx += (gx - mgx) * 0.35; mgy += (gy - mgy) * 0.35; }
+    tiltSeen = true;
+    applyGravity(mgx, mgy);
+  }
+
   /** Neigung einschalten. Muss auf iOS aus einer Nutzeraktion heraus aufgerufen werden. true = Sensor liefert Werte. */
   async function enableTilt() {
-    if (typeof DeviceOrientationEvent === 'undefined') return false;
-    try {
-      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-        const res = await DeviceOrientationEvent.requestPermission();
-        if (res !== 'granted') return false;
-      }
-    } catch (_) { return false; }
-    if (!tiltOn) { window.addEventListener('deviceorientation', onOrient); tiltOn = true; }
-    if (tiltSeen) return true;
-    await new Promise(r => setTimeout(r, 700));
+    const hasOrient = typeof DeviceOrientationEvent !== 'undefined';
+    const hasMotion = typeof DeviceMotionEvent !== 'undefined';
+    if (!hasOrient && !hasMotion) return false;
+    // Erlaubnis anfragen, wo der Browser das anbietet (iOS, neuere Chrome-Versionen auch auf Android). Nur ein klares
+    // „denied“ bricht ab; Chrome antwortet sonst auch „prompt“ – dann trotzdem lauschen und schauen, ob Werte kommen.
+    const ask = async E => {
+      if (typeof E === 'undefined' || typeof E.requestPermission !== 'function') return 'granted';
+      try { return await E.requestPermission(); } catch (_) { return 'error'; }
+    };
+    const [ro, rm] = await Promise.all([ask(window.DeviceOrientationEvent), ask(window.DeviceMotionEvent)]);
+    if (ro === 'denied' && rm === 'denied') return false;
+    if (!tiltOn) {
+      if (hasOrient) window.addEventListener('deviceorientation', onOrient);
+      if (hasMotion) window.addEventListener('devicemotion', onMotion);
+      tiltOn = true;
+    }
+    // Manche Geräte liefern die ersten Werte erst nach einer Weile: bis 1,5 s warten, sobald Werte da sind weiter
+    for (let i = 0; i < 15 && !tiltSeen; i++) await new Promise(r => setTimeout(r, 100));
     return tiltSeen;
   }
 
