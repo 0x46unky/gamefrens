@@ -105,6 +105,22 @@ body.racing .stage { border: 0; border-radius: 0; }
 .pad-brake { left: max(.8rem, env(safe-area-inset-left)); border-color: rgba(255, 43, 214, .75); box-shadow: 0 0 14px rgba(255,43,214,.35); }
 .pad-gas { right: max(.8rem, env(safe-area-inset-right)); border-color: rgba(41, 240, 255, .8); box-shadow: 0 0 14px rgba(41,240,255,.35); }
 .pad-brake.down { background: rgba(255, 43, 214, .45); }
+/* Touch-Steuerung: Joystick links (nur links/rechts), rechts Bremse oben und Gas darunter */
+.stick-zone { display: none; position: absolute; left: 0; bottom: 0; width: 46%; height: 62%; pointer-events: auto; touch-action: none;
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.pads.mode-touch .stick-zone { display: block; }
+.stick-track { position: absolute; left: max(.8rem, env(safe-area-inset-left)); bottom: calc(max(.8rem, env(safe-area-inset-bottom)) + clamp(.6rem, 4vmin, 1.6rem));
+  width: clamp(10rem, 46vmin, 17rem); height: clamp(4.4rem, 19vmin, 7rem); border-radius: 999px;
+  background: rgba(42, 28, 69, .32); border: 3px solid rgba(41, 240, 255, .45); box-shadow: 0 0 14px rgba(41, 240, 255, .2); }
+.stick-track::before, .stick-track::after { content: ''; position: absolute; top: 50%; margin-top: -.55rem; border: .55rem solid transparent; opacity: .55; }
+.stick-track::before { left: .6rem; border-right-color: #fff; border-left-width: 0; }
+.stick-track::after { right: .6rem; border-left-color: #fff; border-right-width: 0; }
+.stick-knob { position: absolute; left: 50%; top: 50%; width: clamp(3.4rem, 15vmin, 5.6rem); height: clamp(3.4rem, 15vmin, 5.6rem);
+  transform: translate(-50%, -50%); border-radius: 50%; background: rgba(41, 240, 255, .32); border: 2px solid rgba(241, 236, 250, .7);
+  box-shadow: 0 0 10px rgba(41, 240, 255, .4); }
+.stick-zone.down .stick-knob { background: rgba(41, 240, 255, .5); }
+.pads.mode-touch .pad-brake { left: auto; right: max(.8rem, env(safe-area-inset-right));
+  bottom: calc(max(.8rem, env(safe-area-inset-bottom)) + clamp(5.5rem, 26vmin, 9.5rem) + .7rem); }
 .pad-gas.down { background: rgba(41, 240, 255, .4); }
 .toast { left: 0; right: 0; top: 22%; text-align: center; font-weight: 800; font-size: clamp(1rem, 4vmin, 1.6rem); opacity: 0; transition: opacity .25s; }
 .toast.show { opacity: 1; }

@@ -8,9 +8,11 @@ Solo gegen 7 Computer-Fahrer oder im Mehrspieler-Raum mit Freunden (freie Plätz
 **Spielen:** https://0x46unky.github.io/gamefrens/Turbofrens/
 
 ## Steuerung
-- **Handy (Neigen):** Handy quer halten und wie ein Lenkrad drehen (geht auch flach gehalten). Gas-Knopf rechts unten,
-  Bremse links unten (in Kurven driftet man beim Bremsen enger). Gas zweimal tippen = Boost. Ohne Gas rollt der Gleiter aus.
-- **Handy (Tippen):** linke/rechte Bildhälfte halten = lenken, Gas und Bremse wie oben.
+- **Handy:** Im Menü unter „Steuerung“ zwischen **Touch** (Standard) und **Neigung** wählen.
+- **Handy (Touch):** links ein halbdurchsichtiger Joystick, nur links/rechts und stufenlos. Rechts die Bremse oben, Gas darunter
+  (in Kurven driftet man beim Bremsen enger). Gas zweimal tippen = Boost. Ohne Gas rollt der Gleiter aus.
+- **Handy (Neigung):** Handy quer halten und wie ein Lenkrad drehen (geht auch flach gehalten). Gas rechts unten,
+  Bremse links unten. Ohne Neigungssensor schaltet das Spiel auf Touch.
 - **Tastatur:** ← → lenken, ↑ Gas, ↓ bremsen, Leertaste oder Umschalt = Boost, Esc Pause.
 
 ## Gleiter

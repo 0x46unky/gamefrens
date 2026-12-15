@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1c1230">
   <title>Turbofrens</title>
-  <link rel="stylesheet" href="css/style.css?v=23">
+  <link rel="stylesheet" href="css/style.css?v=24">
 </head>
 <body>
   <header class="topbar">
@@ -35,6 +35,7 @@
         <button type="button" id="btn-pause" class="hud-pause" aria-label="Pause">❚❚</button>
         <canvas id="minimap" class="minimap" width="160" height="160"></canvas>
         <div id="pads" class="pads">
+          <div class="stick-zone" data-pad="stick" aria-label="Lenkung"><div class="stick-track"><div class="stick-knob"></div></div></div>
           <button type="button" class="pad pad-brake" data-pad="brake" aria-label="Bremse"><span>▼</span><small data-i18n="brakeBtn">Bremse</small></button>
           <button type="button" class="pad pad-gas" data-pad="gas" aria-label="Gas"><span>▲</span><small data-i18n="gasBtn">Gas</small></button>
         </div>
@@ -75,12 +76,11 @@
               <button type="button" data-v="hard" data-i18n="hard">Schwer</button>
             </div>
           </div>
-          <div class="opt">
-            <span class="opt-label" data-i18n="steering">Lenkung</span>
+          <div class="opt" id="opt-steer">
+            <span class="opt-label" data-i18n="steering">Steuerung</span>
             <div class="seg" id="seg-steer">
-              <button type="button" data-v="tilt" data-i18n="tilt">Neigen</button>
-              <button type="button" data-v="touch" data-i18n="zones">Tippen</button>
-              <button type="button" data-v="keys" data-i18n="keys">Tasten</button>
+              <button type="button" data-v="touch" data-i18n="touchCtl">Touch</button>
+              <button type="button" data-v="tilt" data-i18n="tilt">Neigung</button>
             </div>
           </div>
           <div class="opt">
@@ -205,17 +205,17 @@
 
   <p id="footer" class="footer">Turbofrens</p>
 
-  <script src="js/config.js?v=23"></script>
-  <script src="js/online.js?v=23"></script>
-  <script src="js/i18n.js?v=23"></script>
-  <script src="js/tracks.js?v=23"></script>
-  <script src="js/engine.js?v=23"></script>
-  <script src="js/render.js?v=23"></script>
-  <script src="js/input.js?v=23"></script>
-  <script src="js/sound.js?v=23"></script>
-  <script src="js/music.js?v=23"></script>
-  <script src="js/realtime.js?v=23"></script>
-  <script src="js/versus.js?v=23"></script>
-  <script src="js/app.js?v=23"></script>
+  <script src="js/config.js?v=24"></script>
+  <script src="js/online.js?v=24"></script>
+  <script src="js/i18n.js?v=24"></script>
+  <script src="js/tracks.js?v=24"></script>
+  <script src="js/engine.js?v=24"></script>
+  <script src="js/render.js?v=24"></script>
+  <script src="js/input.js?v=24"></script>
+  <script src="js/sound.js?v=24"></script>
+  <script src="js/music.js?v=24"></script>
+  <script src="js/realtime.js?v=24"></script>
+  <script src="js/versus.js?v=24"></script>
+  <script src="js/app.js?v=24"></script>
 </body>
 </html>

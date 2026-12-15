@@ -3,13 +3,17 @@
 //   accelerationIncludingGravity; umgerechnet auf die aktuelle Bildschirmdrehung). Funktioniert wie ein Lenkrad
 //   (Gerät vor sich, drehen) und auch flach gehalten (kippen).
 //   Voller Einschlag bei TILT_FULL Grad (v3: 15°, vorher 24°).
-// - Knöpfe über dem Spielfeld: Gas (rechts unten), Bremse (links unten). Doppeltipp auf Gas oder ins Bild = Boost.
-// - Ohne Neigungssensor auf Touch: linke/rechte Bildhälfte (oberhalb der Knöpfe) halten = lenken.
+// - Knöpfe über dem Spielfeld: Gas (rechts unten), Bremse (bei Neigung links unten, bei Touch rechts über Gas).
+//   Doppeltipp auf Gas oder ins Bild = Boost.
+// - Touch (Standard auf Handys, auch Ersatz ohne Neigungssensor): Joystick links, nur links/rechts, stufenlos.
+//   Antippen irgendwo im linken unteren Bereich greift ihn; der Ausschlag zählt ab der Mitte des Joysticks.
 // - Tastatur: ← → / A D lenken, ↑ / W Gas, ↓ / S bremsen, Leertaste / Umschalt Boost.
 const Input = (() => {
   const TILT_FULL = 15, DEAD = 1;   // bei Empfindlichkeit 1; der Regler teilt TILT_FULL
   const keys = new Set();
-  const touches = new Map();         // pointerId -> zone ('gas' | 'brake' | 'left' | 'right' | 'tap')
+  const touches = new Map();         // pointerId -> zone ('gas' | 'brake' | 'stick' | 'tap')
+  const STICK_DEAD = 0.08;           // tote Zone in der Mitte des Joysticks
+  let stickVal = 0, stickEl = null;
   let tiltSteer = 0, tiltSeen = false, tiltOn = false, orientOk = false;
   let boostReq = false, lastTap = 0;
   let mode = 'keys';                 // 'tilt' | 'touch' | 'keys'
@@ -32,7 +36,7 @@ const Input = (() => {
     keys.add(e.code);
   });
   document.addEventListener('keyup', e => keys.delete(e.code));
-  window.addEventListener('blur', () => { keys.clear(); touches.clear(); });
+  window.addEventListener('blur', () => { keys.clear(); touches.clear(); setStick(0); });
 
   // ---------- Neigung ----------
   function screenAngle() {
@@ -101,8 +105,26 @@ const Input = (() => {
   const hasTouch = () => 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 
   // ---------- Touch ----------
+  /** Joystick: Ausschlag aus der waagrechten Fingerposition (−1 … 1) und Knopf mitbewegen. */
+  function moveStick(clientX) {
+    const track = stickEl && stickEl.querySelector('.stick-track');
+    if (!track) return;
+    const r = track.getBoundingClientRect(), knob = track.querySelector('.stick-knob');
+    const range = Math.max(10, (r.width - knob.offsetWidth) / 2);
+    const u = Math.max(-1, Math.min(1, (clientX - (r.left + r.width / 2)) / range));
+    setStick(Math.abs(u) < STICK_DEAD ? 0 : (u - Math.sign(u) * STICK_DEAD) / (1 - STICK_DEAD), u * range);
+  }
+  function setStick(v, px = 0) {
+    stickVal = v;
+    if (!stickEl) return;
+    const knob = stickEl.querySelector('.stick-knob');
+    if (knob) knob.style.transform = `translate(calc(-50% + ${px}px), -50%)`;
+    stickEl.classList.toggle('down', px !== 0 || [...touches.values()].includes('stick'));
+  }
+
   function bind(el) {
     target = el;
+    stickEl = el.querySelector('[data-pad="stick"]');
     el.addEventListener('pointerdown', e => {
       if (!(handlers.active && handlers.active())) return;
       const pad = e.target.closest && e.target.closest('[data-pad]');
@@ -110,21 +132,23 @@ const Input = (() => {
       if (!pad && e.target.closest && e.target.closest('button')) return;   // z. B. Pause
       e.preventDefault();
       try { el.setPointerCapture(e.pointerId); } catch (_) { /* egal */ }
-      let zone = pad ? pad.dataset.pad : 'tap';
-      if (!pad && mode === 'touch') {
-        const r = el.getBoundingClientRect(), u = (e.clientX - r.left) / r.width;
-        zone = u < 0.5 ? 'left' : 'right';
-      }
+      const zone = pad ? pad.dataset.pad : 'tap';
+      if (zone === 'stick' && mode !== 'touch') return;
       touches.set(e.pointerId, zone);
-      if (pad) pad.classList.add('down');
+      if (zone === 'stick') moveStick(e.clientX);
+      else if (pad) pad.classList.add('down');
       if (zone === 'gas' || zone === 'tap') {
         const now = performance.now();
         if (now - lastTap < 320) { boostReq = true; lastTap = 0; } else lastTap = now;
       }
     });
+    el.addEventListener('pointermove', e => {
+      if (touches.get(e.pointerId) === 'stick') { e.preventDefault(); moveStick(e.clientX); }
+    });
     const up = e => {
       const z = touches.get(e.pointerId);
       touches.delete(e.pointerId);
+      if (z === 'stick' && ![...touches.values()].includes('stick')) setStick(0);
       if (z === 'gas' || z === 'brake') {
         if (![...touches.values()].includes(z)) el.querySelectorAll(`[data-pad="${z}"]`).forEach(b => b.classList.remove('down'));
       }
@@ -143,9 +167,8 @@ const Input = (() => {
     for (const z of touches.values()) {
       if (z === 'brake') brake = true;
       else if (z === 'gas') gas = true;
-      else if (z === 'left') steer -= 1;
-      else if (z === 'right') steer += 1;
     }
+    if (mode === 'touch' && steer === 0) steer = stickVal;
     if (mode === 'tilt' && steer === 0) steer = tiltSteer;
     const boost = boostReq;
     boostReq = false;
@@ -153,7 +176,7 @@ const Input = (() => {
   }
 
   function reset() {
-    keys.clear(); touches.clear(); boostReq = false;
+    keys.clear(); touches.clear(); boostReq = false; setStick(0);
     if (target) target.querySelectorAll('[data-pad]').forEach(b => b.classList.remove('down'));
   }
 

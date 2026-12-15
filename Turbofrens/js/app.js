@@ -1,6 +1,6 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 23;
+  const APP_VERSION = 24;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
@@ -10,10 +10,11 @@ const App = (() => {
   const settings = {
     track: Tracks.DEFS.some(d => d.id === localStorage.getItem('turbo.track')) ? localStorage.getItem('turbo.track') : 'neon',
     diff: localStorage.getItem('turbo.diff') || 'normal',
-    steer: localStorage.getItem('turbo.steer') || (isTouch ? 'tilt' : 'keys'),
+    steer: localStorage.getItem('turbo.steer'),
     craft: Math.max(0, Math.min(Engine.CRAFTS.length - 1, Number(localStorage.getItem('turbo.craft')) || 0)),
   };
-  if (!isTouch && settings.steer === 'tilt') settings.steer = 'keys';
+  // Steuerung: auf Touch-Geräten Touch (Joystick, Standard) oder Neigung; am PC Tasten
+  settings.steer = !isTouch ? 'keys' : settings.steer === 'tilt' ? 'tilt' : 'touch';
 
   // Zustand
   let race = null, me = null, kind = 'attract';   // attract | solo | mp
@@ -83,9 +84,9 @@ const App = (() => {
     for (const [id, key] of [['seg-diff', 'diff'], ['seg-steer', 'steer']]) {
       $(id).querySelectorAll('button').forEach(b => {
         b.classList.toggle('active', b.dataset.v === settings[key]);
-        if (id === 'seg-steer' && b.dataset.v === 'tilt') b.disabled = !isTouch;
       });
     }
+    $('opt-steer').classList.toggle('hidden', !isTouch);
     document.querySelectorAll('.sens-opt').forEach(el => el.classList.toggle('hidden', settings.steer !== 'tilt'));
     syncSens();
     $('controls-hint').textContent = t_(settings.steer === 'tilt' ? 'ctlTilt' : settings.steer === 'touch' ? 'ctlZones' : 'ctlKeys');
@@ -347,6 +348,7 @@ const App = (() => {
     }
     Input.setMode(mode);
     document.querySelector('.steer-bar').classList.toggle('hidden', mode !== 'tilt');
+    $('pads').classList.toggle('mode-touch', mode === 'touch');
   }
 
   async function enterRaceScreen() {
@@ -385,6 +387,7 @@ const App = (() => {
     document.querySelector('.hud-delta').classList.toggle('hidden', !(k === 'tt' && tt && tt.ghost));
     if (k !== 'tt') tt = null;
     show('pads', k !== 'attract' && (isTouch || Input.mode !== 'keys'));
+    $('pads').classList.toggle('mode-touch', Input.mode === 'touch');
     if (k === 'attract') { Sound.engineOff(); leaveRaceScreen(); Music.menu(); }
     else { Sound.engineOn(); enterRaceScreen(); Music.stop(0.6); }
     $('hud-of').textContent = '/' + race.cars.length;
@@ -739,10 +742,11 @@ const App = (() => {
 
   function myInput() {
     const raw = Input.read();
-    const rate = Input.mode === 'tilt' ? 16 : 5.5;
+    const analog = Input.mode === 'tilt' || Input.mode === 'touch';   // Neigung und Joystick sind stufenlos
+    const rate = analog ? 16 : 5.5;
     const d = raw.steer - steerSm;
     // Gegenlenken geht schneller
-    const k = Math.sign(raw.steer) !== Math.sign(steerSm) && Input.mode !== 'tilt' ? 2.2 : 1;
+    const k = Math.sign(raw.steer) !== Math.sign(steerSm) && !analog ? 2.2 : 1;
     steerSm += Math.max(-rate * k * DT, Math.min(rate * k * DT, d));
     return { steer: steerSm, brake: raw.brake, gas: raw.gas, boost: raw.boost };
   }
