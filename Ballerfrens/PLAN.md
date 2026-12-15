@@ -43,6 +43,10 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 | Kraterring | Kampf | Acht Plattformen im Kreis (abwechselnd hoch/tief) mit Brücken, Rampen zur Mittelinsel, Sprungfeld zur Aussicht |
 | Himmelspfad | Rennen | Gerade Strecke: Brücke, Slalom-Mauern, Trittsteine, Rampe, schmaler Balken, Sprungfeld, Lücken, Zielrampe (5 Tore) |
 | Turmlauf | Rennen | Zwei Runden spiralförmig um einen Turm, jeder Sprung 0,8 m höher, Ziel oben auf dem Turm (4 Tore) |
+| Säulenwald | Kampf | Vier Felder mit Spalten und schmalen Brücken, Säulen in drei Höhen (überspringbar bis reine Deckung), Sprungfelder zum Hochsitz |
+| Inselreich | Kampf | Mittelinsel und sechs Inseln im Ring, nur über Trittsteine verbunden; Sprungfeld zur Aussicht |
+| Zickzack | Rennen | Rampen im Zickzack, Brücke mit drei Mauerhürden, Abstieg über Steine, Sprungfeld über die Lücke, Treppe ins Ziel (4 Tore) |
+| Wellenbahn | Rennen | Achterbahn aus Rampen mit Lücken an Kuppen und Tälern, Kurve, Lückenstrecke, Zielrampe – lohnt Schwung (4 Tore) |
 
 ## Mehrspieler-Ablauf
 1. Raum anlegen → 4-stelliger Code + Link (`?raum=ABCD`); Gastgeber = älteste Sitzung. Mehr als 8 schauen zu.
@@ -69,7 +73,9 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 8. ✅ Weitere Karten (Kraterring, Himmelspfad, Turmlauf), Karten- und Moduswahl in Menü und Lobby
    - ✅ Node-Test: alle Karten zusammenhängend; auf beiden Strecken kommen Computer-Bälle aller Stärken ins Ziel (25–55 s)
 8b. ✅ Rennmodus solo (Zeitfahren, mit/ohne Computer) und im Mehrspieler; im Browser mit zwei Tabs getestet
-8c. ⬜ Ideen: Geist der eigenen Bestzeit im Zeitfahren, bewegliche Plattformen, mehr Strecken
+8c. ✅ Vier weitere Karten (Säulenwald, Inselreich, Zickzack, Wellenbahn); Node-Test: alle zusammenhängend, auf allen
+    Strecken kommen Computer-Bälle aller Stärken ins Ziel
+8d. ⬜ Ideen: Geist der eigenen Bestzeit im Zeitfahren, bewegliche Plattformen
 9. ⬜ Spielwerte nach echten Runden abstimmen
 
 ## Dateien

@@ -186,7 +186,152 @@ const MAPS = (() => {
     };
   })();
 
-  const list = [park, crater, skypath, tower];
+  // ---------- Kampf: Säulenwald ----------
+  // Vier Felder mit Spalten dazwischen (vier schmale Brücken), Säulen in drei Höhen als Deckung,
+  // zwei Sprungfelder hinauf zum Hochsitz über der Mitte.
+  const pillars = (() => {
+    const boxes = [];
+    const cols = [C.north, C.east, C.south, C.west];
+    let q = 0;
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        boxes.push(plat(sx * 8.5, 0, sz * 8.5, 7.5, 7.5, cols[q++], 1.6));
+        // Säulen: niedrig (überspringbar), mittel, hoch (nur Deckung)
+        boxes.push(block(sx * 5, 0, 1.0, sz * 5, 0.8, 0.8, C.stone));
+        boxes.push(block(sx * 12, 0, 1.6, sz * 5.5, 1, 1, C.wall));
+        boxes.push(block(sx * 6, 0, 3.2, sz * 12, 1.2, 1.2, C.tower));
+        boxes.push(block(sx * 12.5, 0, 1.0, sz * 12.5, 0.8, 0.8, C.stone));
+        boxes.push(block(sx * 9.5, 0, 0.8, sz * 9, 0.3, 1.6, C.wall));
+      }
+    }
+    // Brücken über die Spalten
+    for (const s of [-1, 1]) {
+      boxes.push(plat(0, 0, s * 8.5, 1.4, 1.6, C.ramp, 0.6));
+      boxes.push(plat(s * 8.5, 0, 0, 1.6, 1.4, C.ramp, 0.6));
+    }
+    boxes.push(pad(3.6, 0, 3.6), pad(-3.6, 0, -3.6));
+    boxes.push(plat(0, 4.5, 0, 2, 2, C.center, 0.8));
+    return {
+      id: 'pillars', mode: 'battle',
+      name: { de: 'Säulenwald', en: 'Pillar forest' },
+      boxes,
+      spawns: [[8.5, 0.6, 2.5], [-8.5, 0.6, -2.5], [2.5, 0.6, -8.5], [-2.5, 0.6, 8.5],
+        [14.5, 0.6, -9], [-14.5, 0.6, 9], [9, 0.6, 14.5], [-9, 0.6, -14.5]],
+      killY: -18,
+    };
+  })();
+
+  // ---------- Kampf: Inselreich ----------
+  // Mittelinsel und ein Ring aus sechs Inseln, nur über Trittsteine verbunden – jeder Weg ist ein Sprung.
+  const islands = (() => {
+    const boxes = [], spawns = [];
+    const cols = [C.north, C.east, C.south, C.west, C.tower, C.stone];
+    const R = 12;
+    const at = (k, r) => [Math.sin(k * Math.PI / 3) * r, Math.cos(k * Math.PI / 3) * r];
+    const top = k => (k % 2 ? 0.8 : 0);
+    boxes.push(plat(0, 0, 0, 4, 4, C.center, 1.6));
+    boxes.push(block(0, 0, 1.2, 0, 1.2, 1.2, C.wall));
+    for (let k = 0; k < 6; k++) {
+      const [x, z] = at(k, R);
+      boxes.push({ ...plat(x, top(k), z, 2.6, 2.6, cols[k], 1.2), yaw: k * Math.PI / 3 });
+      spawns.push([x, top(k) + 0.6, z]);
+      // Stein zwischen Mitte und Insel
+      const [sx, sz] = at(k, 6.8);
+      boxes.push(plat(sx, top(k) / 2, sz, 0.9, 0.9, C.ramp, 0.8));
+      // zwei Steine zur Nachbarinsel
+      const [x2, z2] = at(k + 1, R);
+      for (const f of [1 / 3, 2 / 3]) {
+        boxes.push(plat(x + (x2 - x) * f, top(k) + (top(k + 1) - top(k)) * f, z + (z2 - z) * f, 0.9, 0.9, C.stone, 0.8));
+      }
+    }
+    boxes.push(pad(-2.8, 0, 2.8));
+    boxes.push(plat(-3.5, 5, -3.5, 1.8, 1.8, C.tower, 0.8));
+    spawns.push([2.5, 0.6, 2.5], [-2.5, 0.6, -2.5]);
+    return {
+      id: 'islands', mode: 'battle',
+      name: { de: 'Inselreich', en: 'Island realm' },
+      boxes, spawns, killY: -18,
+    };
+  })();
+
+  // ---------- Rennen: Zickzack ----------
+  // Zwei Rampen im Zickzack hinauf, Brücke mit drei Mauerhürden (drüberhüpfen), Abstieg über Steine,
+  // Sprungfeld über die große Lücke, Treppe hinauf ins Ziel.
+  const zigzag = {
+    id: 'zigzag', mode: 'race',
+    name: { de: 'Zickzack', en: 'Zigzag' },
+    boxes: [
+      plat(0, 0, 0, 4, 3, C.center, 1.6),
+      ramp([2, 0, -2.6], [8, 2, -10.5], 3, C.ramp),
+      plat(9, 2, -12, 2.5, 2.5, C.east, 1.2),
+      ramp([7.5, 2, -13.5], [-3, 4, -20], 3, C.ramp),
+      plat(-5, 4, -21, 2.5, 2.5, C.north, 1.2),
+      plat(-5, 4, -32, 2.1, 8.5, C.ramp, 0.6),
+      block(-5, 4, 4.7, -27, 2.1, 0.25, C.wall),
+      block(-5, 4, 4.7, -32, 2.1, 0.25, C.wall),
+      block(-5, 4, 4.7, -37, 2.1, 0.25, C.wall),
+      plat(-5, 4, -44, 3, 3, C.west, 1.2),
+      plat(0, 3, -46, 1.2, 1.2, C.stone, 0.8),
+      plat(3.5, 2, -48, 1.2, 1.2, C.stone, 0.8),
+      plat(7, 1, -50, 1.2, 1.2, C.stone, 0.8),
+      plat(12, 0, -52, 3, 3, C.south, 1.4),
+      pad(12, 0, -54),
+      plat(12, 4, -63, 3, 3, C.tower, 1.0),
+      plat(7.5, 5, -68, 1.5, 1.5, C.stone, 0.8),
+      plat(4.5, 6, -70, 1.5, 1.5, C.stone, 0.8),
+      plat(1.5, 7, -72.5, 1.5, 1.5, C.stone, 0.8),
+      plat(-2.5, 7, -76, 3, 3, C.south, 1.2),
+    ],
+    spawns: [-1.6, -0.55, 0.55, 1.6].flatMap(x => [[x, 0.6, 0.6], [x, 0.6, 2]]),
+    startYaw: Math.PI * 0.85,
+    gates: [
+      gate(-5, 4, -21, Math.PI),
+      gate(-5, 4, -44, Math.PI),
+      gate(12, 4, -63, Math.PI),
+      gate(-2.5, 7, -77, Math.PI, 2.8),
+    ],
+    killY: -14,
+  };
+
+  // ---------- Rennen: Wellenbahn ----------
+  // Achterbahn aus Rampen auf und ab, Lücken an Kuppen und Tälern – wer Schwung mitnimmt, ist schneller.
+  const waves = {
+    id: 'waves', mode: 'race',
+    name: { de: 'Wellenbahn', en: 'Wave track' },
+    boxes: [
+      plat(0, 0, 0, 3, 3, C.center, 1.6),
+      ramp([0, 0, -2.8], [0, 2.5, -11.2], 4, C.ramp),
+      plat(0, 2.5, -13, 2, 2, C.north, 1.0),
+      ramp([0, 2.5, -14.8], [0, 0, -23.2], 4, C.ramp),
+      plat(0, 0, -25, 2, 2, C.east, 1.0),
+      plat(0, 0, -31, 2, 2, C.stone, 1.0),
+      ramp([0, 0, -32.8], [0, 3, -41.2], 4, C.ramp),
+      plat(0, 3, -43, 2, 2, C.tower, 1.0),
+      plat(0, 1.5, -49, 2, 2, C.stone, 1.0),
+      ramp([0, 1.5, -50.8], [0, 0, -57.2], 4, C.ramp),
+      plat(0, 0, -60, 3, 3, C.south, 1.4),
+      ramp([2.8, 0, -60], [11.2, 2.5, -60], 4, C.ramp),
+      plat(13, 2.5, -60, 2, 2, C.north, 1.0),
+      ramp([14.8, 2.5, -60], [23.2, 0, -60], 4, C.ramp),
+      plat(26, 0, -60, 3, 3, C.west, 1.4),
+      plat(26, 0, -68, 2, 4, C.stone, 1.0),
+      plat(26, 0, -77.5, 2, 3, C.stone, 1.0),
+      plat(26, 0, -85, 2, 2.5, C.stone, 1.0),
+      ramp([26, 0, -87.3], [26, 4, -96.8], 4, C.ramp),
+      plat(26, 4, -100.5, 3.5, 3.5, C.south, 1.4),
+    ],
+    spawns: [-1.6, -0.55, 0.55, 1.6].flatMap(x => [[x, 0.6, 0.6], [x, 0.6, 2]]),
+    startYaw: Math.PI,
+    gates: [
+      gate(0, 3, -43, Math.PI),
+      gate(26, 0, -60, Math.PI / 2),
+      gate(26, 0, -85, Math.PI),
+      gate(26, 4, -101.5, Math.PI, 2.8),
+    ],
+    killY: -14,
+  };
+
+  const list = [park, crater, pillars, islands, skypath, tower, zigzag, waves];
   return { list, byId: id => list.find(m => m.id === id) || park, forMode: mode => list.filter(m => m.mode === mode) };
 })();
 

@@ -179,12 +179,14 @@ const Engine = (() => {
           continue;
         }
         if (d <= 3.3 && walkable(a, b)) { add(a, b, 'walk', Math.hypot(d, dy)); continue; }
-        if (a.box === b.box || d < 1.2) continue;
-        const maxD = dy > 0 ? 5.2 - dy * 1.1 : 6.5;
+        // gleiche Fläche: nur kurze Sprünge über ein Hindernis (z. B. niedrige Mauer)
+        if ((a.box === b.box && d > 3.3) || d < 1.2) continue;
+        // weiter springen geht nur nach unten; lange Sprünge sind teuer (lieber auf den nahen Rand zielen)
+        const maxD = dy > 0 ? 5.2 - dy * 1.1 : 5.2 + Math.min(1.3, -dy * 0.8);
         if (dy > 1.35 || d > maxD || dy < -7) continue;
         const up = Math.max(a.p[1], b.p[1]) + 1.3;
         if (!lineClear(map, [a.p[0], up, a.p[2]], [b.p[0], up, b.p[2]])) continue;
-        add(a, b, 'jump', d + 2.5 + Math.max(0, dy));
+        add(a, b, 'jump', d + 2.5 + Math.max(0, dy) + Math.max(0, d - 3.5) * 3);
       }
     }
     return { nodes };

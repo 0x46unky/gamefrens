@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Ballerfrens vN�
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v8** | Vier neue Karten: Säulenwald und Inselreich (Kampf), Zickzack und Wellenbahn (Rennen). Computer-Bälle hüpfen über niedrige Mauern und wählen kürzere Sprünge | – |
 | **v7** | Wabbeln: Bälle federn beim Absprung, auf Sprungfeldern und bei der Landung als gedämpfte Feder nach (auch fremde Bälle im Mehrspieler) | – |
 | **v6** | Schwung: länger voller Ausschlag in Fahrtrichtung macht den Ball schneller (in ~3 s von 8,7 auf ~14 m/s), Gegensteuern greift deutlich stärker. Einstellung „Empfindlichkeit“ für den Joystick (80–250 %, im Menü und in der Pause) wie bei Turbofrens. Augen rollen mit der Kugel mit und richten sich im Stand wieder auf | – |
 | **v5** | Hüpfen am Handy über eine eigene Taste rechts unter der Schusstaste (Tippen auf den Joystick hüpft nicht mehr) | – |
