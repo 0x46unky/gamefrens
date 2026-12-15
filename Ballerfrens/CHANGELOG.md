@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Ballerfrens vN�
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v4** | Vollbild wie bei Turbofrens: ⛶-Knopf in der Kopfzeile, beim Spielstart am Handy Vollbild, Querformat-Sperre und Bildschirm bleibt an. Hochkant nur Menü, Lobby und Ergebnis; Joystick und Schusstaste nur im Spiel. Im Spiel hochkant: Hinweis „quer halten“, solo hält das Spiel (auch den Countdown) an und läuft quer von selbst weiter | – |
 | **v3** | Rennmodus: Strecken mit Toren bis ins Ziel, Zeitfahren allein oder mit Computer-Bällen und im Mehrspieler, Bestzeit je Strecke, Wegweiser zum nächsten Tor. Neue Karten: Kraterring (Kampf), Himmelspfad und Turmlauf (Rennen); Modus- und Kartenwahl in Menü und Lobby. Computer-Bälle springen genauer (Anlauf passend zur Sprungweite, Landesteuerung), Landungen federn weniger | – |
 | **v2** | Mehrspieler für 2–8 über Raum-Code oder Link: jeder rechnet seinen eigenen Ball, der Gastgeber rechnet Computer-Bälle (0–4 zum Auffüllen), entscheidet Treffer und zählt Punkte; Lobby, Revanche, Zuschauer ab dem 9. Spieler | – |
 | **v1** | Erste spielbare Fassung: 3D-Arena „Wolkenpark“ (WebGL), Bälle mit Augen, Hüpfen, Sprungfelder, Schüsse mit Zielhilfe, Wumms und Absturz, Solo gegen 1–5 Computer-Bälle mit Wegenetz, Handy-Steuerung im Querformat (Joystick links, Schusstaste rechts), Tastatur/Maus, eigene Töne | – |

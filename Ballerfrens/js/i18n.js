@@ -45,7 +45,7 @@ const I18N = {
     fallOther: '{name} fell off',
     go: 'Go!',
     resultLine: '{score} points · {kos} knock-offs · {falls} falls',
-    sound: 'Sound on/off', pause: 'Pause',
+    sound: 'Sound on/off', pause: 'Pause', fullscreen: 'Fullscreen',
     noWebgl: 'Your browser can’t show 3D graphics (WebGL).',
   },
   de: {
@@ -93,7 +93,7 @@ const I18N = {
     fallOther: '{name} ist abgestürzt',
     go: 'Los!',
     resultLine: '{score} Punkte · {kos} runtergeschossen · {falls} Abstürze',
-    sound: 'Ton an/aus', pause: 'Pause',
+    sound: 'Ton an/aus', pause: 'Pause', fullscreen: 'Vollbild',
     noWebgl: 'Dein Browser kann keine 3D-Grafik (WebGL) anzeigen.',
   },
 };

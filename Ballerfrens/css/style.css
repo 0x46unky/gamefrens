@@ -67,7 +67,8 @@ body {
 }
 .pad-left { border-right: 1px solid var(--border); }
 .pad-right { border-left: 1px solid var(--border); }
-.touch .pad { display: flex; }
+/* Joystick und Schusstaste nur im Spiel (Menü und Lobby nutzen die ganze Breite) */
+.touch.playing .pad { display: flex; }
 
 .stick {
   position: relative;

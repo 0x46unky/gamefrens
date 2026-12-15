@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 3; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 4; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -187,16 +187,41 @@
     setTimeout(resize, 50);
   }
 
-  function goFullscreen() {
+  // ---------- Vollbild (wie Turbofrens) ----------
+  // Beim Spielstart auf Touch-Geräten: Vollbild, Querformat sperren, Bildschirm anlassen.
+  // Zurück im Menü bleibt das Vollbild an; der ⛶-Knopf schaltet es von Hand.
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const fsRequest = () => {
     const el = document.documentElement;
     const req = el.requestFullscreen || el.webkitRequestFullscreen;
-    if (req && !document.fullscreenElement) {
-      try {
-        const p = req.call(el, { navigationUI: 'hide' });
-        if (p && p.then) p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {});
-      } catch (_) { /* nicht erlaubt */ }
-    }
+    if (!req) return Promise.resolve();
+    try { return Promise.resolve(req.call(el, { navigationUI: 'hide' })).catch(() => {}); } catch (_) { return Promise.resolve(); }
+  };
+  const fsExit = () => {
+    const ex = document.exitFullscreen || document.webkitExitFullscreen;
+    if (ex) try { Promise.resolve(ex.call(document)).catch(() => {}); } catch (_) { /* egal */ }
+  };
+  let wakeLock = null;
+  async function goFullscreen() {
+    if (!fsEl()) await fsRequest();
+    try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (_) { /* nicht möglich (z. B. iPhone) */ }
+    try { if (navigator.wakeLock && !wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (_) { /* egal */ }
+    setTimeout(resize, 300);
   }
+  function leaveGameScreen() {
+    try { if (wakeLock) wakeLock.release(); } catch (_) { /* egal */ }
+    wakeLock = null;
+    // Querformat-Sperre lösen, damit das Menü auch hochkant geht
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) { /* egal */ }
+  }
+  function showFsButton() {
+    const can = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+    $('btn-full').classList.toggle('hidden', !can);
+    $('btn-full').textContent = fsEl() ? '🗗' : '⛶';
+  }
+  $('btn-full').addEventListener('click', () => { if (fsEl()) fsExit(); else fsRequest(); });
+  document.addEventListener('fullscreenchange', () => { showFsButton(); setTimeout(resize, 150); });
+  document.addEventListener('webkitfullscreenchange', () => { showFsButton(); setTimeout(resize, 150); });
 
   const myBall = () => game && game.balls.find(b => b.id === ME && !b.gone);
 
@@ -209,7 +234,7 @@
     show('ov-menu');
     updateBest();
     newDemo();
-    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    leaveGameScreen();
     setTimeout(resize, 50);
   }
 
@@ -218,15 +243,21 @@
     // im Mehrspieler läuft das Spiel weiter, nur das Menü erscheint
     paused = on && mode === 'solo';
     $('btn-quit').textContent = t(mode === 'mp' ? 'leaveMatch' : 'quit');
+    $('btn-rotate-quit').textContent = t(mode === 'mp' ? 'leaveMatch' : 'quit');
     $('btn-resume').classList.toggle('hidden', false);
     show(on ? 'ov-pause' : null);
     Input.reset();
   }
 
+  // Hochkant am Handy: nur Menü und Lobby. Im Spiel erscheint der Hinweis „quer halten“; solo hält das Spiel
+  // an (auch den Countdown) und läuft quer von selbst weiter.
+  let rotatePaused = false;
   function checkRotate() {
-    const need = isTouch && portrait() && !demo;
+    const need = isTouch && portrait() && !demo && !resultShown;
     $('ov-rotate').classList.toggle('hidden', !need);
-    if (need && $('ov-pause').classList.contains('hidden')) setPause(true);
+    document.body.classList.toggle('portrait-block', need);
+    if (need && !paused && mode === 'solo') { paused = true; rotatePaused = true; Input.reset(); }
+    if (!need && rotatePaused) { rotatePaused = false; if ($('ov-pause').classList.contains('hidden')) paused = false; }
   }
 
   // ---------- Ereignisse ----------
@@ -283,7 +314,15 @@
     } else {
       $('over-best').classList.add('hidden');
     }
-    setTimeout(() => { if (resultShown) show('ov-over'); }, 700);
+    setTimeout(() => {
+      if (!resultShown) return;
+      show('ov-over');
+      // Ergebnis ohne Joystick/Schusstaste, auch hochkant lesbar
+      document.body.classList.remove('playing');
+      $('hud-bar').classList.add('hidden');
+      leaveGameScreen();
+      resize();
+    }, 700);
   }
 
   function renderResult() {
@@ -441,7 +480,11 @@
   $('btn-mute').addEventListener('click', () => { $('btn-mute').textContent = Sound.toggle() ? '🔇' : '🔊'; });
   $('btn-mute').textContent = Sound.muted ? '🔇' : '🔊';
   document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); });
-  window.addEventListener('resize', () => { if (!(isTouch && portrait()) && !$('ov-rotate').classList.contains('hidden')) checkRotate(); });
+  $('btn-rotate-quit').addEventListener('click', () => {
+    rotatePaused = false; paused = false;
+    $('ov-rotate').classList.add('hidden');
+    if (mode === 'mp') { Versus.send('quit', {}); Versus.endMatch(); toLobby(); } else toMenu();
+  });
 
   Input.init({ stickEl: $('stick'), knobEl: $('stick-knob'), fireEl: $('fire'), fieldEl: field }, () => {
     if (paused) { if (!(isTouch && portrait())) setPause(false); } else setPause(true);
@@ -493,7 +536,7 @@
     if (!demo) newDemo();
     show('ov-lobby');
     renderLobby();
-    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    leaveGameScreen();
     setTimeout(resize, 50);
   }
 
@@ -616,6 +659,7 @@
   window.Ballerfrens = { get game() { return game; }, get cam() { return cam; }, get me() { return ME; } };
 
   $('footer').textContent = `Ballerfrens v${APP_VERSION}`;
+  showFsButton();
   applyLang();
   showSetup();
   updateBest();
