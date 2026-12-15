@@ -35,6 +35,8 @@ Tests: `node test/engine.test.js` (Spiellogik), `node test/net.test.js` (Mehrspi
 - **Mehrspieler:** 2–8 Spieler, 3 Minuten; der Gastgeber kann mit Computer-Bällen auffüllen.
 - **Online-Bestenliste:** im Menü „🏆 Bestenliste“. Rennen: Bestzeit je Strecke; Kampf: meiste Punkte je Karte,
   Gegnerzahl und Stärke. Es zählen Solo-Runden. Mitmachen mit Namen; derselbe Spieler-Code gilt in allen Gamefrens-Spielen.
+  Hinter jedem Eintrag steht 📱 (Handy) oder 🖥️ (PC): eine gemeinsame Liste, aber je Spieler ein Eintrag pro Gerät.
+  Als Handy zählt jedes Gerät mit Touchscreen (das Spiel zeigt dort Joystick und Tasten), also auch Tablets.
 
 ## Mehrspieler
 Raum erstellen → Code oder Link (`?raum=ABCD`) an Freunde schicken → Gastgeber startet. Jeder rechnet seinen

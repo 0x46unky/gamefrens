@@ -62,6 +62,7 @@ const I18N = {
     nameShort: 'Name: 2 to 20 characters.', codeInfo: 'Keep it secret – it signs you in on other devices.',
     onlineRank: 'Leaderboard: rank {r} of {n}', onlineNo: 'Online leaderboard: join via “Leaderboard” in the menu.',
     onlineOff: 'Leaderboard unreachable – will be sent later.', pts: '{n} pts',
+    devMobile: 'Phone (touch controls)', devPc: 'PC (keyboard/mouse)',
   },
   de: {
     tagline: 'Rollen, hüpfen und die anderen Bälle von den Plattformen schießen.',
@@ -125,5 +126,6 @@ const I18N = {
     nameShort: 'Name: 2 bis 20 Zeichen.', codeInfo: 'Geheim halten – damit meldest du dich auf anderen Geräten an.',
     onlineRank: 'Bestenliste: Platz {r} von {n}', onlineNo: 'Online-Bestenliste: im Menü unter „Bestenliste“ mitmachen.',
     onlineOff: 'Bestenliste nicht erreichbar – wird später gesendet.', pts: '{n} Pkt.',
+    devMobile: 'Handy (Touch-Steuerung)', devPc: 'PC (Tastatur/Maus)',
   },
 };

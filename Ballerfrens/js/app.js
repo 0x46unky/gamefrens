@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 13; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 14; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -856,6 +856,8 @@
     return { kind: d.mode === 'race' ? 'race' : 'battle', map: d.id, rev: d.mode === 'race' ? d.rev || 1 : 1, bots, skill };
   };
   const soloEntry = () => entryFor(menuMap(), menuBots(), setup.skill);
+  const devIcon = d => d === 'mobile' ? '📱' : '🖥️';
+  const devName = d => t(d === 'mobile' ? 'devMobile' : 'devPc');
   const fmtValue = (e, v) => e.kind === 'race' ? fmtTime(v / 1000) : t('pts', { n: v });
   const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -868,7 +870,7 @@
     if (!ok) { el.textContent = t('onlineOff'); return; }
     try {
       const r = await Online.myRank(e);
-      el.textContent = r ? t('onlineRank', { r: r.rank, n: r.total }) : '';
+      el.textContent = r ? `${t('onlineRank', { r: r.rank, n: r.total })} ${devIcon(Online.device)}` : '';
     } catch (_) { el.textContent = t('onlineOff'); }
   }
 
@@ -921,17 +923,21 @@
     $('board-me').textContent = '';
     try {
       await Online.flush();
-      const [rows, mine] = await Promise.all([Online.leaderboard(e, 50), Online.myRank(e)]);
+      const [rows, mine] = await Promise.all([Online.leaderboard(e, 50), Online.myRanks(e)]);
       if (seq !== board.seq) return;
       const me = Online.getPlayer();
       ol.innerHTML = rows && rows.length ? '' : `<li class="info">${esc(t('boardEmpty'))}</li>`;
       for (const r of rows || []) {
         const li = document.createElement('li');
         if (me && r.name === me.name) li.className = 'me';
-        li.innerHTML = `<span class="pl">${esc(r.rank)}.</span><span class="nm">${esc(r.name)}</span><span class="pts">${esc(fmtValue(e, r.value))}</span>`;
+        li.innerHTML = `<span class="pl">${esc(r.rank)}.</span><span class="nm">${esc(r.name)}</span><span class="pts">${esc(fmtValue(e, r.value))}</span>`
+          + `<span class="dev" title="${esc(devName(r.device))}">${devIcon(r.device)}</span>`;
         ol.appendChild(li);
       }
-      $('board-me').textContent = !me ? '' : mine ? t('youRank', { r: mine.rank, n: mine.total, v: fmtValue(e, mine.value) }) : t('youNone');
+      // eigene Platzierung je Gerät, dieses Gerät zuerst
+      mine.sort((a, b) => (b.device === Online.device) - (a.device === Online.device));
+      $('board-me').textContent = !me ? '' : mine.length
+        ? mine.map(m => t('youRank', { r: m.rank, n: m.total, v: `${fmtValue(e, m.value)} ${devIcon(m.device)}` })).join('\n') : t('youNone');
     } catch (err) {
       console.warn(err);
       if (seq === board.seq) ol.innerHTML = `<li class="info">${esc(t('boardErr'))}</li>`;
@@ -1006,6 +1012,8 @@
   $('input-name').value = localStorage.getItem(NAME_KEY) || '';
   syncNameField();
   Online.flush().catch(() => {});
+  // v14: Einträge haben jetzt ein Gerät – Bestwerte aus dem Browser einmal neu melden
+  if (Online.getPlayer() && !localStorage.getItem('baller.sync2')) { localStorage.setItem('baller.sync2', '1'); submitLocalBests(); }
   // Einladungslink ?raum=ABCD
   const invite = new URLSearchParams(location.search).get('raum');
   if (invite) {

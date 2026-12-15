@@ -77,6 +77,7 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
    - ⬜ Mit echten Geräten über Supabase Realtime testen
 7. ✅ Spieler-Code und Bestenliste (Supabase, `supabase/schema.sql`): Rennen je Strecke/Fassung, Kampf je Karte/Gegner/Stärke;
    im Browser getestet (Anmelden, Nachmelden der lokalen Bestwerte, Platz im Ergebnis), SQL als `anon` geprüft
+   - ✅ Gerät je Eintrag (📱 Touch / 🖥️ Tastatur): gemeinsame Liste, je Spieler ein Eintrag pro Gerät (v14)
 8. ✅ Weitere Karten (Kraterring, Himmelspfad, Turmlauf), Karten- und Moduswahl in Menü und Lobby
    - ✅ Node-Test: alle Karten zusammenhängend; auf beiden Strecken kommen Computer-Bälle aller Stärken ins Ziel (25–55 s)
 8b. ✅ Rennmodus solo (Zeitfahren, mit/ohne Computer) und im Mehrspieler; im Browser mit zwei Tabs getestet

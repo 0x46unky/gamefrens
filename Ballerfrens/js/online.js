@@ -1,6 +1,7 @@
 // Spieler und Online-Bestenliste über Supabase (RPC-Funktionen, siehe supabase/schema.sql).
 // Ein Eintrag (entry): { kind: 'race' | 'battle', map, rev, bots, skill }
 //   Rennen: Bestzeit je Strecke und Fassung; Kampf: Bestpunkte je Karte, Gegnerzahl und Stärke.
+//   Gemeinsame Liste, aber je Spieler ein Eintrag pro Gerät (Handy = Touch-Steuerung, PC = Tastatur/Maus).
 const Online = (() => {
   const API = `https://${SUPABASE_PROJECT}.supabase.co/rest/v1/rpc/`;
   const PLAYER_KEY = 'baller.player';
@@ -8,7 +9,9 @@ const Online = (() => {
   const SHARED_PLAYER_KEYS = ['fren.player', 'ratne.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player',
     'tank.player', 'jump.player', 'bomb.player', 'turbo.player'];
   const PENDING_KEY = 'baller.pending';
-  const SENT_KEY = 'baller.sent';          // schon gemeldete Bestwerte: { key: Wert }
+  const SENT_KEY = 'baller.sent2';         // schon gemeldete Bestwerte: { key: Wert } (2: seit es das Gerät gibt)
+  // Gerät wie bei der Steuerung im Spiel: mit Touch gibt es Joystick und Tasten
+  const DEVICE = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0) ? 'mobile' : 'pc';
   const RETRY_DELAY = 1300;                // Server erlaubt ein Ergebnis je Sekunde
 
   async function rpc(fn, body = {}) {
@@ -80,11 +83,15 @@ const Online = (() => {
   const params = e => ({ p_kind: e.kind, p_map: e.map, p_rev: e.rev || 1, p_bots: e.bots, p_skill: e.skill });
 
   const leaderboard = (e, limit = 20) => rpc('baller_leaderboard', { ...params(e), p_limit: limit });
-  async function myRank(e) {
+  /** Eigene Platzierungen, eine Zeile je Gerät: [{ device, value, rank, total }]. */
+  async function myRanks(e) {
     const p = getPlayer();
-    if (!p) return null;
-    const rows = await rpc('baller_my_rank', { p_player: p.id, ...params(e) });
-    return rows && rows[0] ? rows[0] : null;
+    if (!p) return [];
+    return (await rpc('baller_my_rank', { p_player: p.id, ...params(e) })) || [];
+  }
+  /** Eigene Platzierung mit diesem Gerät. */
+  async function myRank(e) {
+    return (await myRanks(e)).find(r => r.device === DEVICE) || null;
   }
 
   // ---------- Ergebnisse mit Warteschlange (falls offline oder zu schnell) ----------
@@ -95,7 +102,9 @@ const Online = (() => {
   let flushing = null;
   /** Überträgt alle offenen Ergebnisse. true, wenn die Warteschlange danach leer ist. */
   function flush() {
-    if (!flushing) flushing = sendQueue().finally(() => { flushing = null; });
+    // läuft schon eine Übertragung, danach das inzwischen Hinzugekommene senden
+    if (flushing) return flushing.then(ok => (ok && readPending().length ? flush() : ok));
+    flushing = sendQueue().finally(() => { flushing = null; });
     return flushing;
   }
 
@@ -104,7 +113,7 @@ const Online = (() => {
     while (list.length) {
       const e = list[0];
       try {
-        await rpc('baller_submit', { p_player: e.player, ...params(e), p_value: e.value });
+        await rpc('baller_submit', { p_player: e.player, ...params(e), p_value: e.value, p_device: e.device || DEVICE });
         const sent = readJSON(SENT_KEY, {}), k = keyOf(e);
         if (sent[k] == null || better(e, e.value, sent[k])) { sent[k] = e.value; localStorage.setItem(SENT_KEY, JSON.stringify(sent)); }
       } catch (err) {
@@ -136,9 +145,9 @@ const Online = (() => {
     const sent = readJSON(SENT_KEY, {});
     if (sent[k] != null && !better(e, v, sent[k])) return false;
     if (readPending().some(x => x.player === p.id && keyOf(x) === k && !better(e, v, x.value))) return false;
-    writePending([...readPending(), { player: p.id, kind: e.kind, map: e.map, rev: e.rev || 1, bots: e.bots, skill: e.skill, value: v }]);
+    writePending([...readPending(), { player: p.id, kind: e.kind, map: e.map, rev: e.rev || 1, bots: e.bots, skill: e.skill, value: v, device: DEVICE }]);
     return true;
   }
 
-  return { getPlayer, clearPlayer, register, login, leaderboard, myRank, submit, flush };
+  return { getPlayer, clearPlayer, register, login, leaderboard, myRank, myRanks, submit, flush, device: DEVICE };
 })();
