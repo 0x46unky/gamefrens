@@ -55,6 +55,8 @@ const Sound = (() => {
     shield() { if (limit('shield', 80)) tone(1400, 0.06, 'triangle', 0.025); },
     fall(own) { tone(own ? 700 : 600, own ? 0.9 : 0.6, 'sine', own ? 0.08 : 0.03, 0, 90); },
     ko() { [660, 880, 1100].forEach((f, i) => tone(f, 0.1, 'square', 0.035, i * 0.06)); },
+    gate() { [660, 990].forEach((f, i) => tone(f, 0.12, 'triangle', 0.06, i * 0.06)); },
+    finish() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.15, 'square', 0.045, i * 0.08)); },
     count: (last_ = false) => tone(last_ ? 880 : 440, last_ ? 0.3 : 0.12, 'square', 0.05),
     over() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.16, 'square', 0.045, i * 0.1)); },
   };

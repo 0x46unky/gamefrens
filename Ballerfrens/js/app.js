@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 2; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 3; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -19,6 +19,7 @@
     document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
     document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
     if (game && resultShown) renderResult();
+    if ($('chips-map').childElementCount) { showSetup(); updateBest(); }
     if (Versus.room) renderLobby();
     document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
   }
@@ -45,25 +46,61 @@
   }
 
   // ---------- Einstellungen im Menü ----------
-  let setup = { bots: 3, skill: 'normal', mpBots: 0 };
-  try { setup = { ...setup, ...JSON.parse(localStorage.getItem(SETUP_KEY)) }; } catch (_) { /* Standard */ }
+  // gm: Spielart (battle = Kampf, race = Rennen); map je Spielart; bots im Kampf 1–5, im Rennen 0–5
+  let setup = { gm: 'battle', map: { battle: 'park', race: 'skypath' }, bots: 3, raceBots: 0, skill: 'normal', mpBots: 0, mpGm: 'battle', mpMap: { battle: 'park', race: 'skypath' } };
+  try {
+    const saved = JSON.parse(localStorage.getItem(SETUP_KEY)) || {};
+    setup = { ...setup, ...saved, map: { ...setup.map, ...(saved.map || {}) }, mpMap: { ...setup.mpMap, ...(saved.mpMap || {}) } };
+  } catch (_) { /* Standard */ }
+  const saveSetup = () => localStorage.setItem(SETUP_KEY, JSON.stringify(setup));
+  const menuMap = () => setup.map[setup.gm];
+  const menuBots = () => (setup.gm === 'race' ? setup.raceBots : setup.bots);
+
+  /** Kartenknöpfe für eine Spielart in einen Container. */
+  function mapChips(el, gm, selected, onPick) {
+    el.innerHTML = '';
+    for (const m of MAPS.forMode(gm)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = m.name[lang] || m.name.en;
+      b.classList.toggle('active', m.id === selected);
+      b.addEventListener('click', () => onPick(m.id));
+      el.appendChild(b);
+    }
+  }
+
   function showSetup() {
-    document.querySelectorAll('[data-bots]').forEach(b => b.classList.toggle('active', +b.dataset.bots === setup.bots));
+    document.body.classList.toggle('race', setup.gm === 'race');
+    document.querySelectorAll('[data-gm]').forEach(b => b.classList.toggle('active', b.dataset.gm === setup.gm));
+    mapChips($('chips-map'), setup.gm, menuMap(), id => { setup.map[setup.gm] = id; saveSetup(); showSetup(); updateBest(); newDemo(); });
+    document.querySelectorAll('[data-bots]').forEach(b => b.classList.toggle('active', +b.dataset.bots === menuBots()));
     document.querySelectorAll('[data-skill]').forEach(b => b.classList.toggle('active', b.dataset.skill === setup.skill));
   }
+  document.querySelectorAll('[data-gm]').forEach(b => b.addEventListener('click', () => {
+    setup.gm = b.dataset.gm; saveSetup(); showSetup(); updateBest(); newDemo();
+  }));
   document.querySelectorAll('[data-bots]').forEach(b => b.addEventListener('click', () => {
-    setup.bots = +b.dataset.bots; localStorage.setItem(SETUP_KEY, JSON.stringify(setup)); showSetup(); updateBest();
+    if (setup.gm === 'race') setup.raceBots = +b.dataset.bots; else setup.bots = Math.max(1, +b.dataset.bots);
+    saveSetup(); showSetup(); updateBest();
   }));
   document.querySelectorAll('[data-skill]').forEach(b => b.addEventListener('click', () => {
-    setup.skill = b.dataset.skill; localStorage.setItem(SETUP_KEY, JSON.stringify(setup)); showSetup(); updateBest();
+    setup.skill = b.dataset.skill; saveSetup(); showSetup(); updateBest();
   }));
-  const bestKey = () => `${setup.bots}-${setup.skill}`;
+  // Bestwert: im Kampf Punkte je Karte/Gegner/Stärke, im Rennen die Bestzeit je Strecke
+  const bestKey = () => (setup.gm === 'race' ? `race-${menuMap()}` : `${menuMap()}-${setup.bots}-${setup.skill}`);
   function getBest() {
     try { return JSON.parse(localStorage.getItem(BEST_KEY)) || {}; } catch (_) { return {}; }
   }
   function updateBest() {
     const b = getBest()[bestKey()];
-    $('menu-best').textContent = b != null ? b : '–';
+    $('menu-best-label').textContent = t(setup.gm === 'race' ? 'bestTime' : 'best');
+    $('menu-best').textContent = b == null ? '–' : setup.gm === 'race' ? fmtTime(b) : b;
+  }
+  /** Zeit als 0:31,4 (de) bzw. 0:31.4 (en). */
+  function fmtTime(sec) {
+    const m = Math.floor(sec / 60), r = sec - m * 60;
+    const txt = `${m}:${r.toFixed(1).padStart(4, '0')}`;
+    return lang === 'de' ? txt.replace('.', ',') : txt;
   }
 
   // ---------- Overlays ----------
@@ -102,13 +139,16 @@
   const cam = { yaw: 0, pitch: 0.36, dist: 7.2, at: [0, 1, 0], manual: 0, eye: [0, 5, 10] };
   let lastCount = 4;
 
-  function newDemo() {
-    // Im Menü rollen ein paar Computer-Bälle im Hintergrund
+  function newDemo(mapId) {
+    // Im Menü rollen ein paar Computer-Bälle auf der gewählten Karte im Hintergrund
+    if (!mapId) mapId = mode === 'mp' && Versus.room ? setup.mpMap[setup.mpGm] : menuMap();
     game = Engine.create({
+      mapId,
       players: [0, 1, 2, 3].map(i => ({ id: 'd' + i, name: BOT_NAMES[i], bot: 'normal' })),
       seed: (Math.random() * 1e9) | 0, duration: 1e9,
     });
     game.phase = 'play'; game.countdown = 0;
+    if (game.mode === 'race') cam.yaw = game.balls[0].face;
     Render.setMap(game.map);
     demo = true;
     cam.at = [0, 1, 0];
@@ -119,9 +159,10 @@
     ME = 'me';
     const players = [{ id: ME, name: playerName() || t('you') }];
     const names = BOT_NAMES.slice().sort(() => Math.random() - 0.5);
-    for (let i = 0; i < setup.bots; i++) players.push({ id: 'b' + i, name: names[i], bot: setup.skill });
+    for (let i = 0; i < menuBots(); i++) players.push({ id: 'b' + i, name: names[i], bot: setup.skill });
     mode = 'solo'; net = null;
-    begin(Engine.create({ players, seed: (Math.random() * 1e9) | 0 }));
+    const race = setup.gm === 'race';
+    begin(Engine.create({ mapId: menuMap(), players, seed: (Math.random() * 1e9) | 0, duration: race ? Engine.RULES.raceDuration : Engine.RULES.duration }));
   }
 
   /** Spiel anzeigen und Steuerung starten (solo und Mehrspieler). */
@@ -137,6 +178,7 @@
     const me = myBall() || game.balls[0];
     cam.yaw = me.face; cam.at = [me.p[0], me.p[1] + 0.6, me.p[2]]; cam.manual = 0;
     document.body.classList.toggle('mp', mode === 'mp');
+    document.body.classList.toggle('race', game.mode === 'race');
     Input.reset();
     show(null);
     $('hud-bar').classList.remove('hidden');
@@ -161,6 +203,7 @@
   function toMenu() {
     mode = 'solo'; net = null;
     document.body.classList.remove('playing', 'mp');
+    showSetup();
     $('hud-bar').classList.add('hidden');
     $('count').classList.add('hidden');
     show('ov-menu');
@@ -206,9 +249,15 @@
           Sound.play.fall(mine);
           if (e.by === ME && !mine) { Sound.play.ko(); toast(t('koYou', { name: nameOf(e.id) }), 'good'); }
           else if (mine && e.by) toast(t('koMe', { by: nameOf(e.by) }), 'bad');
-          else if (mine) toast(t('fallMe'), 'bad');
+          else if (mine) toast(game.mode === 'race' ? t('fallRace') : t('fallMe'), 'bad');
           else if (e.by) toast(t('koByOther', { by: nameOf(e.by), name: nameOf(e.id) }));
           else toast(t('fallOther', { name: nameOf(e.id) }));
+          break;
+        case 'gate': if (mine) Sound.play.gate(); break;
+        case 'spawn': if (mine && myBall()) { cam.yaw = myBall().face; cam.manual = 0; } break;
+        case 'finish':
+          if (mine) { Sound.play.finish(); toast(t('finishMe', { time: fmtTime(e.time) }), 'good'); }
+          else toast(t('finishOther', { name: nameOf(e.id), time: fmtTime(e.time) }));
           break;
         case 'over': finish(); break;
       }
@@ -220,8 +269,13 @@
     resultShown = true;
     if (mode === 'mp') Versus.endMatch();
     renderResult();
-    if (mode === 'solo') {
-      const me = myBall();
+    const me = myBall();
+    if (mode === 'solo' && game.mode === 'race') {
+      const best = getBest();
+      const isBest = me.finish != null && (best[bestKey()] == null || me.finish < best[bestKey()]);
+      if (isBest) { best[bestKey()] = Math.round(me.finish * 10) / 10; localStorage.setItem(BEST_KEY, JSON.stringify(best)); }
+      $('over-best').classList.toggle('hidden', !isBest);
+    } else if (mode === 'solo') {
       const best = getBest();
       const isBest = best[bestKey()] == null || me.score > best[bestKey()];
       if (isBest) { best[bestKey()] = me.score; localStorage.setItem(BEST_KEY, JSON.stringify(best)); }
@@ -243,11 +297,14 @@
       li.innerHTML = `<span>${i + 1}.</span><span class="dot"></span><span class="nm"></span><span class="sub"></span><span class="pts"></span>`;
       li.querySelector('.dot').style.background = b.color;
       li.querySelector('.nm').textContent = b.name;
-      li.querySelector('.sub').textContent = `${b.kos}↓ ${b.falls}✕`;
-      li.querySelector('.pts').textContent = b.score;
+      const race = game.mode === 'race';
+      li.querySelector('.sub').textContent = race ? (b.finish != null ? '' : t('dnf', { n: b.gate, m: game.gates.length })) : `${b.kos}↓ ${b.falls}✕`;
+      li.querySelector('.pts').textContent = race ? (b.finish != null ? fmtTime(b.finish) : '–') : b.score;
       list.appendChild(li);
     });
-    $('over-line').textContent = me ? t('resultLine', { score: me.score, kos: me.kos, falls: me.falls }) : '';
+    $('ov-over').querySelector('.ov-title').textContent = t(game.mode === 'race' ? 'raceOver' : 'over');
+    $('over-line').textContent = !me ? '' : game.mode !== 'race' ? t('resultLine', { score: me.score, kos: me.kos, falls: me.falls })
+      : me.finish != null ? t('yourTime', { time: fmtTime(me.finish) }) : t('yourGate', { n: me.gate, m: game.gates.length });
     const mp = mode === 'mp';
     $('over-wait').classList.toggle('hidden', !mp || !!(net && net.final) || Versus.isHost());
     $('btn-again').classList.toggle('hidden', mp && !Versus.isHost());
@@ -260,7 +317,14 @@
 
   function updateCamera(dt, inp) {
     let focus;
-    if (demo) {
+    if (demo && game.mode === 'race') {
+      // Rennen im Menü: dem Führenden hinterher
+      const lead = Engine.ranking(game).find(b => !b.out) || game.balls[0];
+      focus = [lead.p[0], lead.p[1] + 0.6, lead.p[2]];
+      cam.dist = 11; cam.pitch = 0.45;
+      const sp = Math.hypot(lead.v[0], lead.v[2]);
+      if (sp > 1.5) cam.yaw += angDiff(cam.yaw, Math.atan2(lead.v[0], lead.v[2])) * Math.min(1, dt * 0.8);
+    } else if (demo) {
       cam.yaw += dt * 0.12;
       focus = [0, 2, 0];
       cam.dist = 26; cam.pitch = 0.42;
@@ -285,13 +349,13 @@
         if (Math.abs(d) < 2.2) cam.yaw += d * Math.min(1, dt * 1.6 * Math.min(1, sp / 6));
       }
     }
-    const k = 1 - Math.exp(-dt * (demo ? 2 : 9));
+    const k = 1 - Math.exp(-dt * (demo && game.mode !== 'race' ? 2 : demo ? 4 : 9));
     cam.at = cam.at.map((v, i) => v + (focus[i] - v) * k);
     const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);
     const cp = Math.cos(cam.pitch), spp = Math.sin(cam.pitch);
     let eye = [cam.at[0] - fx * cp * cam.dist, cam.at[1] + spp * cam.dist, cam.at[2] - fz * cp * cam.dist];
     // Kamera nicht hinter Plattformen verstecken
-    if (!demo) {
+    if (!demo || game.mode === 'race') {
       const dx = eye[0] - cam.at[0], dy = eye[1] - cam.at[1], dz = eye[2] - cam.at[2];
       const l = Math.hypot(dx, dy, dz);
       const hit = Engine.raycast(game.map, cam.at, [dx / l, dy / l, dz / l], l);
@@ -317,8 +381,14 @@
         Sound.play.count(false);
       }
     }
-    const left = Math.max(0, game.duration - game.time);
-    $('hud-time').textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
+    if (game.mode === 'race') {
+      // Rennen: Zeit läuft hoch, im Ziel steht die Zielzeit
+      $('hud-time').textContent = fmtTime(me && me.finish != null ? me.finish : game.time);
+      if (me) $('hud-gate').textContent = `${Math.min(me.gate, game.gates.length)}/${game.gates.length}`;
+    } else {
+      const left = Math.max(0, game.duration - game.time);
+      $('hud-time').textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
+    }
     if (!me) return;
     $('hud-score').textContent = me.score;
     $('hud-wumms').textContent = `${me.wumms}%`;
@@ -347,11 +417,12 @@
       handleEvents(game.events);
       if (net) { net.afterStep(game.events); net.update(dt); }
       game.events.length = 0;
-      if (demo && game.time > 300) newDemo();
+      if (demo && (game.time > 300 || (game.mode === 'race' && game.balls.every(b => b.finish != null) && game.time > game.balls.reduce((m, b) => Math.max(m, b.finish), 0) + 4))) newDemo();
     }
     if (game) {
       updateCamera(paused ? 0 : dt, inp);
-      Render.frame(game, { dt: paused ? 0 : dt, time: now / 1000, meId: demo ? null : ME });
+      const meB = !demo && myBall();
+      Render.frame(game, { dt: paused ? 0 : dt, time: now / 1000, meId: demo ? null : ME, nextGate: meB ? meB.gate : 0 });
       updateHud();
     }
     requestAnimationFrame(loop);
@@ -455,6 +526,8 @@
       b.disabled = +b.dataset.mpbots > maxBots;
     });
     document.querySelectorAll('[data-mpskill]').forEach(b => b.classList.toggle('active', b.dataset.mpskill === setup.skill));
+    document.querySelectorAll('[data-mpgm]').forEach(b => b.classList.toggle('active', b.dataset.mpgm === setup.mpGm));
+    mapChips($('chips-mpmap'), setup.mpGm, setup.mpMap[setup.mpGm], id => { setup.mpMap[setup.mpGm] = id; saveSetup(); renderLobby(); newDemo(); });
     $('lobby-host').classList.toggle('hidden', !host);
     $('btn-start').classList.toggle('hidden', !host || mem.length < 2 || Versus.busy);
     $('lobby-info').textContent = Versus.busy ? t('busy')
@@ -465,7 +538,11 @@
     if (!Versus.isHost()) return;
     const maxBots = Versus.MAX_PLAYERS - Math.min(Versus.MAX_PLAYERS, Versus.members().length);
     // Rundendauer: 3 Minuten (zum Ausprobieren per ?dauer=Sekunden kürzer)
-    const opts = { bots: Math.min(setup.mpBots, maxBots), skill: setup.skill, duration: +new URLSearchParams(location.search).get('dauer') || 180 };
+    const race = setup.mpGm === 'race';
+    const opts = {
+      bots: Math.min(setup.mpBots, maxBots), skill: setup.skill, map: setup.mpMap[setup.mpGm],
+      duration: +new URLSearchParams(location.search).get('dauer') || (race ? Engine.RULES.raceDuration : Engine.RULES.duration),
+    };
     if (!Versus.start(opts)) {
       // Mitspieler noch in der alten Runde: kurz warten
       setTimeout(() => { if (Versus.isHost() && !Versus.busy) Versus.start(opts); }, 1500);
@@ -481,11 +558,14 @@
     }
     ME = m.spectator ? null : Versus.me.id;
     mode = 'mp';
-    const g = Engine.create({ players, seed: m.seed, authority: host, duration: m.duration });
+    const g = Engine.create({ mapId: m.map, players, seed: m.seed, authority: host, duration: m.duration });
     net = Net.create(g, { meId: ME, hostId: m.host, isHost: host, send: (ev, payload) => Versus.send(ev, payload) });
     begin(g);
   }
 
+  document.querySelectorAll('[data-mpgm]').forEach(b => b.addEventListener('click', () => {
+    setup.mpGm = b.dataset.mpgm; saveSetup(); renderLobby(); newDemo();
+  }));
   document.querySelectorAll('[data-mpbots]').forEach(b => b.addEventListener('click', () => {
     setup.mpBots = +b.dataset.mpbots; localStorage.setItem(SETUP_KEY, JSON.stringify(setup)); renderLobby();
   }));

@@ -103,7 +103,7 @@ const Versus = (() => {
     const msg = {
       matchId: uuid(), seed: crypto.getRandomValues(new Uint32Array(1))[0], players, host: me.id,
       bots: Math.max(0, Math.min(MAX_PLAYERS - players.length, opts.bots | 0)), skill: opts.skill,
-      duration: opts.duration,
+      duration: opts.duration, map: opts.map,
     };
     channel.send('start', msg);
     onStart(msg);
@@ -121,6 +121,7 @@ const Versus = (() => {
       bots: Math.max(0, Math.min(MAX_PLAYERS - players.length, Number(p.bots) | 0)),
       skill: ['easy', 'normal', 'hard'].includes(p.skill) ? p.skill : 'normal',
       duration: Math.max(20, Math.min(600, Number(p.duration) || 180)),
+      map: MAPS.list.some(x => x.id === p.map) ? p.map : 'park',
       spectator: !players.some(x => x.id === me.id), ended: false,
     };
     for (const x of players) { const peer = peers.get(x.id); if (peer) peer.matchId = match.id; }

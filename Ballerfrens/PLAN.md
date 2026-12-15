@@ -18,6 +18,8 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 | Steuerung PC | WASD/Pfeile rollen, Leertaste hüpfen, J/K/Enter oder linke Maustaste schießen, Q/E oder Maus ziehen dreht die Kamera, P/Esc Pause | |
 | Physik | Kugel gegen gedrehte Quader (OBB), feste Schrittweite 1/120 s, Schwerkraft 22 m/s², Sprung 9 m/s (≈ 1,8 m hoch), Sprungfelder 17 m/s | einfache, stabile Rechnung ohne Bibliothek; Spiellogik ohne DOM (für Mehrspieler und Node-Tests) |
 | Mehrspieler | Wie Turbofrens: **jeder rechnet seinen eigenen Ball** und sendet 12×/s Position/Tempo/Blickrichtung. Der Gastgeber (älteste Sitzung) rechnet zusätzlich die Computer-Bälle, **entscheidet Treffer** und führt die Punkte. Fremde Bälle werden vorausgerechnet und geglättet; Zusammenstöße schieben nur den eigenen Ball | Rollen und Hüpfen ohne Verzögerung; ein einziger Schiedsrichter für Treffer und Punkte, damit alle denselben Stand sehen |
+| Rennmodus | Strecke mit Toren bis zum goldenen Ziel, Zeit zählt. 0–5 Computer-Bälle oder Mehrspieler; Schießen bleibt an (wegschubsen gehört dazu). Absturz = Neustart am letzten Tor | Zum Üben der Steuerung allein (Zeitfahren) und zugleich ein eigener Spielmodus für mehrere |
+| Rennen im Mehrspieler | Jeder rechnet Tore und Zielzeit seines Balls selbst und sendet sie im Ballstand mit; Ende, wenn alle Menschen im Ziel sind, 30 s nach dem ersten oder nach 5 Minuten | Gleiches Modell wie beim Kampf, keine zusätzlichen Nachrichten |
 | Computer-Bälle | Wegenetz wird aus der Karte erzeugt (Punkte auf begehbaren Flächen, Kanten zum Rollen, Springen, Sprungfeld), A* zum Ziel, schießen mit Zielfehler | fühlt sich nach Absicht an, ohne dass die Karte von Hand beschriftet werden muss |
 
 ## Regeln (Werte in `js/engine.js`, `RULES`)
@@ -27,6 +29,17 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 - Absturz unter y = −18: raus, Neustart nach 1,5 s an einem freien Startpunkt, 2 s geschützt, Wumms auf 0.
 - **Solo:** 3 Minuten gegen 1–5 Computer-Bälle (Stärke wählbar).
 - **Mehrspieler:** 2–8 Spieler, 3 Minuten, der Gastgeber kann mit 0–4 Computer-Bällen auffüllen (höchstens 8 Bälle).
+- **Rennen:** Tor = Ring (Radius 2,4 m), durchfahren, wenn der Ballmittelpunkt innerhalb des Radius liegt. Neustart nach
+  0,8–1,4 s am letzten Tor (Blick in Fahrtrichtung, 1 s geschützt), im Ziel nicht mehr treffbar. Höchstens 5 Minuten.
+  Bestzeit je Strecke im Browser.
+
+## Karten (`js/maps.js`)
+| Karte | Art | Inhalt |
+|---|---|---|
+| Wolkenpark | Kampf | Mitte mit Podest, vier Inseln, Türme, Rampen, Trittsteine, zwei Sprungfelder |
+| Kraterring | Kampf | Acht Plattformen im Kreis (abwechselnd hoch/tief) mit Brücken, Rampen zur Mittelinsel, Sprungfeld zur Aussicht |
+| Himmelspfad | Rennen | Gerade Strecke: Brücke, Slalom-Mauern, Trittsteine, Rampe, schmaler Balken, Sprungfeld, Lücken, Zielrampe (5 Tore) |
+| Turmlauf | Rennen | Zwei Runden spiralförmig um einen Turm, jeder Sprung 0,8 m höher, Ziel oben auf dem Turm (4 Tore) |
 
 ## Mehrspieler-Ablauf
 1. Raum anlegen → 4-stelliger Code + Link (`?raum=ABCD`); Gastgeber = älteste Sitzung. Mehr als 8 schauen zu.
@@ -50,7 +63,10 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
    - ✅ Browser-Test mit zwei Tabs (Realtime durch BroadcastChannel ersetzt): Lobby, Runde, Ergebnis, Revanche
    - ⬜ Mit echten Geräten über Supabase Realtime testen
 7. ⬜ Spieler-Code und Bestenliste (Supabase, `supabase/schema.sql`)
-8. ⬜ Weitere Karten (z. B. Turm, Brücken, bewegliche Plattformen), Kartenwahl im Menü
+8. ✅ Weitere Karten (Kraterring, Himmelspfad, Turmlauf), Karten- und Moduswahl in Menü und Lobby
+   - ✅ Node-Test: alle Karten zusammenhängend; auf beiden Strecken kommen Computer-Bälle aller Stärken ins Ziel (25–55 s)
+8b. ✅ Rennmodus solo (Zeitfahren, mit/ohne Computer) und im Mehrspieler; im Browser mit zwei Tabs getestet
+8c. ⬜ Ideen: Geist der eigenen Bestzeit im Zeitfahren, bewegliche Plattformen, mehr Strecken
 9. ⬜ Spielwerte nach echten Runden abstimmen
 
 ## Dateien

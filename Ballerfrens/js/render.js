@@ -5,7 +5,7 @@ const Render = (() => {
   let gl = null, hud = null, hctx = null;
   let W = 1, H = 1, DPR = 1;
   let P = {};                 // Programme
-  let world = null, sphere = null, quad = null, floor = null, skyQuad = null;
+  let world = null, sphere = null, torus = null, quad = null, floor = null, skyQuad = null;
   let map = null;
   let viewProj = M4.identity(), camEye = [0, 0, 0];
   const particles = [];
@@ -147,6 +147,25 @@ const Render = (() => {
   }
   const mulR = (R, v) => [R[0] * v[0] + R[1] * v[1] + R[2] * v[2], R[3] * v[0] + R[4] * v[1] + R[5] * v[2], R[6] * v[0] + R[7] * v[1] + R[8] * v[2]];
 
+  /** Ring (Torus) in der xy-Ebene, Radius 1, Rohr 0.09. */
+  function buildTorus(seg = 40, tube = 10, r = 0.09) {
+    const data = [], idx = [];
+    for (let i = 0; i <= seg; i++) {
+      const a = i / seg * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+      for (let j = 0; j <= tube; j++) {
+        const b = j / tube * Math.PI * 2, cb = Math.cos(b), sb = Math.sin(b);
+        data.push(ca * (1 + r * cb), sa * (1 + r * cb), r * sb, ca * cb, sa * cb, sb);
+      }
+    }
+    for (let i = 0; i < seg; i++) {
+      for (let j = 0; j < tube; j++) {
+        const a = i * (tube + 1) + j, b = a + tube + 1;
+        idx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    }
+    return GL.mesh(gl, data, [['a_pos', 3], ['a_nrm', 3]], idx);
+  }
+
   function buildSphere(seg = 28, rings = 18) {
     const data = [], idx = [];
     for (let r = 0; r <= rings; r++) {
@@ -178,6 +197,7 @@ const Render = (() => {
     P.floor = GL.program(gl, FLOOR_VS, FLOOR_FS);
     P.sky = GL.program(gl, SKY_VS, SKY_FS);
     sphere = buildSphere();
+    torus = buildTorus();
     quad = GL.mesh(gl, [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1], [['a_xy', 2]]);
     skyQuad = quad;
     const F = 400;
@@ -366,6 +386,26 @@ const Render = (() => {
       if (b.prot > 0) { ghosts.push([b, v]); continue; }
       drawBall(P.ball, b, v, time, 1);
     }
+    // Tore (Rennen): das nächste leuchtet, das Ziel ist golden, durchfahrene sind weg
+    if (g.gates && g.gates.length) {
+      const next = opts.nextGate != null ? opts.nextGate : 0;
+      g.gates.forEach((gt, i) => {
+        if (i < next) return;
+        const last = i === g.gates.length - 1;
+        const isNext = i === next;
+        const r = gt.r * 0.85;
+        const fx = Math.sin(gt.yaw), fz = Math.cos(gt.yaw);
+        const pulse = isNext ? 1 + 0.05 * Math.sin(time * 6) : 1;
+        gl.uniformMatrix4fv(P.ball.u.u_model, false, M4.basis(gt.p, [fz * r * pulse, 0, -fx * r * pulse], [0, r * pulse, 0], [fx * r, 0, fz * r]));
+        gl.uniform3fv(P.ball.u.u_col, last ? [1, 0.82, 0.3] : isNext ? [0.45, 1, 0.75] : [0.55, 0.5, 0.75]);
+        gl.uniform1f(P.ball.u.u_alpha, 1);
+        gl.uniform1f(P.ball.u.u_emis, isNext || last ? 0.7 : 0.1);
+        gl.uniform1f(P.ball.u.u_spec, 0.6);
+        GL.bind(gl, P.ball, torus); GL.draw(gl, torus);
+      });
+      GL.bind(gl, P.ball, sphere);
+    }
+
     // Schüsse
     for (const s of g.shots) {
       const c = GL.hexRgb(s.color);
@@ -389,7 +429,7 @@ const Render = (() => {
       gl.disable(gl.BLEND);
     }
 
-    drawHud(g, meId);
+    drawHud(g, meId, opts);
   }
 
   // ---------- Namen und Wumms ----------
@@ -399,13 +439,13 @@ const Render = (() => {
     return `rgb(${r},${gch},${bch})`;
   }
 
-  function drawHud(g, meId) {
+  function drawHud(g, meId, opts = {}) {
     hctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     hctx.clearRect(0, 0, W, H);
     hctx.textAlign = 'center';
     const small = W < 600;
     for (const b of g.balls) {
-      if (b.out > 0) continue;
+      if (b.out > 0 || meId == null) continue;      // im Menü-Hintergrund keine Namen
       const s = project([b.p[0], b.p[1] + 0.9, b.p[2]]);
       if (!s || s[0] < -50 || s[0] > W + 50 || s[1] < -20 || s[1] > H + 20) continue;
       const near = Math.max(0.55, Math.min(1, 9 / s[2]));
@@ -426,6 +466,43 @@ const Render = (() => {
       hctx.fillText(label, s[0], s[1]);
     }
     hctx.globalAlpha = 1;
+    // Wegweiser zum nächsten Tor
+    const gt = g.gates && opts.nextGate != null ? g.gates[opts.nextGate] : null;
+    const me = g.balls.find(b => b.id === meId);
+    if (gt && me && !me.out && me.finish == null) gateMarker(gt, me, opts.nextGate === g.gates.length - 1);
+  }
+
+  function gateMarker(gt, me, last) {
+    const s = project(gt.p);
+    const dist = Math.round(Math.hypot(gt.p[0] - me.p[0], gt.p[1] - me.p[1], gt.p[2] - me.p[2]));
+    const col = last ? '#ffd56b' : '#74ffbf';
+    const m = 26;
+    let x, y, onScreen = s && s[0] > m && s[0] < W - m && s[1] > m && s[1] < H - m;
+    if (onScreen) { x = s[0]; y = s[1]; } else {
+      // Pfeil am Rand in Richtung des Tors
+      let dx, dy;
+      if (s) { dx = s[0] - W / 2; dy = s[1] - H / 2; } else {
+        const q = project([2 * me.p[0] - gt.p[0], gt.p[1], 2 * me.p[2] - gt.p[2]]);
+        dx = q ? W / 2 - q[0] : 0; dy = q ? H / 2 - q[1] : 1;
+      }
+      const l = Math.hypot(dx, dy) || 1;
+      const k = Math.min((W / 2 - m) / Math.abs(dx / l || 1e-6), (H / 2 - m) / Math.abs(dy / l || 1e-6));
+      x = W / 2 + dx / l * k; y = H / 2 + dy / l * k;
+      hctx.save();
+      hctx.translate(x, y);
+      hctx.rotate(Math.atan2(dy, dx));
+      hctx.fillStyle = col;
+      hctx.beginPath(); hctx.moveTo(14, 0); hctx.lineTo(-6, -9); hctx.lineTo(-6, 9); hctx.closePath(); hctx.fill();
+      hctx.restore();
+    }
+    hctx.font = '700 12px system-ui, sans-serif';
+    hctx.textAlign = 'center';
+    hctx.lineWidth = 3; hctx.lineJoin = 'round';
+    hctx.strokeStyle = 'rgba(21,13,38,.85)';
+    hctx.fillStyle = col;
+    const ty = onScreen ? y - gt.r * 0 - 4 : y + (y > H / 2 ? -16 : 22);
+    hctx.strokeText(`${dist} m`, x, ty);
+    hctx.fillText(`${dist} m`, x, ty);
   }
 
   return { init, setMap, resize, setCamera, frame, onEvents, project, puff };

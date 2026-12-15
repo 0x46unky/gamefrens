@@ -16,6 +16,7 @@ const Engine = (() => {
     creditTime: 6,                // so lange zählt der letzte Treffer für einen Absturz
     respawnDelay: 1.5, protect: 2,
     duration: 180,
+    raceDuration: 300, raceGrace: 30,
     countdown: 3,
   };
   const BOT_SKILL = {
@@ -235,8 +236,10 @@ const Engine = (() => {
   function create({ mapId = 'park', players, seed = 1, duration = RULES.duration, authority = true }) {
     const map = buildMap(MAPS_REF.byId(mapId));
     const random = rng(seed);
+    const mode = map.def.mode === 'race' ? 'race' : 'battle';
     const g = {
-      map, random, time: 0, phase: 'count', countdown: RULES.countdown, duration,
+      map, random, time: 0, phase: 'count', countdown: RULES.countdown, duration, mode,
+      gates: map.def.gates || [], firstFinish: null,
       balls: [], shots: [], events: [], nextShot: 1, step: 0, authority,
     };
     const order = map.spawns.map((_, i) => i);
@@ -245,11 +248,14 @@ const Engine = (() => {
       g.balls.push({
         id: pl.id, name: pl.name, color: pl.color || COLORS[i % COLORS.length], bot: pl.bot || null,
         ctrl: pl.remote ? 'remote' : pl.bot ? 'bot' : 'local',
-        p: sp.slice(), v: [0, 0, 0], face: Math.atan2(-sp[0], -sp[2]),
+        p: sp.slice(), v: [0, 0, 0],
+        // Blick zur Mitte (Kampf) bzw. zum ersten Tor (Rennen)
+        face: mode === 'race' ? (map.def.startYaw != null ? map.def.startYaw : Math.atan2(map.def.gates[0].p[0] - sp[0], map.def.gates[0].p[2] - sp[2])) : Math.atan2(-sp[0], -sp[2]),
         wumms: 0, ground: false, gn: [0, 1, 0], coyote: 0, jumpBuf: 0, fireCd: 0, stun: 0,
         out: 0, prot: RULES.protect, score: 0, kos: 0, falls: 0, hits: 0,
         lastHitBy: null, lastHitT: -99, spin: [0, 0, 0],
-        ai: pl.bot && !pl.remote ? { path: null, repath: 0, target: null, stuck: 0, lastP: sp.slice(), fireWait: 1 + random(), strafe: random() < 0.5 ? 1 : -1, jumpHold: 0 } : null,
+        home: sp.slice(), gate: 0, finish: null,
+        ai: pl.bot && !pl.remote ? { path: null, repath: 0, target: null, stuck: 0, lastP: sp.slice(), fireWait: 1 + random(), strafe: random() < 0.5 ? 1 : -1, jumpHold: 0, backup: 0 } : null,
       });
     });
     return g;
@@ -334,6 +340,11 @@ const Engine = (() => {
   }
 
   function knockOut(g, b) {
+    if (g.mode === 'race') {
+      b.out = 0.8 + g.random() * 0.6; b.falls++;
+      emit(g, { t: 'fall', id: b.id, by: null, p: b.p.slice() });
+      return;
+    }
     b.out = RULES.respawnDelay;
     const by = b.lastHitBy != null && g.time - b.lastHitT < RULES.creditTime ? g.balls.find(o => o.id === b.lastHitBy) : null;
     if (g.authority) scoreFall(g, b.id, by ? by.id : null);
@@ -379,6 +390,25 @@ const Engine = (() => {
   }
 
   function respawn(g, b) {
+    if (g.mode === 'race') {
+      // Rennen: am zuletzt durchfahrenen Tor (oder am Start) weiter, Blick zum nächsten Tor
+      const last = g.gates[b.gate - 1];
+      let sp = last ? last.spawn : b.home;
+      // Platz frei? Sonst leicht versetzt (zwei Bälle am selben Punkt schubsen sich weg)
+      for (const [ox, oz] of [[0, 0], [1.1, 0], [-1.1, 0], [0, 1.1], [0, -1.1]]) {
+        const q = [sp[0] + ox, sp[1], sp[2] + oz];
+        if (!g.balls.some(o => o !== b && o.out <= 0 && len(o.p[0] - q[0], o.p[1] - q[1], o.p[2] - q[2]) < 1.1) &&
+          groundAt(g.map, q[0], q[1], q[2], 1)) { sp = q; break; }
+      }
+      const nx = g.gates[Math.min(b.gate, g.gates.length - 1)];
+      b.p = sp.slice(); b.v = [0, 0, 0];
+      // Blick in Fahrtrichtung des letzten Tors (am Start: Startrichtung der Strecke)
+      b.face = last ? last.yaw : g.map.def.startYaw != null ? g.map.def.startYaw : Math.atan2(nx.p[0] - sp[0], nx.p[2] - sp[2]);
+      b.wumms = 0; b.stun = 0; b.prot = b.finish != null ? 1e9 : 1; b.lastHitBy = null;
+      if (b.ai) { b.ai.path = null; b.ai.repath = 0; }
+      emit(g, { t: 'spawn', id: b.id });
+      return;
+    }
     const sp = respawnPoint(g, b);
     b.p = sp.slice(); b.v = [0, 0, 0];
     b.face = Math.atan2(-sp[0], -sp[2]);
@@ -445,7 +475,7 @@ const Engine = (() => {
           continue;
         }
         if (vn < 0) {
-          const bounce = vn < -6 ? 0.3 : 0;
+          const bounce = vn < -11 ? 0.3 : 0;      // nur harte Aufpraller federn
           b.v[0] -= n[0] * vn * (1 + bounce); b.v[1] -= n[1] * vn * (1 + bounce); b.v[2] -= n[2] * vn * (1 + bounce);
           if (!wasGround && n[1] > 0.55 && vn < -4) emit(g, { t: 'land', id: b.id, s: -vn });
           if (n[1] < 0.55 && vn < -5) emit(g, { t: 'bump', id: b.id, s: -vn });
@@ -460,10 +490,34 @@ const Engine = (() => {
     b.spin[2] -= b.v[0] * dt / R.radius;
 
     if (playing && inp.fire && b.fireCd <= 0) fire(g, b);
+    if (playing && g.mode === 'race' && b.finish == null) checkGate(g, b);
     if (b.p[1] < g.map.killY) {
       if (playing) knockOut(g, b);
       else { b.out = 1e9; b.v = [0, 0, 0]; }   // nach Spielende zählt nichts mehr
     }
+  }
+
+  /** Rennen: nächstes Tor durchfahren? Das letzte Tor ist das Ziel. */
+  function checkGate(g, b) {
+    const gt = g.gates[b.gate];
+    if (!gt || len(b.p[0] - gt.p[0], b.p[1] - gt.p[1], b.p[2] - gt.p[2]) > gt.r) return;
+    b.gate++;
+    if (b.gate >= g.gates.length) {
+      b.finish = g.time;
+      b.prot = 1e9;           // im Ziel: nicht mehr treffbar
+      emit(g, { t: 'finish', id: b.id, time: b.finish });
+    } else {
+      emit(g, { t: 'gate', id: b.id, n: b.gate, p: gt.p.slice() });
+    }
+  }
+
+  /** Rennen vorbei? Alle Menschen im Ziel, 30 s nach dem ersten Menschen im Ziel oder Zeitlimit. */
+  function raceOver(g) {
+    const humans = g.balls.filter(b => !b.bot && !b.gone);
+    const done = humans.filter(b => b.finish != null);
+    if (done.length && g.firstFinish == null) g.firstFinish = g.time;
+    if (humans.length && done.length === humans.length) return true;
+    return g.firstFinish != null && g.time - g.firstFinish > RULES.raceGrace;
   }
 
   function collideBalls(g) {
@@ -547,6 +601,19 @@ const Engine = (() => {
     return gr && gr.y > y - 3 ? gr : null;
   }
 
+  /** Flugzeit eines Sprungs bis zur Höhe dy über dem Absprung. */
+  function airTime(dy) {
+    const v = RULES.jumpSpeed, gr = RULES.gravity;
+    const disc = v * v - 2 * gr * Math.min(dy, v * v / (2 * gr) - 0.05);
+    return (v + Math.sqrt(Math.max(0, disc))) / gr;
+  }
+  /** Zeit, bis ein Ball mit Steiggeschwindigkeit vy um drop Meter tiefer ist (drop < 0: höher). */
+  function fallTime(drop, vy) {
+    const gr = RULES.gravity;
+    const disc = vy * vy + 2 * gr * drop;
+    return disc < 0 ? vy / gr : (vy + Math.sqrt(disc)) / gr;
+  }
+
   function botInput(g, b, dt) {
     const ai = b.ai;
     const inp = { mx: 0, mz: 0, jump: false, fire: false, aim: null };
@@ -567,7 +634,10 @@ const Engine = (() => {
       ai.target = tgt ? tgt.id : null;
       const from = nearestNode(nav, b.p);
       let goal = null;
-      if (tgt && tgt.ground) goal = nearestNode(nav, tgt.p);
+      if (g.mode === 'race') {
+        const gt = g.gates[b.gate];
+        if (gt) goal = nearestNode(nav, gt.spawn, 1);
+      } else if (tgt && tgt.ground) goal = nearestNode(nav, tgt.p);
       if (!goal && ai.wander) goal = ai.wander;
       if (!goal || (ai.stuck > 1.5)) {
         ai.wander = nav.nodes[Math.floor(g.random() * nav.nodes.length)];
@@ -588,15 +658,24 @@ const Engine = (() => {
     while (ai.path && ai.path.length) {
       next = ai.path[0];
       const dx = next.node.p[0] - b.p[0], dz = next.node.p[2] - b.p[2];
-      if (Math.hypot(dx, dz) < 0.9 && Math.abs(next.node.p[1] - b.p[1]) < 1.0) { ai.path.shift(); next = null; continue; }
+      // erst als erreicht zählen, wenn der Ball dort aufliegt (sonst fliegt er beim Springen weiter)
+      if (b.ground && Math.hypot(dx, dz) < 0.9 && Math.abs(next.node.p[1] - b.p[1]) < 1.0) { ai.path.shift(); next = null; continue; }
+      // vom Sprungfeld abgehoben: weiter zum Ziel des Sprungfelds
+      if (next.node.pad && !b.ground && b.v[1] > 4 && b.p[1] > next.node.p[1] + 0.3 && ai.path.length > 1) { ai.path.shift(); next = null; continue; }
       break;
     }
-    const fight = tgt && tgt.prot <= 0 && len(tgt.p[0] - b.p[0], tgt.p[1] - b.p[1], tgt.p[2] - b.p[2]) < 14 &&
+    const fight = g.mode !== 'race' && tgt && tgt.prot <= 0 && len(tgt.p[0] - b.p[0], tgt.p[1] - b.p[1], tgt.p[2] - b.p[2]) < 14 &&
       Math.abs(tgt.p[1] - b.p[1]) < 2.5 && lineClear(g.map, b.p, tgt.p);
     if (next) {
       const dx = next.node.p[0] - b.p[0], dz = next.node.p[2] - b.p[2];
       const d = Math.hypot(dx, dz) || 1;
       dirX = dx / d; dirZ = dz / d; edgeType = next.type;
+    } else if (g.mode === 'race' && g.gates[b.gate]) {
+      // Weg zu Ende: direkt durchs Tor
+      const gt = g.gates[b.gate];
+      const dx = gt.spawn[0] - b.p[0], dz = gt.spawn[2] - b.p[2];
+      const d = Math.hypot(dx, dz);
+      if (d > 0.3) { dirX = dx / d; dirZ = dz / d; }
     }
     if (fight && b.ground && (!next || next.type === 'walk')) {
       // Im Kampf: seitlich umkreisen und Abstand halten
@@ -624,7 +703,12 @@ const Engine = (() => {
         if (!found) { dirX = -b.v[0]; dirZ = -b.v[2]; }
         if (fight) ai.strafe *= -1;
       } else if (!ahead && edgeType === 'jump') {
-        inp.jump = true;
+        // an der Kante: nur mit genug Anlauf springen, sonst erst zurück
+        const dh = Math.hypot(next.node.p[0] - b.p[0], next.node.p[2] - b.p[2]);
+        const along = b.v[0] * dirX + b.v[2] * dirZ;
+        const roomBehind = probeGround(g, b.p[0] - dirX * 1.6, b.p[1], b.p[2] - dirZ * 1.6);
+        if (along * airTime(next.node.p[1] - b.p[1]) + 1.2 >= dh || !roomBehind) inp.jump = true;
+        else ai.backup = 0.3;
       }
       // Bremsen, wenn der Schwung zur Kante trägt
       const sp = Math.hypot(b.v[0], b.v[2]);
@@ -632,10 +716,11 @@ const Engine = (() => {
         const vx = b.v[0] / sp, vz = b.v[2] / sp;
         if (!probeGround(g, b.p[0] + vx * (0.8 + sp * 0.25), b.p[1], b.p[2] + vz * (0.8 + sp * 0.25))) { dirX = -vx; dirZ = -vz; }
       }
-      // Stufe oder Mauer vor sich: hochspringen
-      if (next && next.node.p[1] > b.p[1] + 0.4 && edgeType === 'jump') {
+      // Absprung, sobald die Flugzeit bei jetzigem Tempo genau bis zum Ziel reicht
+      if (next && edgeType === 'jump') {
         const dh = Math.hypot(next.node.p[0] - b.p[0], next.node.p[2] - b.p[2]);
-        if (dh < 2.4 + Math.max(0, next.node.p[1] - b.p[1])) inp.jump = true;
+        const along = b.v[0] * dirX + b.v[2] * dirZ;
+        if (along > 2.2 && dh <= along * airTime(next.node.p[1] - b.p[1]) + 0.2) inp.jump = true;
       }
       if (ai.stuck > 0.6 && mag > 0) inp.jump = true;
     }
@@ -649,12 +734,34 @@ const Engine = (() => {
       }
     }
     inp.mx = dirX; inp.mz = dirZ;
+    if (ai.backup > 0 && b.ground && next) {
+      // Anlauf holen: kurz vom Rand weg
+      ai.backup -= dt;
+      inp.mx = -dirX; inp.mz = -dirZ;
+    } else if (next && b.ground && edgeType === 'jump') {
+      // Anlauf: nur so schnell, wie der Sprung braucht
+      const dh = Math.hypot(next.node.p[0] - b.p[0], next.node.p[2] - b.p[2]);
+      const want = clamp(dh / airTime(next.node.p[1] - b.p[1]), 3, 8.5);
+      const ex = dirX * want - b.v[0], ez = dirZ * want - b.v[2];
+      const l = Math.hypot(ex, ez);
+      const k = l > 1 ? 1 / l : 1;
+      inp.mx = ex * k; inp.mz = ez * k;
+    } else if (next && !b.ground && (edgeType !== 'walk' || b.v[1] < -1)) {
+      // In der Luft: so lenken, dass der Ball genau am Wegpunkt landet
+      const t = Math.max(0.15, fallTime(b.p[1] - next.node.p[1], b.v[1]));
+      const ex = (next.node.p[0] - b.p[0]) / t - b.v[0], ez = (next.node.p[2] - b.p[2]) / t - b.v[2];
+      const l = Math.hypot(ex, ez);
+      const k = l > 1.5 ? 1 / l : 1 / 1.5;
+      inp.mx = ex * k; inp.mz = ez * k;
+    }
 
-    // Schießen
+    // Schießen (im Rennen nur auf Gegner grob in Fahrtrichtung, ohne sich umzudrehen)
+    if (b.finish != null) { inp.mx = 0; inp.mz = 0; return inp; }
     if (tgt && tgt.prot <= 0) {
       const dx = tgt.p[0] - b.p[0], dz = tgt.p[2] - b.p[2];
       const d = Math.hypot(dx, dz);
-      if (d < 22 && lineClear(g.map, b.p, tgt.p)) {
+      const ahead = g.mode !== 'race' || (d < 14 && Math.abs(angDiff(Math.atan2(dirX, dirZ), Math.atan2(dx, dz))) < 0.9);
+      if (ahead && d < 22 && lineClear(g.map, b.p, tgt.p)) {
         inp.aim = Math.atan2(dx, dz);
         ai.fireWait -= dt;
         if (ai.fireWait <= 0 && Math.abs(angDiff(b.face, inp.aim)) < 0.25) inp.fire = true;
@@ -685,7 +792,7 @@ const Engine = (() => {
       if (g.countdown <= 0) { g.phase = 'play'; emit(g, { t: 'go' }); }
     } else if (g.phase === 'play') {
       g.time += dt;
-      if (g.time >= g.duration) { g.phase = 'over'; emit(g, { t: 'over' }); }
+      if (g.time >= g.duration || (g.mode === 'race' && raceOver(g))) { g.phase = 'over'; emit(g, { t: 'over' }); }
     }
     for (const b of g.balls) {
       if (b.ctrl === 'remote') continue;
@@ -696,12 +803,20 @@ const Engine = (() => {
     stepShots(g, dt);
   }
 
-  /** Rangliste: Punkte, dann Abschüsse, dann weniger Abstürze. */
-  const ranking = g => g.balls.slice().sort((a, b) => b.score - a.score || b.kos - a.kos || a.falls - b.falls);
+  /** Abstand bis zum nächsten Tor (für die Rangliste im Rennen). */
+  function toGo(g, b) {
+    const gt = g.gates[Math.min(b.gate, g.gates.length - 1)];
+    return gt ? len(b.p[0] - gt.p[0], b.p[1] - gt.p[1], b.p[2] - gt.p[2]) : 0;
+  }
+  /** Rangliste. Kampf: Punkte, dann Abschüsse, dann weniger Abstürze. Rennen: Zielzeit, dann Fortschritt. */
+  const ranking = g => g.balls.slice().sort(g.mode === 'race'
+    ? (a, b) => (a.finish == null) - (b.finish == null) || (a.finish != null ? a.finish - b.finish : 0) ||
+      b.gate - a.gate || toGo(g, a) - toGo(g, b)
+    : (a, b) => b.score - a.score || b.kos - a.kos || a.falls - b.falls);
 
   let MAPS_REF = typeof MAPS !== 'undefined' ? MAPS : null;
   return {
-    RULES, BOT_SKILL, COLORS, create, update, tick, ranking, addShot, removeShot, applyHit, scoreFall,
+    RULES, BOT_SKILL, COLORS, create, update, tick, ranking, toGo, addShot, removeShot, applyHit, scoreFall,
     buildMap, raycast, groundAt, lineClear, findPath, nearestNode, sphereBox,
     _setMaps(m) { MAPS_REF = m; },
   };

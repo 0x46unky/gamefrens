@@ -30,10 +30,14 @@ const Net = (() => {
           send('hit', { v: e.id, b: e.by, d: e.dir.map(R1), w: e.w, k: e.key, p: e.p.map(R2) });
         } else if (e.t === 'fall' && mine(b)) {
           send('fall', { v: e.id, b: e.by });
+        } else if (e.t === 'finish' && mine(b)) {
+          sendNow();                       // Zielzeit sofort an alle
+        } else if (e.t === 'over' && !isHost) {
+          sendNow();
         } else if (e.t === 'over' && isHost) {
-          // Endstand dreimal; späte Abstürze der Mitspieler zählen noch mit
+          // Endstand dreimal (mit letztem Stand aller eigenen Bälle); späte Abstürze der Mitspieler zählen noch mit
           final = true;
-          const res = () => send('bots', { s: scores(), fin: 1 });
+          const res = () => send('bots', { ...ownStates(), s: scores(), fin: 1 });
           res();
           later(res, 500);
           later(res, 1500);
@@ -43,7 +47,19 @@ const Net = (() => {
 
     const scores = () => g.balls.map(b => [b.score, b.kos, b.falls]);
     const stateOf = b => [R2(b.p[0]), R2(b.p[1]), R2(b.p[2]), R1(b.v[0]), R1(b.v[1]), R1(b.v[2]),
-      R2(b.face), b.out > 0 ? 1 : 0, b.prot > 0 ? 1 : 0, b.wumms];
+      R2(b.face), b.out > 0 ? 1 : 0, b.prot > 0 ? 1 : 0, b.wumms, b.gate, b.finish != null ? Math.round(b.finish * 1000) : -1];
+
+    function ownStates() {
+      const me = byId(meId);
+      const msg = { c: bots().map(stateOf) };
+      if (me && !me.gone) msg.h = stateOf(me);
+      return msg;
+    }
+    function sendNow() {
+      const me = byId(meId);
+      if (isHost) send('bots', ownStates());
+      else if (me && !me.gone) send('ball', { s: stateOf(me) });
+    }
 
     /** Regelmäßig senden (dt in Sekunden). */
     function update(dt) {
@@ -55,8 +71,7 @@ const Net = (() => {
       const me = byId(meId);
       if (isHost) {
         // Gastgeber: eigener Ball, Computer-Bälle und (3×/s) Punkte in einem Paket
-        const msg = { c: bots().map(stateOf) };
-        if (me && !me.gone) msg.h = stateOf(me);
+        const msg = ownStates();
         if (packets % SCORE_EVERY === 0) msg.s = scores();
         send('bots', msg);
       } else if (me && !me.gone) {
@@ -71,6 +86,16 @@ const Net = (() => {
       b.out = a[7] ? 1 : 0;
       b.prot = a[8] ? 0.5 : 0;
       if (!isHost) b.wumms = num(a[9]);
+      // Rennen: Tor und Zielzeit rechnet der Besitzer
+      if (a.length >= 12) {
+        b.gate = num(a[10]);
+        const fin = num(a[11]);
+        if (fin >= 0 && b.finish == null) {
+          b.finish = fin / 1000;
+          g.events.push({ t: 'finish', id: b.id, time: b.finish, net: true });
+        }
+        if (b.finish != null) b.prot = 1e9;
+      }
       const first = !b.net;
       b.net = { p, v, f: num(a[6]), at: now };
       b.v = v.slice();

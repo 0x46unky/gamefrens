@@ -180,6 +180,11 @@ button.secondary { background: var(--key); color: var(--text); }
 
 .footer { margin: 0; padding: .2rem; text-align: center; color: var(--muted); font-size: .7rem; flex: none; }
 
+/* ---------- Modus ---------- */
+body:not(.race) .race-only, body.race .battle-only { display: none !important; }
+#chips-map button, #chips-mpmap button { white-space: nowrap; }
+.chips { flex-wrap: wrap; justify-content: center; }
+
 /* ---------- Mehrspieler ---------- */
 hr { width: 100%; max-width: 24rem; border: 0; border-top: 1px solid var(--border); margin: .2rem 0; }
 .sub-title { margin: 0; font-size: 1rem; color: var(--teal); letter-spacing: .05em; }

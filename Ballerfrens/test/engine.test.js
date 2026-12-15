@@ -5,7 +5,7 @@ const Engine = require('../js/engine.js');
 Engine._setMaps(MAPS);
 const assert = (c, msg) => { if (!c) { console.error('FEHLER:', msg); process.exitCode = 1; } };
 
-const map = Engine.buildMap(MAPS.park);
+const map = Engine.buildMap(MAPS.byId('park'));
 const nav = map.nav;
 const counts = { walk: 0, jump: 0, pad: 0 };
 nav.nodes.forEach(n => n.edges.forEach(e => counts[e.type]++));
@@ -54,4 +54,28 @@ for (const skill of ['easy', 'normal', 'hard']) {
   console.log(`${skill}: ${shots} Schüsse, ${hits} Treffer, tief im Quader ${inside}, ${ms.toFixed(3)} ms/Schritt`);
   console.log('  ' + Engine.ranking(g).map(b => `${b.name} ${b.score} (KO ${b.kos}, ab ${b.falls})`).join(' | '));
   assert(inside === 0, 'Ball steckt im Quader');
+}
+
+// Alle Karten: Wegenetz erreichbar, Startpunkte nicht in Quadern, Rennen von Computer-Bällen schaffbar
+for (const def of MAPS.list) {
+  const m = Engine.buildMap(def);
+  const st = Engine.nearestNode(m.nav, def.spawns[0]);
+  let unr = 0;
+  for (const n of m.nav.nodes) if (n !== st && !Engine.findPath(m.nav, st, n)) unr++;
+  const badSpawn = def.spawns.filter(sp => m.boxes.some(b => Engine.sphereBox(sp[0], sp[1], sp[2], 0.45, b))).length;
+  let line = `${def.id}: ${m.nav.nodes.length} Punkte, unerreichbar ${unr}, Startpunkte im Quader ${badSpawn}`;
+  assert(badSpawn === 0, def.id + ': Startpunkt im Quader');
+  if (def.mode === 'race') {
+    // jedes Tor muss vom Start über das Wegenetz erreichbar sein
+    for (const gt of def.gates) assert(Engine.findPath(m.nav, st, Engine.nearestNode(m.nav, gt.spawn, 1)), `${def.id}: Tor nicht erreichbar`);
+    for (const skill of ['easy', 'normal', 'hard']) {
+      const g = Engine.create({ mapId: def.id, players: [1, 2, 3, 4].map(i => ({ id: 'b' + i, name: 'B' + i, bot: skill })), seed: 11, duration: 300 });
+      // ohne Menschen endet das Rennen nur über die Zeit; nach 300 s abbrechen
+      while (g.phase !== 'over') Engine.tick(g, {});
+      const r = Engine.ranking(g);
+      line += `\n   ${skill}: ` + r.map(b => b.finish != null ? b.finish.toFixed(1) + 's' : `Tor ${b.gate}/${def.gates.length}`).join(', ') + ` · Abstürze ${r.reduce((s, b) => s + b.falls, 0)}`;
+      if (skill !== 'easy') assert(r.filter(b => b.finish != null).length >= 2, `${def.id}/${skill}: zu wenige Computer-Bälle im Ziel`);
+    }
+  }
+  console.log(line);
 }
