@@ -232,14 +232,16 @@ const Render = (() => {
   }
 
   // ---------- Wabbeln: gedämpfte Feder (squash > 0 platt, < 0 gestreckt) ----------
-  const WOBBLE_W = 2 * Math.PI * 3.2, WOBBLE_DAMP = 0.17;   // ~3 Schwingungen/s, klingt in ~1 s ab
+  // v15 stärker: ~3 Schwingungen/s, klingt in ~1,5 s ab (vorher Dämpfung 0.17 ≈ 1 s); Stöße × WOBBLE_KICK
+  const WOBBLE_W = 2 * Math.PI * 3.2, WOBBLE_DAMP = 0.11, WOBBLE_KICK = 1.45;
+  const SQUASH_Y = 0.36, SQUASH_XZ = 0.2;   // Verformung je Einheit (vorher 0.22 / 0.12)
   /** Stoß in die Feder: positiv drückt platt (Landung), negativ streckt (Absprung). */
-  const wobble = (id, kick) => { const v = visOf(id); v.sqv += kick; };
+  const wobble = (id, kick) => { const v = visOf(id); v.sqv += kick * WOBBLE_KICK; };
   function updateWobble(b, v, dt) {
     // Fremde Bälle melden kein Landen/Springen: an der Fallgeschwindigkeit erkennen
     if (b.ctrl === 'remote') {
-      if (v.pvy < -4 && Math.abs(b.v[1]) < 1.5) v.sqv += Math.min(14, -v.pvy * 1.1);
-      else if (v.pvy < 2 && b.v[1] > 6) v.sqv -= 9;
+      if (v.pvy < -4 && Math.abs(b.v[1]) < 1.5) v.sqv += Math.min(14, -v.pvy * 1.1) * WOBBLE_KICK;
+      else if (v.pvy < 2 && b.v[1] > 6) v.sqv -= 9 * WOBBLE_KICK;
       v.pvy = b.v[1];
     }
     const n = dt > 0.02 ? 2 : 1, h = dt / n;
@@ -358,7 +360,7 @@ const Render = (() => {
     const col = GL.hexRgb(b.color);
     // Quetschen: >0 platt (Landung), <0 lang (Sprung)
     const sq = v.squash;
-    const sy = 1 - sq * 0.22, sxz = 1 + sq * 0.12;
+    const sy = 1 - sq * SQUASH_Y, sxz = 1 + sq * SQUASH_XZ;
     const c = col.map(x => x + (1 - x) * v.flash * 0.8);
     const p = [b.p[0], b.p[1] - (1 - sy) * R, b.p[2]];
     drawSphere(prog, p, R * sxz, R * sy, R * sxz, c, { alpha, spec: 0.6 });

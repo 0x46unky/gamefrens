@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Ballerfrens vN�
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v15** | Stärkeres Wabbeln: Bälle verformen sich beim Landen, Springen und auf Sprungfeldern etwa dreimal so deutlich (normale Landung ≈ 22 % platt statt 8 %) und federn länger nach (≈ 1,5 s statt 0,9 s) | – |
 | **v14** | Bestenliste mit Gerät: hinter jedem Eintrag 📱 (Handy, Touch-Steuerung) oder 🖥️ (PC, Tastatur/Maus). Gemeinsame Liste, aber je Spieler ein Eintrag pro Gerät; „Dein Platz“ zeigt beide. Bestwerte aus dem Browser werden einmal neu gemeldet. Fehler behoben: Nachmelden direkt nach dem Laden blieb in der Warteschlange liegen | `supabase/schema.sql`: Spalte `device`, `baller_submit` mit `p_device`, Liste und Platz je Gerät – eingespielt, alte Einträge ohne Gerät gelöscht |
 | **v13** | Bestenliste auch über 🏆 in der Titelzeile wie bei den anderen Gamefrens-Spielen: von überall erreichbar, ein laufendes Solo-Spiel wird angehalten, „Zurück“ führt dorthin zurück, wo man war | – |
 | **v12** | Online-Bestenliste über Supabase: im Menü „🏆 Bestenliste“ je Karte – Rennen nach Bestzeit je Strecke, Kampf nach Punkten je Gegnerzahl und Stärke. Mitmachen mit Namen oder Spieler-Code (derselbe Spieler wie in den anderen Gamefrens-Spielen), Code für andere Geräte, Abmelden. Solo-Ergebnisse werden gemeldet (offline in einer Warteschlange), Platz steht im Ergebnis; nach dem Anmelden werden die Bestwerte aus dem Browser nachgemeldet | `supabase/schema.sql` (Tabelle `baller_scores`, Funktionen `baller_*`) – bereits eingespielt |
