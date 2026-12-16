@@ -20,6 +20,11 @@ Tests: `node test/engine.test.js` (Spiellogik), `node test/net.test.js` (Mehrspi
   Wischen auf dem Spielfeld dreht die Kamera; sonst dreht sie sich beim Rollen von selbst mit.
 - **PC:** WASD/Pfeile rollen · Leertaste hüpfen · J/K/Enter schießen · Q/E oder Maus ziehen dreht die Kamera · P/Esc Pause.
 
+## Musik
+Chiptune, komplett per WebAudio erzeugt: im Rennen ruhig und entspannt, in der Arena tanzbar. Jede Karte hat eigene
+Tonart und eigenes Tempo; die Musik beginnt bei „LOS!“ und endet mit einem Schlussakkord. „Musik: An/Aus“ im Menü
+und im Pausenmenü; 🔊 oben schaltet alles stumm.
+
 ## Regeln
 - Geschossen wird in Blickrichtung (die Augen zeigen sie); ein Gegner in der Nähe der Blickrichtung wird anvisiert.
 - Jeder Treffer erhöht den **Wumms** des Getroffenen (+11 %) und stößt ihn weg – je mehr Wumms, desto weiter.

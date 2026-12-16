@@ -6,7 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Ballerfrens</title>
-  <link rel="stylesheet" href="css/style.css?v=30">
+  <link rel="stylesheet" href="css/style.css?v=31">
 </head>
 <body>
   <header class="topbar">
@@ -94,6 +94,13 @@
             <button type="button" data-ghost="off" data-i18n="off">Off</button>
           </div>
           <span id="ghost-info" class="muted small"></span>
+        </div>
+        <div class="choice">
+          <span class="choice-label" data-i18n="music">Music</span>
+          <div class="chips seg-music">
+            <button type="button" data-music="on" data-i18n="on">On</button>
+            <button type="button" data-music="off" data-i18n="off">Off</button>
+          </div>
         </div>
         <button type="button" id="btn-play" class="primary big" data-i18n="play">Play</button>
         <p class="muted small"><span id="menu-best-label" data-i18n="best">Best</span>: <strong id="menu-best">–</strong></p>
@@ -214,6 +221,13 @@
           <span class="choice-label" data-i18n="sensitivity">Sensitivity</span>
           <div class="sens"><input type="range" id="sens-pause" class="sens-range" min="1" max="5" step="1" value="3"><span class="sens-val"></span></div>
         </div>
+        <div class="choice">
+          <span class="choice-label" data-i18n="music">Music</span>
+          <div class="chips seg-music">
+            <button type="button" data-music="on" data-i18n="on">On</button>
+            <button type="button" data-music="off" data-i18n="off">Off</button>
+          </div>
+        </div>
         <button type="button" id="btn-restart-pause" class="secondary race-only solo-only" data-i18n="restart">Restart</button>
         <button type="button" id="btn-quit" class="secondary" data-i18n="quit">Quit to menu</button>
       </div>
@@ -250,20 +264,21 @@
 
   <p id="footer" class="footer">Ballerfrens</p>
 
-  <script src="js/config.js?v=30"></script>
-  <script src="js/i18n.js?v=30"></script>
-  <script src="js/maps.js?v=30"></script>
-  <script src="js/engine.js?v=30"></script>
-  <script src="js/gl.js?v=30"></script>
-  <script src="js/render.js?v=30"></script>
-  <script src="js/input.js?v=30"></script>
-  <script src="js/realtime.js?v=30"></script>
-  <script src="js/online.js?v=30"></script>
-  <script src="js/versus.js?v=30"></script>
-  <script src="js/net.js?v=30"></script>
-  <script src="js/ghost.js?v=30"></script>
-  <script src="js/preview.js?v=30"></script>
-  <script src="js/sound.js?v=30"></script>
-  <script src="js/app.js?v=30"></script>
+  <script src="js/config.js?v=31"></script>
+  <script src="js/i18n.js?v=31"></script>
+  <script src="js/maps.js?v=31"></script>
+  <script src="js/engine.js?v=31"></script>
+  <script src="js/gl.js?v=31"></script>
+  <script src="js/render.js?v=31"></script>
+  <script src="js/input.js?v=31"></script>
+  <script src="js/realtime.js?v=31"></script>
+  <script src="js/online.js?v=31"></script>
+  <script src="js/versus.js?v=31"></script>
+  <script src="js/net.js?v=31"></script>
+  <script src="js/ghost.js?v=31"></script>
+  <script src="js/preview.js?v=31"></script>
+  <script src="js/sound.js?v=31"></script>
+  <script src="js/music.js?v=31"></script>
+  <script src="js/app.js?v=31"></script>
 </body>
 </html>

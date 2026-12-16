@@ -1,19 +1,29 @@
 // Eigene, per WebAudio erzeugte Töne (keine Audiodateien). Stumm schalten wird gespeichert.
+// Die Musik (music.js) hat einen eigenen Ausgang; der Ton-Knopf schaltet beides stumm.
 const Sound = (() => {
   const MUTE_KEY = 'baller.mute';
-  let ctx = null;
+  const MUSIC_GAIN = 0.6;   // Musik unter den Spielgeräuschen
+  let ctx = null, music = null;
   let muted = localStorage.getItem(MUTE_KEY) === '1';
   const last = {};
 
-  function ensure() {
-    if (muted) return null;
+  /** Audio-Kontext (auch wenn stumm, damit die Musik weiterläuft und beim Einschalten sofort da ist). */
+  function getCtx() {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       ctx = new AC();
+      music = ctx.createGain();
+      music.gain.value = muted ? 0 : MUSIC_GAIN;
+      music.connect(ctx.destination);
     }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
+  }
+
+  function ensure() {
+    if (muted) return null;
+    return getCtx();
   }
 
   /** Höchstens ein Ton dieser Art alle ms Millisekunden. */
@@ -64,11 +74,14 @@ const Sound = (() => {
   return {
     play,
     unlock: ensure,
+    ctx: getCtx,
+    musicOut: () => (getCtx(), music),
     get muted() { return muted; },
     toggle() {
       muted = !muted;
       localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
       if (!muted) ensure();
+      if (music) music.gain.setTargetAtTime(muted ? 0 : MUSIC_GAIN, ctx.currentTime, 0.02);
       return muted;
     },
   };

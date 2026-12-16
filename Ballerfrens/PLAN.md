@@ -130,6 +130,7 @@ js/gl.js         Kleine WebGL-Hilfen (Matrizen, Shader, Puffer)
 js/render.js     Zeichnen der Welt und der Namen/Wumms-Anzeigen
 js/input.js      Joystick, Schuss- und Sprungtaste, Kamera wischen, Tastatur, Maus
 js/sound.js      Töne per WebAudio
+js/music.js      Chiptune-Musik per WebAudio (Rennen ruhig, Arena tanzbar)
 js/config.js     Supabase-Projekt und öffentlicher Schlüssel
 js/online.js     Spieler und Online-Bestenliste (Supabase-RPC, Warteschlange für offline)
 js/realtime.js   Minimaler Supabase-Realtime-Client (WebSocket, Broadcast)

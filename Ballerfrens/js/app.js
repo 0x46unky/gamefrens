@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 30; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 31; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -84,6 +84,26 @@
     if (setup.gm === 'race') prepGhost();
     showGhostInfo();
   }
+  // ---------- Musik an/aus (Menü und Pause) ----------
+  const showMusic = () => document.querySelectorAll('[data-music]').forEach(b => b.classList.toggle('active', (b.dataset.music === 'on') === Music.enabled));
+  document.querySelectorAll('[data-music]').forEach(b => b.addEventListener('click', () => {
+    Music.enabled = b.dataset.music === 'on';
+    // mitten im Spiel eingeschaltet: gleich loslegen (pausiert bleibt sie still bis „Weiter“)
+    if (Music.enabled && !Music.playing && game && !demo && !resultShown && game.phase === 'play' && !myDoneRace()) {
+      startMusic();
+      if (paused) Music.pause(true);
+    }
+    showMusic();
+  }));
+  showMusic();
+  /** Musik der Karte starten (Rennen ruhig, Arena tanzbar; Tonart/Tempo je Karte). */
+  function startMusic() {
+    const list = MAPS.forMode(game.mode);
+    Music.start(game.mode, Math.max(0, list.findIndex(d => d.id === game.map.def.id)));
+  }
+  /** Eigener Ball im Rennen schon im Ziel. */
+  const myDoneRace = () => { const b = myBall(); return game.mode === 'race' && !!b && b.finish != null; };
+
   document.querySelectorAll('[data-ghost]').forEach(b => b.addEventListener('click', () => {
     setup.ghost = b.dataset.ghost; saveSetup(); showSetup();
   }));
@@ -259,6 +279,7 @@
   /** Spiel anzeigen und Steuerung starten (solo und Mehrspieler). */
   function begin(g) {
     Sound.unlock();
+    Music.stop(0.3);
     game = g;
     inputs = ME ? { [ME]: { mx: 0, mz: 0, jump: false, fire: false } } : {};
     Render.setMap(game.map);
@@ -357,6 +378,7 @@
 
   function toMenu() {
     setWatching(false);
+    Music.stop(0.5);
     mode = 'solo'; net = null; ghostRec = null; ghostData = null; ghostName = null;
     document.body.classList.remove('playing', 'mp');
     showSetup();
@@ -407,7 +429,7 @@
         case 'land': if (mine) Sound.play.land(e.s); break;
         case 'bump': Sound.play.bump(); break;
         case 'shield': Sound.play.shield(); break;
-        case 'go': Sound.play.count(true); $('count').textContent = t('go'); setTimeout(() => $('count').classList.add('hidden'), 600); break;
+        case 'go': startMusic(); Sound.play.count(true); $('count').textContent = t('go'); setTimeout(() => $('count').classList.add('hidden'), 600); break;
         case 'fall':
           Sound.play.fall(mine);
           if (e.by === ME && !mine) { Sound.play.ko(); toast(t('koYou', { name: nameOf(e.id) }), 'good'); }
@@ -425,7 +447,7 @@
         case 'spawn': if (mine && myBall()) { cam.yaw = myBall().face; cam.manual = 0; } break;
         case 'finish':
           if (mine) {
-            Sound.play.finish();
+            Sound.play.finish(); Music.finish();
             toast(t('finishMe', { time: fmtTime(e.time) }), 'good');
             if (ghostData) showDelta(e.time - ghostData.time);
             // Mehrspieler: den anderen zuschauen, solange sie noch fahren
@@ -439,7 +461,7 @@
   }
 
   function finish() {
-    Sound.play.over();
+    Sound.play.over(); Music.finish();
     resultShown = true;
     setWatching(false);
     if (mode === 'mp') Versus.endMatch();
@@ -647,6 +669,10 @@
         Render.frame(game, { dt: paused ? 0 : dt, time: now / 1000, meId: demo ? null : ME, nextGate: meB ? meB.gate : 0, gateFor: meB ? meB.id : null, ghost });
       } finally { Engine.blend(game, false); }
       updateHud();
+      if (!demo) {
+        Music.pause(paused);
+        if (game.mode === 'battle' && game.phase === 'play' && game.duration - game.time <= 15) Music.final();
+      }
     }
     animatePicker(now);
     requestAnimationFrame(loop);
@@ -676,7 +702,10 @@
   });
   $('btn-mute').addEventListener('click', () => { $('btn-mute').textContent = Sound.toggle() ? '🔇' : '🔊'; });
   $('btn-mute').textContent = Sound.muted ? '🔇' : '🔊';
-  document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) setPause(true);
+    Music.pause(document.hidden || paused);   // im Hintergrund (auch Mehrspieler) still, sonst stockt sie
+  });
   $('btn-rotate-quit').addEventListener('click', () => {
     rotatePaused = false; paused = false;
     $('ov-rotate').classList.add('hidden');
