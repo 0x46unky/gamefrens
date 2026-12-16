@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 21; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 22; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -265,7 +265,7 @@
     resultShown = false;
     lastCount = 4;
     const me = myBall() || game.balls[0];
-    cam.yaw = me.face; cam.at = [me.p[0], me.p[1] + 0.6, me.p[2]]; cam.manual = 0; steer.yaw = null;
+    cam.yaw = me.face; cam.at = [me.p[0], me.p[1] + 0.6, me.p[2]]; cam.manual = 0;
     document.body.classList.toggle('mp', mode === 'mp');
     document.body.classList.toggle('race', game.mode === 'race');
     specId = null;
@@ -420,7 +420,7 @@
           if (ghostRec) ghostRec.gates.push(game.time);
           if (ghostData && ghostData.gates[e.n - 1] != null) showDelta(game.time - ghostData.gates[e.n - 1]);
           break;
-        case 'spawn': if (mine && myBall()) { cam.yaw = myBall().face; cam.manual = 0; steer.yaw = null; } break;
+        case 'spawn': if (mine && myBall()) { cam.yaw = myBall().face; cam.manual = 0; } break;
         case 'finish':
           if (mine) {
             Sound.play.finish();
@@ -511,21 +511,8 @@
     $('btn-menu').textContent = t(mp ? 'backLobby' : 'menu');
   }
 
-  // ---------- Festgehaltene Joystick-Richtung ----------
-  // Etwa nach vorn (±9°) gilt der Joystick relativ zur Kamera. Schräg gehalten wird die Richtung beim Einlenken in der
-  // Welt festgehalten: die Kamera darf zügig hinter den Ball schwenken (z. B. im 90°-Knick), ohne dass der Ball dabei
-  // weiter im Kreis lenkt. Neu an der Kamera ausgerichtet wird beim Loslassen, beim Zurücknehmen nach vorn, wenn der
-  // Daumen sich um mehr als 20° dreht oder die Kamera von Hand gedreht wird.
-  const STEER_NEAR = 0.15, STEER_RELOCK = 0.35;
-  const steer = { yaw: null, a: 0 };
-  function steerYaw(jx, jy) {
-    const a = Math.atan2(jx, jy);
-    if (Math.hypot(jx, jy) < 0.3 || Math.abs(a) < STEER_NEAR) { steer.yaw = null; return cam.yaw; }
-    if (steer.yaw == null || Math.abs(angDiff(steer.a, a)) > STEER_RELOCK) { steer.yaw = cam.yaw; steer.a = a; }
-    return steer.yaw;
-  }
-
   // ---------- Kamera ----------
+  const CAM_COMP = 0.3;   // bis zu diesem Joystick-Winkel (≈17°) lenkt die nachschwenkende Kamera nicht mit
   const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 
   function updateCamera(dt, inp) {
@@ -550,7 +537,6 @@
       if (inp.camDX || inp.camKey) {
         cam.yaw -= inp.camDX * 0.0085 - inp.camKey * dt * 2.4;
         cam.manual = 1.2;
-        steer.yaw = null;   // Joystick gilt wieder relativ zur neuen Blickrichtung
       }
       if (inp.camDY) cam.pitchOff = Math.max(-0.25, Math.min(0.5, (cam.pitchOff || 0) + inp.camDY * 0.004));
       cam.pitch += cam.pitchOff || 0;
@@ -558,13 +544,16 @@
       // langsam in Fahrtrichtung drehen
       const sp = Math.hypot(me.v[0], me.v[2]);
       const moving = watching || Math.hypot(inp.jx, inp.jy) > 0.3;   // beim Zuschauen immer mitdrehen
-      // Kamera schwenkt hinter den Ball. Ist die Joystick-Richtung festgehalten (schräg), lenkt das nicht mit.
-      // Etwa nach vorn gilt der Joystick relativ zur Kamera: dann zielt sie so, dass eine kleine Daumen-Schräge
-      // nicht im Kreis lenkt (Ziel = Fahrtrichtung + Joystick-Winkel), und dreht nie entgegen der Lenkung.
-      const stickA = watching || steer.yaw != null ? 0 : Math.atan2(inp.jx, inp.jy);
-      if (cam.manual <= 0 && moving && sp > 1.5 && me.out <= 0) {
-        const d = angDiff(cam.yaw, Math.atan2(me.v[0], me.v[2]) + stickA);
-        if (Math.abs(d) < 2.2 && !(d * stickA > 0)) cam.yaw += d * Math.min(1, dt * 2 * Math.min(1, sp / 5));
+      // Kamera schwenkt hinter den Ball, der Joystick gilt immer relativ zur Kamera (schwenkt sie, muss man nachführen).
+      // Kleine Daumen-Schrägen bis ±17° gleicht sie aus (Ziel = Fahrtrichtung + Joystick-Winkel), damit sie nicht im
+      // Kreis lenken; größere Ausschläge lassen sie mitschwenken (90°-Knick). Joystick nach hinten (bremsen,
+      // zurückrollen) dreht sie nicht.
+      const stickA = watching ? 0 : Math.atan2(inp.jx, inp.jy);
+      const comp = Math.max(-CAM_COMP, Math.min(CAM_COMP, stickA));
+      if (cam.manual <= 0 && moving && sp > 1.5 && me.out <= 0 && Math.abs(stickA) < 2.1) {
+        const d = angDiff(cam.yaw, Math.atan2(me.v[0], me.v[2]) + comp);
+        // bei kleiner Schräge nie entgegen der Lenkung drehen (der Ball hängt beim Einlenken etwas nach)
+        if (Math.abs(d) < 2.2 && !(Math.abs(stickA) < CAM_COMP && d * stickA > 0)) cam.yaw += d * Math.min(1, dt * 2 * Math.min(1, sp / 5));
       }
     }
     const k = 1 - Math.exp(-dt * (demo && game.mode !== 'race' ? 2 : demo ? 4 : 9));
@@ -623,9 +612,8 @@
     if (game && !paused) {
       if (!demo && inputs[ME] && watching) Object.assign(inputs[ME], { mx: 0, mz: 0, jump: false, fire: false });
       else if (!demo && inputs[ME]) {
-        // Joystick relativ zur Kamera (vor = Blickrichtung), schräg gehalten in der Welt festgehalten (siehe steerYaw)
-        const sy = steerYaw(inp.jx, inp.jy);
-        const fx = Math.sin(sy), fz = Math.cos(sy);
+        // Joystick relativ zur Kamera: vor = Blickrichtung, rechts = rechts im Bild
+        const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);
         const i = inputs[ME];
         i.mx = fx * inp.jy - fz * inp.jx;
         i.mz = fz * inp.jy + fx * inp.jx;
