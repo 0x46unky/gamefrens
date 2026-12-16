@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 31; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 32; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -51,7 +51,7 @@
 
   // ---------- Einstellungen im Menü ----------
   // gm: Spielart (race = Rennen, Standard; battle = Arena); map je Spielart; bots im Kampf 1–5, im Rennen 0–5
-  let setup = { gm: 'race', map: { battle: 'park', race: 'skypath' }, bots: 3, raceBots: 0, skill: 'normal', mpBots: 0, mpGm: 'race', mpMap: { battle: 'park', race: 'skypath' } };
+  let setup = { gm: 'race', map: { battle: 'park', race: 'meadow' }, bots: 3, raceBots: 0, skill: 'normal', mpBots: 0, mpGm: 'race', mpMap: { battle: 'park', race: 'meadow' } };
   try {
     const saved = JSON.parse(localStorage.getItem(SETUP_KEY)) || {};
     setup = { ...setup, ...saved, map: { ...setup.map, ...(saved.map || {}) }, mpMap: { ...setup.mpMap, ...(saved.mpMap || {}) } };
@@ -953,6 +953,12 @@
   function fillInfo(info, d) {
     const f = Preview.features(d);
     const tags = [];
+    if (d.level) {
+      const sp = document.createElement('span');
+      sp.className = 'mc-lvl-' + d.level;
+      sp.textContent = t(d.level === 'easy' ? 'lvlEasy' : 'lvlHard');
+      info.appendChild(sp);
+    }
     if (d.mode === 'race') tags.push(`≈ ${Math.round(f.length / 10) * 10} m`, t('nGates', { n: f.gates }));
     else tags.push(t('nSpawns', { n: f.spawns }));
     if (f.ferries) tags.push(t('fMovers', { n: f.ferries }));

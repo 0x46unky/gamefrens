@@ -71,8 +71,8 @@ const Music = (() => {
   ];
 
   // je Karte (Reihenfolge wie MAPS.forMode): Halbtöne Versatz und Tempo
-  const RACE_KEYS = [0, 2, -3, 3, -2, 5, -4, 1, -5, 4, -1, 2, -3, 0];
-  const RACE_BPMS = [86, 88, 84, 90, 87, 92, 85, 89, 86, 91, 84, 88, 90, 87];
+  const RACE_KEYS = [0, 2, -3, 3, -2, 5, -4, 1, -5, 4, -1, 2, -3, 0, 3, -2, 4, -4, 1, -1];
+  const RACE_BPMS = [86, 88, 84, 90, 87, 92, 85, 89, 86, 91, 84, 88, 90, 87, 89, 85, 92, 86, 90, 88];
   const ARENA_KEYS = [0, 3, -2, 5, -4, 2];
   const ARENA_BPMS = [116, 120, 112, 118, 122, 114];
   const VOL = { race: 0.5, battle: 0.42 };

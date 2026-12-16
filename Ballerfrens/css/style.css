@@ -272,6 +272,8 @@ body:not(.race) .race-only, body.race .battle-only { display: none !important; }
 .map-card.focus .mc-hint { opacity: 1; }
 .mc-info { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .35rem; font-size: .72rem; color: var(--muted); }
 .mc-info span { border: 1px solid var(--border); border-radius: 999px; padding: .05rem .5rem; }
+.mc-info .mc-lvl-easy { border-color: var(--accent); color: var(--accent); }
+.mc-info .mc-lvl-hard { border-color: var(--pink); color: var(--pink); font-weight: 700; }
 .mc-info .mc-best { border: 0; margin-left: auto; color: var(--teal); font-variant-numeric: tabular-nums; }
 /* Querformat am Handy: Karten nebeneinander wischen */
 @media (orientation: landscape) and (max-height: 600px) {

@@ -63,6 +63,16 @@ Freie Enden behalten 0,3 m Überstand. `engine.test.js` tastet alle Rampenenden 
 | Seiltanz | Rennen | ≈ 220 m auf schmalen Balken, versetzten Stegen und kleinen Steinen; schmale Fähren und Schiebeplatte (8 Tore) |
 | Federweg | Rennen | ≈ 190 m von Sprungfeld zu Sprungfeld (sieben Stück), dazwischen Rampen hinab, Hürden, Fähre (6 Tore) |
 | Schlangenpfad | Rennen | ≈ 200 m in Schlangenlinien mit acht Kurven: Pfosten-Slalom, Hürden, Fähren, Schiebeplatte, Aufzug (7 Tore) |
+| Sonnenwiese | Rennen, Einsteiger | ≈ 110 m, 8 m breit und flach: zwei sanfte Rampen, eine Reihe niedriger Hürden (5 Tore) |
+| Wolkenallee | Rennen, Einsteiger | ≈ 130 m breite Allee mit leichtem Auf und Ab, ein Sprungfeld auf eine große Terrasse (5 Tore) |
+| Brückenbogen | Rennen, Einsteiger | ≈ 130 m: große Inseln, 5 m breite Brücken, eine Bogenbrücke, Pfosten auf breiter Fläche (5 Tore) |
+| Hügelland | Rennen, Einsteiger | ≈ 150 m breite Wellen aus sanften Rampen, zwei flache Stufen (5 Tore) |
+| Rundkurs | Rennen, Einsteiger | ≈ 120 m, vier weite Kurven, breite Brücke, eine Hürde (5 Tore) |
+| Nadelöhr | Rennen, sehr schwer | ≈ 140 m: 1,2 m schmale Balken mit Versatz, kleine Steine (auch steigend), Pfosten-Slalom (5 Tore) |
+| Zahnrad | Rennen, sehr schwer | ≈ 120 m fast nur bewegliche Teile: kleine Fähren und Schiebeplatten mit kurzem Takt, Aufzüge (5 Tore) |
+| Himmelsleiter | Rennen, sehr schwer | ≈ 110 m steil hinauf: 1 m hohe kurze Stufen, steigende Steine, zwei Sprungfelder auf kleine Absätze (5 Tore) |
+| Abgrund | Rennen, sehr schwer | ≈ 130 m weite Lücken (bis 3,2 m), nur mit Schwung: Rampen hinab, kleine Landeflächen (5 Tore) |
+| Feuerprobe | Rennen, sehr schwer | ≈ 180 m alles auf einmal: Balken, Pfosten, Fähre, Steine, Sprungfeld, Schiebeplatte, weite Lücke, Aufzug (6 Tore) |
 
 ## Mehrspieler-Ablauf
 1. Raum anlegen → 4-stelliger Code + Link (`?raum=ABCD`); Gastgeber = älteste Sitzung. Mehr als 8 schauen zu.
@@ -103,6 +113,9 @@ Freie Enden behalten 0,3 m Überstand. `engine.test.js` tastet alle Rampenenden 
     - ✅ Node-Test: auf allen fünf Strecken kommen Computer-Bälle aller Stärken ins Ziel (Uhrwerk mit Wartezeiten 2–5 min)
 8h. ✅ Fünf weitere Rennstrecken (Gipfelsturm, Talfahrt, Seiltanz, Federweg, Schlangenpfad) aus dem Baukasten;
     Baukasten neu: `shift`, `steps`, `posts`. Neustart-Knopf ↻ im Solo-Rennen (oben links, im Pausenmenü, Taste R)
+8k. ✅ Zehn weitere Rennstrecken (v32): fünf leichte vorn (breit, wenige Hindernisse), fünf sehr schwere hinten; in der
+    Kartenwahl als „Einsteiger“ / „Sehr schwer“ markiert. Node-Test: alle Tore erreichbar, auf „mittel“ und „schwer“ kommen
+    mindestens zwei Computer-Bälle ins Ziel (auf den schweren Strecken 40 s – 4 min)
 8i. ✅ Steuerung gleichmäßiger: Überblenden zwischen Rechenschritten (`Engine.blend`), Kamera dreht nur bei Joystick nach vorn nach,
     Joystick-Fläche = ganzer linker Streifen, Schutz gegen verlorene Touch-Enden
 8j. ✅ Kamera-Mittelweg (`CAM_COMP` in app.js): Joystick relativ zur Kamera; Schrägen bis ±10° ausgeglichen (v24; vorher ±17°), größere

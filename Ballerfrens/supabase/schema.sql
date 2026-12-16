@@ -17,7 +17,8 @@ create table if not exists public.baller_scores (
   player_id  uuid not null references public.players (id) on delete cascade,
   kind       text not null check (kind in ('race', 'battle')),
   map        text not null check (map in ('park', 'crater', 'pillars', 'islands', 'skypath', 'tower', 'zigzag', 'waves', 'clockwork',
-                                    'summit', 'downhill', 'tightrope', 'springs', 'serpent')),
+                                    'summit', 'downhill', 'tightrope', 'springs', 'serpent',
+                                    'meadow', 'avenue', 'arches', 'hills', 'loop', 'needle', 'gears', 'ladder', 'chasm', 'gauntlet')),
   rev        smallint not null default 1 check (rev between 1 and 99),
   bots       smallint not null check (bots between 0 and 5),
   skill      text not null check (skill in ('easy', 'normal', 'hard')),
@@ -28,10 +29,11 @@ create table if not exists public.baller_scores (
 -- v14: Gerät nachgerüstet (alte Einträge ohne Gerät wurden vorher gelöscht)
 alter table public.baller_scores add column if not exists device text not null default 'pc' check (device in ('pc', 'mobile'));
 alter table public.baller_scores alter column device drop default;
--- v18: fünf neue Rennstrecken – Prüfung der Karte erneuern
+-- v18: fünf neue Rennstrecken, v32: zehn weitere (fünf leichte, fünf sehr schwere) – Prüfung der Karte erneuern
 alter table public.baller_scores drop constraint if exists baller_scores_map_check;
 alter table public.baller_scores add constraint baller_scores_map_check check (map in ('park', 'crater', 'pillars', 'islands',
-  'skypath', 'tower', 'zigzag', 'waves', 'clockwork', 'summit', 'downhill', 'tightrope', 'springs', 'serpent'));
+  'skypath', 'tower', 'zigzag', 'waves', 'clockwork', 'summit', 'downhill', 'tightrope', 'springs', 'serpent',
+  'meadow', 'avenue', 'arches', 'hills', 'loop', 'needle', 'gears', 'ladder', 'chasm', 'gauntlet'));
 create index if not exists baller_scores_board  on public.baller_scores (kind, map, rev, bots, skill, value);
 
 -- Geister: beste Fahrt je Spieler, Strecke (mit Fassung) und Gerät, als JSON im Format von js/ghost.js (v1):
@@ -83,6 +85,8 @@ declare
     when 'waves' then 13500 when 'clockwork' then 11500
     when 'summit' then 12000 when 'downhill' then 9000 when 'tightrope' then 13000
     when 'springs' then 9000 when 'serpent' then 12000
+    when 'meadow' then 5000 when 'avenue' then 6000 when 'arches' then 6000 when 'hills' then 7000 when 'loop' then 5500
+    when 'needle' then 6500 when 'gears' then 5500 when 'ladder' then 5000 when 'chasm' then 6000 when 'gauntlet' then 8500
   end;
 begin
   if not exists (select 1 from public.players where id = p_player) then
@@ -162,6 +166,8 @@ declare
     when 'waves' then 13500 when 'clockwork' then 11500
     when 'summit' then 12000 when 'downhill' then 9000 when 'tightrope' then 13000
     when 'springs' then 9000 when 'serpent' then 12000
+    when 'meadow' then 5000 when 'avenue' then 6000 when 'arches' then 6000 when 'hills' then 7000 when 'loop' then 5500
+    when 'needle' then 6500 when 'gears' then 5500 when 'ladder' then 5000 when 'chasm' then 6000 when 'gauntlet' then 8500
   end;
   t numeric; ms int; n int; g jsonb; prev numeric := 0; x jsonb;
 begin

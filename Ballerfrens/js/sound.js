@@ -3,7 +3,7 @@
 const Sound = (() => {
   const MUTE_KEY = 'baller.mute';
   const MUSIC_GAIN = 0.6;   // Musik unter den Spielgeräuschen
-  let ctx = null, music = null;
+  let ctx = null, music = null, out = null;
   let muted = localStorage.getItem(MUTE_KEY) === '1';
   const last = {};
 
@@ -12,10 +12,16 @@ const Sound = (() => {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
-      ctx = new AC();
+      // Größerer Audiopuffer als der Standard (~10 ms), wie in Turbofrens: Neben der 3D-Grafik kam der Audio-Thread
+      // auf Handys sonst nicht immer hinterher, und es knisterte. Ein paar Millisekunden Verzögerung stören nicht.
+      try { ctx = new AC({ latencyHint: 'playback' }); } catch (_) { ctx = new AC(); }
+      // Begrenzer am Ausgang: viele Töne gleichzeitig plus Musik übersteuern sonst (hartes Abschneiden knackt)
+      out = ctx.createDynamicsCompressor();
+      out.threshold.value = -3; out.knee.value = 0; out.ratio.value = 20; out.attack.value = 0.002; out.release.value = 0.12;
+      out.connect(ctx.destination);
       music = ctx.createGain();
       music.gain.value = muted ? 0 : MUSIC_GAIN;
-      music.connect(ctx.destination);
+      music.connect(out);
     }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
@@ -46,7 +52,7 @@ const Sound = (() => {
     gain.gain.setValueAtTime(0.0001, t0);
     gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(gain).connect(c.destination);
+    osc.connect(gain).connect(out);
     osc.start(t0);
     osc.stop(t0 + dur + 0.02);
   }

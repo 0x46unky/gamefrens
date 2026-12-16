@@ -37,8 +37,10 @@ und im Pausenmenü; 🔊 oben schaltet alles stumm.
   eines bestimmten Spielers. Wer bei der Bestenliste mitmacht, lädt seine Bestfahrten mit hoch.
   Solo startet ↻ oben links (oder Taste R) das Rennen sofort neu.
 - **Arena (solo):** 3 Minuten gegen 1–5 Computer-Bälle, Stärke leicht/mittel/schwer. Bestwert je Einstellung im Browser.
-- **Karten:** Rennen – Himmelspfad, Turmlauf, Zickzack, Wellenbahn,
-  Uhrwerk, Gipfelsturm, Talfahrt, Seiltanz, Federweg, Schlangenpfad und das **Testgelände** (große Freifläche zum Ausprobieren der Steuerung, nicht in der Bestenliste); Arena – Wolkenpark, Kraterring, Säulenwald, Inselreich. Orange Plattformen bewegen sich (Fähren, Aufzüge, Schiebeplatten) – wer draufsteht, fährt mit.
+- **Karten:** Rennen – zum Einstieg fünf breite, leichte Strecken (Sonnenwiese, Wolkenallee, Brückenbogen, Hügelland,
+  Rundkurs), dann Himmelspfad, Turmlauf, Zickzack, Wellenbahn,
+  Uhrwerk, Gipfelsturm, Talfahrt, Seiltanz, Federweg, Schlangenpfad, zum Schluss fünf sehr schwere (Nadelöhr, Zahnrad,
+  Himmelsleiter, Abgrund, Feuerprobe) und das **Testgelände** (große Freifläche zum Ausprobieren der Steuerung, nicht in der Bestenliste); Arena – Wolkenpark, Kraterring, Säulenwald, Inselreich. Orange Plattformen bewegen sich (Fähren, Aufzüge, Schiebeplatten) – wer draufsteht, fährt mit.
   Die Karte wählt man in einer eigenen Ansicht mit Vorschau (im Menü bzw. in der Lobby auf den Kartennamen tippen).
 - **Mehrspieler:** 2–8 Spieler, 3 Minuten; der Gastgeber kann mit Computer-Bällen auffüllen. Wer im Rennen im Ziel ist,
   schaut den anderen zu (◀ ▶ bzw. Pfeiltasten wechseln den Ball).

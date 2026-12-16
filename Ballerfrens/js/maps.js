@@ -707,6 +707,149 @@ const MAPS = (() => {
       .turn('links', 6)
       .posts(12, 2).ramp(8, -2).finish());
 
+  // ========== Einsteiger-Strecken (v32): breit, wenige Hindernisse, keine Lücken zum Abstürzen ==========
+  /** Strecke mit Schwierigkeitsangabe für die Kartenwahl ('easy' | 'hard'). */
+  const leveled = (level, t) => ({ ...t, level });
+
+  // ---------- Rennen: Sonnenwiese ----------
+  // Breit und flach, zwei sanfte Rampen, eine Reihe niedriger Hürden.
+  const meadow = leveled('easy', track('meadow', { de: 'Sonnenwiese', en: 'Sunny Meadow' },
+    course(0, 0, 0, 'N', [C.north, C.tower, C.east, C.west])
+      .start(7, 8)
+      .plat(12, 8).gate(3)
+      .ramp(10, 1.5, 8).plat(10, 8).gate(3)
+      .turn('rechts', 9)
+      .plat(10, 8).hurdles(12, 2, 8).plat(6, 8).gate(3)
+      .turn('links', 9)
+      .ramp(10, -1.5, 8).plat(12, 8).gate(3)
+      .turn('links', 9)
+      .plat(14, 8).finish(8, 9)));
+
+  // ---------- Rennen: Wolkenallee ----------
+  // Lange, breite Allee mit leichtem Auf und Ab und einem Sprungfeld auf eine große Terrasse.
+  const avenue = leveled('easy', track('avenue', { de: 'Wolkenallee', en: 'Cloud Avenue' },
+    course(0, 0, 0, 'N', [C.west, C.north, C.tower, C.east])
+      .start(7, 8)
+      .plat(14, 8).ramp(8, 1, 8).plat(10, 8).gate(3)
+      .ramp(8, -1, 8).plat(12, 8).gate(3)
+      .turn('rechts', 9)
+      .plat(8, 8).pad(4, 3, 10, 8).gate(3)
+      .ramp(12, -3, 8).plat(10, 8).gate(3)
+      .turn('links', 9)
+      .plat(10, 8).ramp(8, 1, 8).plat(8, 8).finish(8, 9)));
+
+  // ---------- Rennen: Brückenbogen ----------
+  // Große Inseln, verbunden durch breite Brücken; einmal geht es über eine Brücke hinauf und wieder hinab.
+  const arches = leveled('easy', track('arches', { de: 'Brückenbogen', en: 'Bridge Arches' },
+    course(0, 2, 0, 'N', [C.east, C.south, C.north, C.west])
+      .start(7, 8)
+      .plat(6, 8).beam(10, 5).plat(10, 10).gate(3)
+      .ramp(8, 2, 5).plat(4, 5).ramp(8, -2, 5).plat(10, 10).gate(3)
+      .turn('links', 10)
+      .beam(12, 5).plat(10, 10).gate(3)
+      .turn('rechts', 10)
+      .beam(8, 5).plat(6, 9).posts(12, 2, 9).gate(3)
+      .beam(10, 5).finish(8, 10)));
+
+  // ---------- Rennen: Hügelland ----------
+  // Breite Wellen: sanfte Rampen hinauf und hinab, oben kurze Kuppen.
+  const hills = leveled('easy', track('hills', { de: 'Hügelland', en: 'Rolling Hills' },
+    course(0, 0, 0, 'N', [C.tower, C.north, C.south, C.east])
+      .start(7, 8)
+      .plat(6, 8).ramp(8, 2, 8).plat(5, 8).ramp(8, -2, 8).plat(6, 8).gate(3)
+      .ramp(8, 2.5, 8).plat(5, 8).ramp(8, -2.5, 8).plat(6, 8).gate(3)
+      .turn('rechts', 9)
+      .ramp(10, 3, 8).plat(6, 8).steps(2, 0.6, 4, 8).plat(6, 8).gate(3)
+      .ramp(12, -4, 8).plat(6, 8)
+      .turn('rechts', 9)
+      .ramp(8, 1.5, 8).plat(5, 8).ramp(8, -1.5, 8).plat(6, 8).gate(3)
+      .turn('links', 9)
+      .plat(8, 8).finish(8, 9)));
+
+  // ---------- Rennen: Rundkurs ----------
+  // Weite Kurven, eine breite Brücke, eine Hürde, sonst viel Platz.
+  const loop = leveled('easy', track('loop', { de: 'Rundkurs', en: 'Easy Loop' },
+    course(0, 0, 0, 'N', [C.south, C.east, C.north, C.west])
+      .start(7, 8)
+      .plat(14, 8).gate(3)
+      .turn('rechts', 10)
+      .plat(10, 8).beam(10, 5).plat(8, 8).gate(3)
+      .turn('rechts', 10)
+      .plat(8, 8).hurdles(10, 1, 8).plat(6, 8).gate(3)
+      .turn('rechts', 10)
+      .plat(6, 8).ramp(8, 1.5, 8).plat(8, 8).gate(3)
+      .turn('links', 10)
+      .ramp(8, -1.5, 8).plat(6, 8).finish(8, 9)));
+
+  // ========== Sehr schwere Strecken (v32): schmal, weit, beweglich ==========
+
+  // ---------- Rennen: Nadelöhr ----------
+  // Lange, schmale Balken mit Versatz, winzige Steine und Pfosten auf schmalen Stegen.
+  const needle = leveled('hard', track('needle', { de: 'Nadelöhr', en: 'Needle\u2019s Eye' },
+    course(0, 6, 0, 'N', [C.stone, C.west, C.east, C.north])
+      .start()
+      .beam(12, 1.2).plat(4, 3).gate(2)
+      .gap(1.4).beam(6, 1.2).gap(1.2).shift(1.6).beam(6, 1.2).gap(1.2).shift(-1.6).beam(6, 1.2).gap(1.4).plat(4, 3).gate(2)
+      .stones(5, 1.6, 0, 1.8, 1.2).gap(1.6).plat(4, 3).gate(2)
+      .turn('links', 4)
+      .posts(14, 3, 4).beam(10, 1.2).plat(4, 3).gate(2)
+      .turn('rechts', 4)
+      .stones(4, 1.6, 0.4, 1.8, 1.2).gap(1.6).beam(8, 1.2).gap(1.4).shift(1.6).beam(8, 1.2).gap(1.4).finish(5, 5)));
+
+  // ---------- Rennen: Zahnrad ----------
+  // Fast nur bewegliche Teile: schnelle Fähren, kleine Schiebeplatten, Aufzüge mit kurzem Takt.
+  const gears = leveled('hard', track('gears', { de: 'Zahnrad', en: 'Gearworks' },
+    course(0, 4, 0, 'N', [C.west, C.east, C.north, C.south])
+      .start()
+      .plat(4, 3).ferry(12, 2.6, 2.6, 5).plat(4, 3).gate(2)
+      .slider(6, 2.8, 2.8, 1.8, 4.6).plat(4, 3).slider(6, 2.8, 2.8, 1.8, 4.6, 0.5).plat(4, 3).gate(2)
+      .lift(5, 3, 5).plat(4, 3)
+      .turn('rechts', 4)
+      .ferry(14, 2.6, 2.6, 5.5, 0.3).plat(4, 3).gate(2)
+      .lift(-4, 3, 5, 0.5).plat(4, 3).slider(6, 2.4, 2.4, 2, 3.6).plat(4, 3).gate(2)
+      .turn('links', 4)
+      .ferry(12, 2.4, 2.4, 4.5).plat(4, 3).ferry(12, 2.4, 2.4, 4.5, 0.5).finish(5, 5)));
+
+  // ---------- Rennen: Himmelsleiter ----------
+  // Steil hinauf: hohe, kurze Stufen, steigende Mini-Steine, Sprungfelder auf kleine Absätze.
+  const ladder = leveled('hard', track('ladder', { de: 'Himmelsleiter', en: 'Sky Ladder' },
+    course(0, 0, 0, 'N', [C.tower, C.stone, C.north, C.east])
+      .start()
+      .plat(4, 3).steps(5, 1.0, 2.2, 2.6).plat(4, 3).gate(2)
+      .stones(5, 1.4, 0.5, 1.8, 1.1).gap(1.4).plat(4, 3).gate(2)
+      .turn('rechts', 4)
+      .pad(5, 4, 4, 3).pad(5, 4, 4, 3).gate(2)
+      .gap(1.4).beam(8, 1.2).steps(4, 1.0, 2.2, 2.2).plat(4, 3).gate(2)
+      .turn('links', 4)
+      .lift(5, 3, 5).plat(4, 3).stones(4, 1.5, 0.6, 1.8, 1.2).gap(1.5).finish(5, 5)));
+
+  // ---------- Rennen: Abgrund ----------
+  // Weite Lücken, nur mit Schwung zu schaffen: Rampe hinab, abspringen, kleine Landeflächen.
+  const chasm = leveled('hard', track('chasm', { de: 'Abgrund', en: 'Chasm' },
+    course(0, 20, 0, 'N', [C.south, C.west, C.north, C.east])
+      .start()
+      .plat(6, 3).gap(2.6).plat(3, 3).gap(2.6).plat(4, 3).gate(2)
+      .ramp(8, -3, 2.5).gap(3).plat(3, 2.5, -1).gap(2.8).plat(4, 3).gate(2)
+      .turn('rechts', 3.5)
+      .beam(6, 1.2).gap(2.6).beam(6, 1.2).gap(2.6).plat(3, 3).gate(2)
+      .ramp(8, -3, 2.5).gap(3.2).plat(3, 2.5, -1.5).hurdles(8, 2, 2.5).gap(2.6).plat(4, 3).gate(2)
+      .turn('links', 3.5)
+      .stones(4, 2.4, -0.4, 1.8, 1.2).gap(2.4).plat(3, 3).ramp(8, -3, 2.5).gap(3).finish(5, 5)));
+
+  // ---------- Rennen: Feuerprobe ----------
+  // Alles auf einmal: Balken mit Pfosten, Fähre auf Balken, Sprungfeld auf Mini-Fläche, weite Lücken, Schiebeplatten.
+  const gauntlet = leveled('hard', track('gauntlet', { de: 'Feuerprobe', en: 'Gauntlet' },
+    course(0, 8, 0, 'N', [C.stone, C.east, C.west, C.south])
+      .start()
+      .beam(10, 1.2).gap(1.4).posts(12, 3, 4).gap(2.2).plat(4, 3).gate(2)
+      .ferry(12, 2.4, 2.4, 4.8).beam(8, 1.2).gap(1.2).shift(1.6).beam(6, 1.2).plat(4, 3).gate(2)
+      .turn('rechts', 4)
+      .stones(4, 1.4, 0.4, 1.8, 1.1).gap(1.4).plat(4, 3).pad(5, 4, 4, 3).gate(2)
+      .slider(6, 2.8, 2.8, 1.8, 4.4).plat(4, 3).beam(6, 1.2).gap(2).plat(4, 3).gate(2)
+      .turn('links', 4)
+      .hurdles(8, 2, 2.6).ramp(8, -3, 2.4).gap(2.8).plat(4, 3, -1).lift(4, 3, 4.5).plat(4, 3).gate(2)
+      .ferry(12, 2.4, 2.4, 4.5, 0.4).beam(8, 1.1).gap(1.4).shift(-1.6).beam(6, 1.1).gap(1.6).finish(5, 5)));
+
   // ---------- Testgelände ----------
   // Zum Ausprobieren der Steuerung: eine 120 × 120 m große Fläche mit viel Platz und vereinzelten Blöcken zum
   // Draufspringen (verschiedene Höhen), Treppe, Rampe, Balken, Hürden, Sprungfeld. Vier Tore als Runde für Zeiten.
@@ -740,7 +883,8 @@ const MAPS = (() => {
     };
   })();
 
-  const list = [park, crater, pillars, islands, skypath, tower, zigzag, waves, clockwork, summit, downhill, tightrope, springs, serpent, testground];
+  const list = [park, crater, pillars, islands, meadow, avenue, arches, hills, loop, skypath, tower, zigzag, waves, clockwork,
+    summit, downhill, tightrope, springs, serpent, needle, gears, ladder, chasm, gauntlet, testground];
   for (const m of list) fitRamps(m.boxes);
   return { list, course, byId: id => list.find(m => m.id === id) || park, forMode: mode => list.filter(m => m.mode === mode) };
 })();
