@@ -42,6 +42,10 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
   Bestzeit je Strecke im Browser.
 
 ## Karten (`js/maps.js`)
+Rampen (`ramp(a, b, w)`) werden nach dem Bau jeder Karte von `fitRamps` an die anschließenden Plattformen angepasst:
+Ende genau auf Kante und Oberkante (Höhe ±0,25 m, Kante bis 1,6 m entfernt), oben ohne Überstand, unten unter der
+Plattform verschwindend; trifft die Rampe schräg auf eine Kante, füllt eine flache Anschlussplatte (`landing`) den Keil.
+Freie Enden behalten 0,3 m Überstand. `engine.test.js` tastet alle Rampenenden ab und meldet Kanten ab 1 cm.
 | Karte | Art | Inhalt |
 |---|---|---|
 | Wolkenpark | Arena | Mitte mit Podest, vier Inseln, Türme, Rampen, Trittsteine, zwei Sprungfelder |
@@ -104,6 +108,7 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 8j. ✅ Kamera-Mittelweg (`CAM_COMP` in app.js): Joystick relativ zur Kamera; Schrägen bis ±10° ausgeglichen (v24; vorher ±17°), größere
     lassen die Kamera mitschwenken (nachführen nötig), nach hinten dreht sie nicht. (v20: festgehaltene Richtung, verworfen)
 8k. ✅ Direktere Steuerung (v24: Antrieb 48, Rollwiderstand 5,5, Anfahrschub `startBoost`; Höchsttempo gleich); Computer-Bälle mit eigener Abstimmung `RULES.bot`
+8m. ✅ Rampenübergänge ohne Kanten (v30): `fitRamps`, Baukasten-Rampen genau von Kante zu Kante, Test auf Kanten
 8l. ✅ Mehrspieler-Vorhersage mit Joystick-Richtung und Laufzeit (v25): Gastgeber sieht Mitspieler im Mittel 0,24 m statt 0,92 m daneben
 8g. ⬜ Uhr der beweglichen Plattformen im Mehrspieler an den Gastgeber angleichen (heute um die Netzverzögerung versetzt)
 9. ⬜ Spielwerte nach echten Runden abstimmen

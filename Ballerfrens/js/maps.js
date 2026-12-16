@@ -14,20 +14,89 @@ const MAPS = (() => {
   const block = (cx, bottom, top, cz, hx, hz, col) =>
     ({ c: [cx, (top + bottom) / 2, cz], h: [hx, (top - bottom) / 2, hz], yaw: 0, pitch: 0, col });
 
-  /** Rampe: Oberseite läuft von a nach b (je [x, y, z]), Breite w. */
-  function ramp(a, b, w, col, thick = 0.6) {
+  /**
+   * Rampe: Oberseite läuft von a nach b (je [x, y, z]), Breite w. ea/eb: Überstand hinter a bzw. hinter b (entlang
+   * der Schräge). Wo eine Rampe an eine Plattform stößt, setzt fitRamps die Enden genau auf die Kante.
+   */
+  function ramp(a, b, w, col, thick = 0.6, ea = 0.3, eb = 0.3) {
     const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
     const flat = Math.hypot(dx, dz);
     const yaw = Math.atan2(dx, dz), pitch = Math.atan2(dy, flat);
     const len = Math.hypot(flat, dy);
-    // Oberseite durch die Mitte von a–b: Mitte um halbe Dicke entlang der gekippten Normale absenken
+    // Oberseite durch a–b: Mitte um halbe Dicke entlang der gekippten Normale absenken, um den Überstand verschieben
     const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch);
-    const n = [-sy * sp, cp, -cy * sp];
-    const t = thick / 2;
+    const n = [-sy * sp, cp, -cy * sp], u = [sy * cp, sp, cy * cp];
+    const t = thick / 2, sh = (eb - ea) / 2;
     return {
-      c: [(a[0] + b[0]) / 2 - n[0] * t, (a[1] + b[1]) / 2 - n[1] * t, (a[2] + b[2]) / 2 - n[2] * t],
-      h: [w / 2, t, len / 2 + 0.3], yaw, pitch, col,
+      c: [0, 1, 2].map(k => (a[k] + b[k]) / 2 - n[k] * t + u[k] * sh),
+      h: [w / 2, t, len / 2 + (ea + eb) / 2], yaw, pitch, col,
+      rp: { a: a.slice(), b: b.slice(), w, thick },
     };
+  }
+
+  /**
+   * Rampenanschlüsse glätten: Stößt ein Rampenende an eine flache Plattform (Höhe ±0,25 m, Kante bis 1,6 m entfernt),
+   * wird es genau auf deren Kante und Oberkante gesetzt – ohne Überstand (sonst Lippe über der Plattform, davor
+   * eine Stufe). Trifft die Rampe schräg auf die Kante, endet sie dort, wo sie die Kante zuerst berührt, und eine
+   * flache Anschlussplatte auf Plattformhöhe füllt den Keil bis zur Kante. Freie Enden behalten 0,3 m Überstand.
+   */
+  function fitRamps(boxes) {
+    const flats = boxes.filter(b => !b.pitch && !b.rp && !b.move && !b.pad);
+    const inside = (b, x, z) => {
+      const dx = x - b.c[0], dz = z - b.c[2], s = Math.sin(b.yaw || 0), c = Math.cos(b.yaw || 0);
+      return Math.abs(c * dx - s * dz) <= b.h[0] + 1e-6 && Math.abs(s * dx + c * dz) <= b.h[2] + 1e-6;
+    };
+    // Kante entlang e + u·t: kurz dahinter auf der Plattform, kurz davor nicht; nächste an t0 (Suche ±range)
+    const edgeT = (f, x, z, ux, uz, t0, range, need) => {
+      const at = t => inside(f, x + ux * t, z + uz * t);
+      for (let i = 0; i <= range * 100; i++) {
+        for (const t of i ? [t0 + i / 100, t0 - i / 100] : [t0]) if (at(t + 0.01) && !at(t - 0.01) && at(t + need)) return t;
+      }
+      return null;
+    };
+    const landings = [];
+    const attach = (e, o, w) => {
+      let ux = e[0] - o[0], uz = e[2] - o[2];
+      const l = Math.hypot(ux, uz) || 1;
+      ux /= l; uz /= l;
+      const rx = uz, rz = -ux;          // quer zur Rampe
+      let best = null;
+      for (const f of flats) {
+        const top = f.c[1] + f.h[1];
+        if (Math.abs(top - e[1]) > 0.25) continue;
+        const t = edgeT(f, e[0], e[2], ux, uz, 0, 1.6, 0.4);
+        if (t == null) continue;
+        const score = Math.abs(t) + Math.abs(top - e[1]);
+        if (!best || score < best.score) best = { score, f, t, top };
+      }
+      if (!best) return null;
+      // über die Rampenbreite: wo erreicht jede Spur die Kante?
+      const ts = [];
+      for (let k = 0; k <= 40; k++) {
+        const sd = (k / 40 - 0.5) * w;
+        const t = edgeT(best.f, e[0] + rx * sd, e[2] + rz * sd, ux, uz, best.t, 1.5, 0.05);
+        if (t != null) ts.push(t);
+      }
+      const tmin = Math.min(best.t, ...ts), tmax = Math.max(best.t, ...ts);
+      if (tmax - tmin > 0.02) {
+        const len = tmax - tmin + 0.1, mid = tmin + len / 2, th = 0.4;
+        landings.push({ c: [e[0] + ux * mid, best.top - th / 2, e[2] + uz * mid], h: [w / 2, th / 2, len / 2],
+          yaw: Math.atan2(ux, uz), pitch: 0, col: best.f.col, landing: true });
+      }
+      return [e[0] + ux * tmin, best.top, e[2] + uz * tmin];
+    };
+    boxes.forEach((b, i) => {
+      if (!b.rp) return;
+      const { a, b: z, w, thick } = b.rp;
+      const pa = attach(a, z, w), pb = attach(z, a, w);
+      const na = pa || a, nb = pb || z;
+      const lowA = na[1] < nb[1] - 1e-6, lowB = nb[1] < na[1] - 1e-6;
+      // angeschlossen: oben kein Überstand, unten unter der Plattform verschwinden lassen
+      const ext = (fit, low) => (fit ? (low ? 0.4 : 0) : 0.3);
+      boxes[i] = { ...ramp(na, nb, w, b.col, thick, ext(pa, lowA), ext(pb, lowB)), fitted: [!!pa, !!pb] };
+    });
+    boxes.push(...landings);
+    return boxes;
   }
 
   /** Sprungfeld: flache Scheibe auf einer Fläche (top), schleudert Bälle nach oben. */
@@ -173,7 +242,7 @@ const MAPS = (() => {
       },
       /** Rampe um dy hinauf/hinab. */
       ramp(len = 8, dy = 2, w = 3) {
-        const [ax, az] = at(-0.2), [bx, bz] = at(len + 0.2);
+        const [ax, az] = at(0), [bx, bz] = at(len);
         c.boxes.push(ramp([ax, c.y, az], [bx, c.y + dy, bz], w, C.ramp));
         c.y += dy;
         advance(len);
@@ -672,6 +741,7 @@ const MAPS = (() => {
   })();
 
   const list = [park, crater, pillars, islands, skypath, tower, zigzag, waves, clockwork, summit, downhill, tightrope, springs, serpent, testground];
+  for (const m of list) fitRamps(m.boxes);
   return { list, course, byId: id => list.find(m => m.id === id) || park, forMode: mode => list.filter(m => m.mode === mode) };
 })();
 
