@@ -514,6 +514,24 @@ const Engine = (() => {
     b.stun = Math.max(0, b.stun - dt);
     b.fireCd -= dt;
     const playing = g.phase === 'play';
+    b.inp = playing ? [inp.mx || 0, inp.mz || 0] : [0, 0];
+    moveBall(g, b, inp, dt, e => emit(g, e));
+
+    if (playing && inp.fire && b.fireCd <= 0) fire(g, b);
+    if (playing && g.mode === 'race' && b.finish == null) checkGate(g, b);
+    if (b.p[1] < g.map.killY) {
+      if (playing) knockOut(g, b);
+      else { b.out = 1e9; b.v = [0, 0, 0]; }   // nach Spielende zählt nichts mehr
+    }
+  }
+
+  /**
+   * Reine Bewegung eines Balls: Lenken, Schwung, Hüpfen, Kollision mit der Karte. say(e) meldet Ereignisse
+   * (null = still). Wird auch für die Vorausberechnung fremder Bälle im Mehrspieler benutzt.
+   */
+  function moveBall(g, b, inp, dt, say) {
+    const R = RULES;
+    const playing = g.phase === 'play';
     let mx = playing ? inp.mx || 0 : 0, mz = playing ? inp.mz || 0 : 0;
     const m = Math.hypot(mx, mz);
     if (m > 1) { mx /= m; mz /= m; }
@@ -553,7 +571,7 @@ const Engine = (() => {
       const jb = b.groundBox != null ? g.map.boxes[b.groundBox] : null;
       if (jb && jb.move) { b.v[0] += jb.vel[0]; b.v[1] += Math.max(0, jb.vel[1]); b.v[2] += jb.vel[2]; }
       b.jumpBuf = 0; b.coyote = 0; b.ground = false;
-      emit(g, { t: 'jump', id: b.id });
+      if (say) say({ t: 'jump', id: b.id });
     }
 
     // auf einer beweglichen Plattform: mitfahren
@@ -574,14 +592,14 @@ const Engine = (() => {
         const vn = b.v[0] * n[0] + b.v[1] * n[1] + b.v[2] * n[2];
         if (box.pad && n[1] > 0.7) {
           b.v[1] = R.padSpeed;
-          emit(g, { t: 'pad', id: b.id, p: b.p.slice() });
+          if (say) say({ t: 'pad', id: b.id, p: b.p.slice() });
           continue;
         }
         if (vn < 0) {
           const bounce = vn < -11 ? 0.3 : 0;      // nur harte Aufpraller federn
           b.v[0] -= n[0] * vn * (1 + bounce); b.v[1] -= n[1] * vn * (1 + bounce); b.v[2] -= n[2] * vn * (1 + bounce);
-          if (!wasGround && n[1] > 0.55 && vn < -4) emit(g, { t: 'land', id: b.id, s: -vn });
-          if (n[1] < 0.55 && vn < -5) emit(g, { t: 'bump', id: b.id, s: -vn });
+          if (say && !wasGround && n[1] > 0.55 && vn < -4) say( { t: 'land', id: b.id, s: -vn });
+          if (say && n[1] < 0.55 && vn < -5) say( { t: 'bump', id: b.id, s: -vn });
         }
         if (n[1] > 0.55) { b.ground = true; b.gn = n; b.groundBox = box.i; }
       }
@@ -591,13 +609,12 @@ const Engine = (() => {
     // Drehung des Balls (nur für die Darstellung): Rollen ohne Rutschen
     b.spin[0] += b.v[2] * dt / R.radius;
     b.spin[2] -= b.v[0] * dt / R.radius;
+  }
 
-    if (playing && inp.fire && b.fireCd <= 0) fire(g, b);
-    if (playing && g.mode === 'race' && b.finish == null) checkGate(g, b);
-    if (b.p[1] < g.map.killY) {
-      if (playing) knockOut(g, b);
-      else { b.out = 1e9; b.v = [0, 0, 0]; }   // nach Spielende zählt nichts mehr
-    }
+  /** Vorausberechnung: Ball-Kopie s einen Schritt bewegen, ohne Ereignisse, Schüsse oder Tore. */
+  function simBall(g, s, inp, dt) {
+    s.stun = Math.max(0, (s.stun || 0) - dt);
+    moveBall(g, s, inp, dt, null);
   }
 
   /** Rennen: nächstes Tor durchfahren? Das letzte Tor ist das Ziel. */
@@ -956,7 +973,7 @@ const Engine = (() => {
 
   let MAPS_REF = typeof MAPS !== 'undefined' ? MAPS : null;
   return {
-    RULES, BOT_SKILL, COLORS, create, update, tick, blend, ranking, toGo, addShot, removeShot, applyHit, scoreFall,
+    RULES, BOT_SKILL, COLORS, create, update, tick, blend, simBall, ranking, toGo, addShot, removeShot, applyHit, scoreFall,
     buildMap, raycast, groundAt, lineClear, findPath, nearestNode, sphereBox,
     _setMaps(m) { MAPS_REF = m; },
   };

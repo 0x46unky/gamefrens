@@ -27,6 +27,7 @@ const peers = ids.map(me => {
   peer.net = Net.create(g, {
     meId: me, hostId: 'host', isHost,
     later: (fn, ms) => timers.push({ fn, at: now + ms }),
+    clock: () => now,
     send: (event, payload) => {
       sent++;
       const msg = JSON.stringify({ id: me, ...payload });
@@ -52,6 +53,7 @@ function humanInput(g, me) {
 
 const STEP = 1 / 60;
 let hitsApplied = 0, falls = 0, errSum = 0, errN = 0;
+const errs = [];
 for (let frame = 0; frame < 60 * 97; frame++) {
   now += STEP * 1000;
   // Nachrichten zustellen
@@ -76,10 +78,10 @@ for (let frame = 0; frame < 60 * 97; frame++) {
     p.g.events.length = 0;
   }
   // Abweichung: wie gut sieht der Gastgeber die Mitspieler?
-  if (frame % 30 === 0) {
+  if (frame % 6 === 0) {
     for (const id of ['anna', 'ben']) {
       const own = byMe[id].g.balls.find(b => b.id === id), seen = byMe.host.g.balls.find(b => b.id === id);
-      if (!own.out && !seen.out) { errSum += Math.hypot(own.p[0] - seen.p[0], own.p[1] - seen.p[1], own.p[2] - seen.p[2]); errN++; }
+      if (!own.out && !seen.out) { const e = Math.hypot(own.p[0] - seen.p[0], own.p[1] - seen.p[1], own.p[2] - seen.p[2]); errSum += e; errN++; errs.push(e); }
     }
   }
 }
@@ -90,6 +92,8 @@ for (const m of queue) { const p = byMe[m.to]; if (p.net.receive(m.event, JSON.p
 const board = p => p.g.balls.map(b => `${b.id}:${b.score}/${b.kos}/${b.falls}`).join(' ');
 for (const p of peers) console.log(p.me.padEnd(5), board(p), p.isHost ? '' : `(Endstand ${p.finals}×)`);
 console.log(`Nachrichten: ${(sent / 97).toFixed(0)}/s gesamt · Treffer beim Besitzer angewandt: ${hitsApplied} · Abstürze: ${falls} · Gastgeber sieht Mitspieler im Mittel ${(errSum / errN).toFixed(2)} m daneben`);
+errs.sort((a, b) => a - b);
+console.log(`Abweichung: Median ${errs[errs.length >> 1].toFixed(2)} m · 90 % unter ${errs[Math.floor(errs.length * 0.9)].toFixed(2)} m · größte ${errs[errs.length - 1].toFixed(2)} m`);
 assert(board(byMe.anna) === board(byMe.host) && board(byMe.ben) === board(byMe.host), 'Punktestand unterschiedlich');
 const totalFalls = byMe.host.g.balls.reduce((s, b) => s + b.falls, 0);
 assert(totalFalls === falls, `Abstürze: Gastgeber zählt ${totalFalls}, gerechnet ${falls}`);

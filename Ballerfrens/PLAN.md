@@ -63,7 +63,10 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 ## Mehrspieler-Ablauf
 1. Raum anlegen → 4-stelliger Code + Link (`?raum=ABCD`); Gastgeber = älteste Sitzung. Mehr als 8 schauen zu.
 2. `start` (Gastgeber → alle): Seed, Spielerliste, Anzahl/Stärke der Computer-Bälle, Dauer. 3 s Countdown.
-3. `ball` (jeder Mitspieler, 12×/s): eigener Stand `[x, y, z, vx, vy, vz, Blick, raus, geschützt, Wumms]`.
+3. `ball` (jeder Mitspieler, 12×/s): eigener Stand `[x, y, z, vx, vy, vz, Blick, raus, geschützt, Wumms, Tor, Ziel, jx, jz, Schwung]`
+   (jx/jz = Joystick in Weltrichtung). Jedes Paket trägt die Sendezeit `t` und als Echo `e` die zuletzt empfangenen Zeitstempel
+   der anderen mit Haltedauer → Hin-und-zurück-Zeit ohne Zusatznachrichten. Empfänger rechnen fremde Bälle mit `Engine.simBall`
+   ab dem Stand um die Laufzeit voraus (höchstens 0,4 s) und bauen den Sprung zur Anzeige als Versatz ab (10/s).
 4. `bots` (Gastgeber, 12×/s): Computer-Bälle `c`, eigener Ball `h`, 3×/s Punkte `s`; am Ende dreimal mit `fin`.
 5. `shot` (wer den Ball rechnet): neuer Schuss mit Startpunkt und Tempo; die anderen holen ~60 ms Laufzeit nach.
 6. `hit` (Gastgeber): Treffer mit Richtung und neuem Wumms – nur beim Besitzer des getroffenen Balls wirkt der Stoß.
@@ -101,6 +104,7 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 8j. ✅ Kamera-Mittelweg (`CAM_COMP` in app.js): Joystick relativ zur Kamera; Schrägen bis ±10° ausgeglichen (v24; vorher ±17°), größere
     lassen die Kamera mitschwenken (nachführen nötig), nach hinten dreht sie nicht. (v20: festgehaltene Richtung, verworfen)
 8k. ✅ Direktere Steuerung (v24: Antrieb 48, Rollwiderstand 5,5, Anfahrschub `startBoost`; Höchsttempo gleich); Computer-Bälle mit eigener Abstimmung `RULES.bot`
+8l. ✅ Mehrspieler-Vorhersage mit Joystick-Richtung und Laufzeit (v25): Gastgeber sieht Mitspieler im Mittel 0,24 m statt 0,92 m daneben
 8g. ⬜ Uhr der beweglichen Plattformen im Mehrspieler an den Gastgeber angleichen (heute um die Netzverzögerung versetzt)
 9. ⬜ Spielwerte nach echten Runden abstimmen
 

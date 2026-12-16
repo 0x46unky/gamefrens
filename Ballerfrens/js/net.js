@@ -2,6 +2,11 @@
 // Jeder rechnet seinen eigenen Ball und sendet 12×/s seinen Stand ("ball"). Der Gastgeber rechnet zusätzlich die
 // Computer-Bälle ("bots"), entscheidet über Treffer ("hit") und führt die Punkte. Schüsse ("shot") und Abstürze
 // ("fall") meldet, wer den Ball rechnet. Fremde Bälle werden vorausberechnet und geglättet.
+// Vorausberechnung: Jeder Stand enthält die Joystick-Richtung und den Schwung. Der Empfänger rechnet damit den
+// Ball mit derselben Physik weiter (Engine.simBall), und zwar so weit, wie die Nachricht unterwegs war. Die
+// Laufzeit ergibt sich aus Zeitstempeln: Jedes Paket trägt die Sendezeit ("t") und gibt die zuletzt empfangenen
+// Zeitstempel der anderen mit Haltedauer zurück ("e") – so kennt jeder die Hin-und-zurück-Zeit, ohne zusätzliche
+// Nachrichten. Sprünge zwischen Vorhersage und neuem Stand werden als Versatz weich abgebaut (kein Nachlauf).
 const Net = (() => {
   const SEND_HZ = 12;
   const SCORE_EVERY = 4;       // Punkte mit jedem 4. "bots"-Paket (3×/s)
@@ -13,8 +18,14 @@ const Net = (() => {
   /**
    * g: Spiel (Engine.create mit authority = isHost), opts: { meId, hostId, isHost, send(event, payload) }
    */
-  function create(g, { meId, hostId, isHost, send, later = (fn, ms) => setTimeout(fn, ms) }) {
+  const MAX_LEAD = 0.4;         // weiter als 0,4 s wird nicht vorausgerechnet
+  const OFF_DECAY = 10;        // Versatz zwischen Anzeige und Vorhersage baut sich mit 10/s ab
+
+  function create(g, { meId, hostId, isHost, send, later = (fn, ms) => setTimeout(fn, ms), clock = () => performance.now() }) {
     let acc = 0, packets = 0;
+    // je Absender: zuletzt empfangener Zeitstempel (für das Echo) und geschätzte Laufzeit
+    const peers = {};
+    const peer = id => peers[id] || (peers[id] = { ts: null, at: 0, minD: null, rtt: null });
     const byId = id => g.balls.find(b => b.id === id);
     const bots = () => g.balls.filter(b => b.bot);
     const mine = b => b && b.ctrl !== 'remote';
@@ -37,7 +48,7 @@ const Net = (() => {
         } else if (e.t === 'over' && isHost) {
           // Endstand dreimal (mit letztem Stand aller eigenen Bälle); späte Abstürze der Mitspieler zählen noch mit
           final = true;
-          const res = () => send('bots', { ...ownStates(), s: scores(), fin: 1 });
+          const res = () => send('bots', stamp({ ...ownStates(), s: scores(), fin: 1 }));
           res();
           later(res, 500);
           later(res, 1500);
@@ -46,8 +57,40 @@ const Net = (() => {
     }
 
     const scores = () => g.balls.map(b => [b.score, b.kos, b.falls]);
-    const stateOf = b => [R2(b.p[0]), R2(b.p[1]), R2(b.p[2]), R1(b.v[0]), R1(b.v[1]), R1(b.v[2]),
-      R2(b.face), b.out > 0 ? 1 : 0, b.prot > 0 ? 1 : 0, b.wumms, b.gate, b.finish != null ? Math.round(b.finish * 1000) : -1];
+    const stateOf = b => [R2(b.p[0]), R2(b.p[1]), R2(b.p[2]), R2(b.v[0]), R2(b.v[1]), R2(b.v[2]),
+      R2(b.face), b.out > 0 ? 1 : 0, b.prot > 0 ? 1 : 0, b.wumms, b.gate, b.finish != null ? Math.round(b.finish * 1000) : -1,
+      R2(b.inp ? b.inp[0] : 0), R2(b.inp ? b.inp[1] : 0), R2(b.charge || 0)];
+
+    /** Zeitstempel und Echo an ein Paket hängen. */
+    function stamp(msg) {
+      const now = clock();
+      msg.t = Math.round(now);
+      const e = {};
+      let any = false;
+      for (const id in peers) {
+        const pr = peers[id];
+        if (pr.ts != null && now - pr.at < 2000) { e[id] = [pr.ts, Math.round(now - pr.at)]; any = true; }
+      }
+      if (any) msg.e = e;
+      return msg;
+    }
+    /** Zeitstempel eines empfangenen Pakets auswerten; liefert die Sendezeit in eigener Uhrzeit (oder null). */
+    function heard(from, d, now) {
+      if (!Number.isFinite(d.t)) return null;
+      const pr = peer(from);
+      pr.ts = d.t; pr.at = now;
+      // Echo unseres Zeitstempels: Hin-und-zurück-Zeit (kleinste gesehene, langsam nachgeführt)
+      const echo = d.e && d.e[meId];
+      if (Array.isArray(echo)) {
+        const rtt = now - num(echo[0]) - num(echo[1]);
+        if (rtt >= 0 && rtt < 3000) pr.rtt = pr.rtt == null || rtt < pr.rtt ? rtt : pr.rtt + (rtt - pr.rtt) * 0.02;
+      }
+      // Uhrenabstand plus kürzeste Laufzeit: kleinste gesehene Differenz (langsam nachgeführt, falls Uhren driften)
+      const dd = now - d.t;
+      pr.minD = pr.minD == null || dd < pr.minD ? dd : pr.minD + (dd - pr.minD) * 0.02;
+      const oneWay = pr.rtt != null ? pr.rtt / 2 : 60;
+      return d.t + pr.minD - oneWay;          // Sendezeitpunkt in eigener Uhr
+    }
 
     function ownStates() {
       const me = byId(meId);
@@ -57,8 +100,8 @@ const Net = (() => {
     }
     function sendNow() {
       const me = byId(meId);
-      if (isHost) send('bots', ownStates());
-      else if (me && !me.gone) send('ball', { s: stateOf(me) });
+      if (isHost) send('bots', stamp(ownStates()));
+      else if (me && !me.gone) send('ball', stamp({ s: stateOf(me) }));
     }
 
     /** Regelmäßig senden (dt in Sekunden). */
@@ -73,13 +116,13 @@ const Net = (() => {
         // Gastgeber: eigener Ball, Computer-Bälle und (3×/s) Punkte in einem Paket
         const msg = ownStates();
         if (packets % SCORE_EVERY === 0) msg.s = scores();
-        send('bots', msg);
+        send('bots', stamp(msg));
       } else if (me && !me.gone) {
-        send('ball', { s: stateOf(me) });
+        send('ball', stamp({ s: stateOf(me) }));
       }
     }
 
-    function setRemote(b, a, now) {
+    function setRemote(b, a, now, sentAt) {
       if (!Array.isArray(a) || a.length < 10) return;
       const p = [num(a[0]), num(a[1]), num(a[2])], v = [num(a[3]), num(a[4]), num(a[5])];
       const wasOut = b.out > 0;
@@ -97,23 +140,58 @@ const Net = (() => {
         if (b.finish != null) b.prot = 1e9;
       }
       const first = !b.net;
-      b.net = { p, v, f: num(a[6]), at: now };
-      b.v = v.slice();
-      if (first || wasOut || Math.hypot(p[0] - b.p[0], p[1] - b.p[1], p[2] - b.p[2]) > 4) { b.p = p.slice(); b.face = b.net.f; }
+      const f = num(a[6]);
+      // Vorausberechnung ab dem empfangenen Stand, so weit wie die Nachricht unterwegs war
+      const sim = { p: p.slice(), v: v.slice(), face: f, spin: [0, 0, 0], bot: b.bot, stun: 0, jumpBuf: 0,
+        charge: a.length >= 15 ? Math.min(1, Math.max(0, num(a[14]))) : 0, ground: false, gn: [0, 1, 0], groundBox: null, coyote: 0 };
+      const inp = a.length >= 15 ? { mx: num(a[12]), mz: num(a[13]) } : null;
+      const gr = Engine.groundAt(g.map, p[0], p[1] + 0.2, p[2], 0.85);
+      if (gr && p[1] - gr.y - Engine.RULES.radius < 0.1 && v[1] < 1) {
+        sim.ground = true; sim.coyote = Engine.RULES.coyote; sim.groundBox = gr.box ? gr.box.i : null;
+      }
+      const lead = Math.min(MAX_LEAD, Math.max(0, sentAt != null ? (now - sentAt) / 1000 : 0));
+      b.net = { p, v, f, at: now, sim, inp, t: 0, acc: 0, off: b.net ? b.net.off : [0, 0, 0] };
+      advance(b.net, lead);
+      if (first || wasOut || Math.hypot(sim.p[0] - b.p[0], sim.p[1] - b.p[1], sim.p[2] - b.p[2]) > 4) {
+        b.p = sim.p.slice(); b.face = sim.face; b.net.off = [0, 0, 0];
+      } else {
+        // Anzeige bleibt, wo sie war; der Unterschied zur neuen Vorhersage wird abgebaut
+        b.net.off = [b.p[0] - sim.p[0], b.p[1] - sim.p[1], b.p[2] - sim.p[2]];
+      }
+      b.v = sim.v.slice();
+    }
+
+    /** Vorhersage um t Sekunden weiterrechnen (feste Schritte, höchstens MAX_LEAD nach dem Stand). */
+    function advance(n, t) {
+      const dt = Engine.RULES.dt;
+      n.acc += Math.min(t, MAX_LEAD - n.t);
+      while (n.acc >= dt) {
+        n.acc -= dt; n.t += dt;
+        if (n.inp) Engine.simBall(g, n.sim, n.inp, dt);
+        else {
+          // alte Gegenstelle ohne Joystick-Richtung: geradeaus weiter
+          const s = n.sim;
+          s.v[1] -= Engine.RULES.gravity * dt;
+          for (let i = 0; i < 3; i++) s.p[i] += s.v[i] * dt;
+          const gr = Engine.groundAt(g.map, s.p[0], s.p[1] + 1, s.p[2], 1.6);
+          if (gr && s.p[1] < gr.y + Engine.RULES.radius) { s.p[1] = gr.y + Engine.RULES.radius; s.v[1] = Math.max(0, s.v[1]); }
+        }
+      }
     }
 
     /** Nachricht empfangen; now in Millisekunden (performance.now). */
     function receive(event, d, now) {
       if (!d) return;
       const from = d.id;
+      const sentAt = heard(from, d, now);
       if (event === 'ball') {
         const b = byId(from);
-        if (b && b.ctrl === 'remote') setRemote(b, d.s, now);
+        if (b && b.ctrl === 'remote') setRemote(b, d.s, now, sentAt);
       } else if (event === 'bots') {
         if (from !== hostId || isHost) return;
-        if (Array.isArray(d.c)) bots().forEach((b, i) => setRemote(b, d.c[i], now));
+        if (Array.isArray(d.c)) bots().forEach((b, i) => setRemote(b, d.c[i], now, sentAt));
         const hb = byId(hostId);
-        if (d.h && hb && hb.ctrl === 'remote') setRemote(hb, d.h, now);
+        if (d.h && hb && hb.ctrl === 'remote') setRemote(hb, d.h, now, sentAt);
         if (Array.isArray(d.s)) {
           d.s.forEach((s, i) => {
             const b = g.balls[i];
@@ -142,21 +220,19 @@ const Net = (() => {
       return null;
     }
 
-    /** Fremde Bälle jedes Bild: Stand vorausrechnen und weich nachziehen. */
-    function smooth(dt, now) {
-      const k = 1 - Math.exp(-14 * dt);
+    /** Fremde Bälle jedes Bild: Vorhersage weiterrechnen, Versatz abbauen. */
+    function smooth(dt) {
+      const k = Math.exp(-OFF_DECAY * dt);
       for (const b of g.balls) {
         if (b.ctrl !== 'remote' || !b.net || b.gone) continue;
-        const age = Math.min(0.25, Math.max(0, (now - b.net.at) / 1000));
-        const tp = [b.net.p[0] + b.net.v[0] * age, b.net.p[1] + b.net.v[1] * age - 0.5 * Engine.RULES.gravity * age * age * (b.net.v[1] !== 0 ? 1 : 0), b.net.p[2] + b.net.v[2] * age];
-        // nicht unter den Boden vorausrechnen
-        const gr = Engine.groundAt(g.map, tp[0], tp[1] + 1, tp[2], 1.6);
-        if (gr && tp[1] < gr.y + Engine.RULES.radius) tp[1] = gr.y + Engine.RULES.radius;
-        for (let i = 0; i < 3; i++) b.p[i] += (tp[i] - b.p[i]) * k;
-        let df = (b.net.f - b.face) % (Math.PI * 2);
+        const n = b.net;
+        advance(n, dt);
+        for (let i = 0; i < 3; i++) { n.off[i] *= k; b.p[i] = n.sim.p[i] + n.off[i]; }
+        b.v = n.sim.v.slice();
+        let df = (n.sim.face - b.face) % (Math.PI * 2);
         if (df > Math.PI) df -= Math.PI * 2;
         if (df < -Math.PI) df += Math.PI * 2;
-        b.face += df * k;
+        b.face += df * (1 - k);
       }
     }
 
