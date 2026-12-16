@@ -638,7 +638,40 @@ const MAPS = (() => {
       .turn('links', 6)
       .posts(12, 2).ramp(8, -2).finish());
 
-  const list = [park, crater, pillars, islands, skypath, tower, zigzag, waves, clockwork, summit, downhill, tightrope, springs, serpent];
+  // ---------- Testgelände ----------
+  // Zum Ausprobieren der Steuerung: eine 120 × 120 m große Fläche mit viel Platz und vereinzelten Blöcken zum
+  // Draufspringen (verschiedene Höhen), Treppe, Rampe, Balken, Hürden, Sprungfeld. Vier Tore als Runde für Zeiten.
+  // Kein Wegenetz (wäre auf der großen Fläche zu teuer): Computer-Bälle rollen direkt auf das nächste Tor zu.
+  // Nicht in der Online-Bestenliste.
+  const testground = (() => {
+    const boxes = [plat(0, 0, 0, 60, 60, C.center, 2)];
+    // einzelne Blöcke: Höhe 0,5–1,7 m (1,7 m nur mit genauem Sprung), verschiedene Größen
+    boxes.push(
+      block(-14, 0, 0.5, -8, 2, 2, C.north), block(-6, 0, 1.0, -18, 1.5, 1.5, C.east), block(9, 0, 1.4, -12, 2, 2, C.south),
+      block(18, 0, 1.7, -4, 1.2, 1.2, C.west), block(-20, 0, 1.2, 22, 3, 3, C.tower), block(12, 0, 0.8, 26, 4, 2, C.north),
+      block(40, 0, 1.0, -30, 2.5, 2.5, C.east), block(-42, 0, 1.4, -38, 2, 2, C.south));
+    // Treppe aus vier Stufen (je 0,9 m)
+    for (let i = 0; i < 4; i++) boxes.push(block(-34, 0, 0.9 * (i + 1), 4 - i * 3, 2.5, 1.5, i % 2 ? C.east : C.north));
+    // Sprung-Kette: Säulen je 1 m höher, 4 m auseinander
+    for (let i = 0; i < 3; i++) boxes.push(block(28 + i * 4, 0, 1.2 + i, 14, 1.3, 1.3, C.stone));
+    // Rampe auf 3 m mit Plateau, daneben eine Lücke zum zweiten Plateau
+    boxes.push(ramp([-18, 0, 44], [-18, 3, 34], 4, C.ramp), block(-18, 0, 3, 31, 3, 3, C.tower), block(-10, 0, 3, 31, 2, 3, C.tower));
+    // Balken und Hürden
+    boxes.push(block(-48, 0, 0.8, 10, 0.65, 8, C.stone));
+    for (let i = 0; i < 3; i++) boxes.push(block(30 + i * 4, 0, 0.7, -10, 0.25, 3, C.wall));
+    // Sprungfeld vor einem hohen Turm
+    boxes.push(pad(20, 0, 40), block(20, 0, 4.5, 33, 2.5, 2.5, C.tower));
+    const spawns = [];
+    for (const z of [48, 50]) for (const x of [-3, -1, 1, 3]) spawns.push([x, 0.6, z]);
+    const gates = [gate(0, 0, 8, Math.PI), gate(46, 0, -46, Math.PI / 2), gate(-46, 0, -46, -Math.PI / 2), gate(-30, 0, 46, 0, 2.8)];
+    return {
+      id: 'testground', mode: 'race', test: true, noNav: true,
+      name: { de: 'Testgelände', en: 'Test ground' },
+      boxes, spawns, gates, startYaw: Math.PI, killY: -14,
+    };
+  })();
+
+  const list = [park, crater, pillars, islands, skypath, tower, zigzag, waves, clockwork, summit, downhill, tightrope, springs, serpent, testground];
   return { list, course, byId: id => list.find(m => m.id === id) || park, forMode: mode => list.filter(m => m.mode === mode) };
 })();
 

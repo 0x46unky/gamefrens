@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 20; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 21; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -106,6 +106,7 @@
   }
   async function resolveGhost(mode_, key, map, rev) {
     const local = Ghost.load(key);
+    if (MAPS.byId(map).test) return { data: local, name: null };   // Testgelände: nur im Browser
     const ok = d => (d && Ghost.valid(d) && d.map === key ? d : null);
     if (mode_ === 'me') {
       const m = await Online.myGhost(map, rev).catch(() => null);
@@ -451,7 +452,7 @@
       if (me.finish != null && ghostRec) {
         const run = Ghost.finish(ghostRec, me.finish), old = Ghost.load(ghostRec.map);
         if (!old || me.finish < old.time) Ghost.save(run);
-        Online.submitGhost(run);   // nimmt nur Fahrten, die schneller sind als die schon hochgeladene
+        if (!game.map.def.test) Online.submitGhost(run);   // nimmt nur Fahrten, die schneller sind als die schon hochgeladene
         ghostPrep = null;          // im Menü neu bestimmen
       }
       $('over-best').classList.toggle('hidden', !isBest);
@@ -470,7 +471,8 @@
     $('over-online').textContent = '';
     if (mode === 'solo' && me) {
       const race = game.mode === 'race';
-      if (!race || me.finish != null) reportOnline(soloEntry(), race ? me.finish : me.score);
+      if (game.map.def.test) $('over-online').textContent = t('onlineTest');
+      else if (!race || me.finish != null) reportOnline(soloEntry(), race ? me.finish : me.score);
     }
     setTimeout(() => {
       if (!resultShown) return;
@@ -1034,7 +1036,7 @@
     for (const [k, v] of Object.entries(getBest())) {
       let m = /^race-(\w+)\.r(\d+)$/.exec(k);
       if (m) {
-        const d = MAPS.list.find(x => x.id === m[1] && x.mode === 'race');
+        const d = MAPS.list.find(x => x.id === m[1] && x.mode === 'race' && !x.test);
         if (d && (d.rev || 1) === +m[2]) Online.submit(entryFor(d.id, 0, 'normal'), v);
         continue;
       }
@@ -1043,7 +1045,7 @@
       if (d) Online.submit(entryFor(d.id, +m[2], m[3]), v);
     }
     // Geister aus dem Browser (je Strecke in der aktuellen Fassung)
-    for (const d of MAPS.forMode('race')) { const g = Ghost.load(raceKey(d.id)); if (g) Online.submitGhost(g); }
+    for (const d of MAPS.forMode('race')) { const g = !d.test && Ghost.load(raceKey(d.id)); if (g) Online.submitGhost(g); }
     Online.flush();
   }
 
@@ -1055,6 +1057,7 @@
     if (!demo && mode === 'solo' && !paused && !resultShown) setPause(true);
     board.back = overlays.find(o => !$(o).classList.contains('hidden')) || null;
     board.map = mode === 'mp' && Versus.room ? setup.mpMap[setup.mpGm] : menuMap();
+    if (MAPS.byId(board.map).test) board.map = boardMaps()[0].id;
     board.bots = setup.bots;
     board.skill = setup.skill;
     show('ov-board');
@@ -1067,10 +1070,13 @@
     if (board.back === 'ov-lobby') renderLobby();
   }
 
+  /** Karten der Bestenliste (ohne Testgelände) */
+  const boardMaps = () => MAPS.list.filter(d => !d.test);
+
   async function loadBoard() {
     const seq = ++board.seq;
     const e = entryFor(board.map, board.bots, board.skill);
-    $('board-map').textContent = `${MAPS.list.findIndex(d => d.id === board.map) + 1}. ${mapName(board.map)}`;
+    $('board-map').textContent = `${boardMaps().findIndex(d => d.id === board.map) + 1}. ${mapName(board.map)}`;
     $('board-kind').textContent = t(e.kind === 'race' ? 'boardRace' : 'boardBattle');
     $('board-opts').classList.toggle('hidden', e.kind === 'race');
     document.querySelectorAll('[data-bbots]').forEach(b => b.classList.toggle('active', +b.dataset.bbots === board.bots));
@@ -1160,8 +1166,8 @@
   $('btn-board-top').addEventListener('click', openBoard);
   $('btn-board-back').addEventListener('click', closeBoard);
   document.querySelectorAll('[data-board-step]').forEach(b => b.addEventListener('click', () => {
-    const n = MAPS.list.length, k = MAPS.list.findIndex(d => d.id === board.map);
-    board.map = MAPS.list[(k + Number(b.dataset.boardStep) + n) % n].id;
+    const list = boardMaps(), n = list.length, k = list.findIndex(d => d.id === board.map);
+    board.map = list[(k + Number(b.dataset.boardStep) + n) % n].id;
     loadBoard();
   }));
   document.querySelectorAll('[data-bbots]').forEach(b => b.addEventListener('click', () => { board.bots = +b.dataset.bbots; loadBoard(); }));

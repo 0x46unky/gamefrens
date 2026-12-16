@@ -67,7 +67,8 @@ for (const def of MAPS.list) {
   assert(badSpawn === 0, def.id + ': Startpunkt im Quader');
   if (def.mode === 'race') {
     // jedes Tor muss vom Start über das Wegenetz erreichbar sein
-    for (const gt of def.gates) assert(Engine.findPath(m.nav, st, Engine.nearestNode(m.nav, gt.spawn, 1)), `${def.id}: Tor nicht erreichbar`);
+    // (Testgelände ohne Wegenetz: Computer-Bälle rollen direkt aufs Tor zu)
+    if (!def.noNav) for (const gt of def.gates) assert(Engine.findPath(m.nav, st, Engine.nearestNode(m.nav, gt.spawn, 1)), `${def.id}: Tor nicht erreichbar`);
     for (const skill of ['easy', 'normal', 'hard']) {
       const g = Engine.create({ mapId: def.id, players: [1, 2, 3, 4].map(i => ({ id: 'b' + i, name: 'B' + i, bot: skill })), seed: 11, duration: 300 });
       // ohne Menschen endet das Rennen nur über die Zeit; nach 300 s abbrechen
