@@ -95,6 +95,8 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
     - ✅ Node-Test: auf allen fünf Strecken kommen Computer-Bälle aller Stärken ins Ziel (Uhrwerk mit Wartezeiten 2–5 min)
 8h. ✅ Fünf weitere Rennstrecken (Gipfelsturm, Talfahrt, Seiltanz, Federweg, Schlangenpfad) aus dem Baukasten;
     Baukasten neu: `shift`, `steps`, `posts`. Neustart-Knopf ↻ im Solo-Rennen (oben links, im Pausenmenü, Taste R)
+8i. ✅ Steuerung gleichmäßiger: Überblenden zwischen Rechenschritten (`Engine.blend`), Kamera dreht nur bei Joystick nach vorn nach,
+    Joystick-Fläche = ganzer linker Streifen, Schutz gegen verlorene Touch-Enden
 8g. ⬜ Uhr der beweglichen Plattformen im Mehrspieler an den Gastgeber angleichen (heute um die Netzverzögerung versetzt)
 9. ⬜ Spielwerte nach echten Runden abstimmen
 

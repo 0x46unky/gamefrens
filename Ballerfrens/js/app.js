@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 18; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 19; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -541,9 +541,15 @@
       // langsam in Fahrtrichtung drehen
       const sp = Math.hypot(me.v[0], me.v[2]);
       const moving = watching || Math.hypot(inp.jx, inp.jy) > 0.3;   // beim Zuschauen immer mitdrehen
-      if (cam.manual <= 0 && moving && sp > 1.5 && me.out <= 0) {
-        const d = angDiff(cam.yaw, Math.atan2(me.v[0], me.v[2]));
-        if (Math.abs(d) < 2.2) cam.yaw += d * Math.min(1, dt * 1.6 * Math.min(1, sp / 6));
+      // Nachdrehen nur, wenn der Joystick etwa nach vorn zeigt (±20°): dann kommt die Kamera hinter den Ball.
+      // Schräg gehalten bleibt die Kamera stehen, der Ball rollt dorthin, wohin der Joystick auf dem Bildschirm zeigt.
+      // Früher drehte sie immer zur Fahrtrichtung mit – ein leicht schräg gehaltener Joystick lenkte dadurch
+      // immer weiter im Kreis (10° Daumen-Ungenauigkeit ≈ 30° Kursänderung in 3 s), je nach Tempo verschieden stark.
+      const stickA = watching ? 0 : Math.atan2(inp.jx, inp.jy);
+      if (cam.manual <= 0 && moving && sp > 1.5 && me.out <= 0 && Math.abs(stickA) < 0.35) {
+        const d = angDiff(cam.yaw, Math.atan2(me.v[0], me.v[2]) + stickA);
+        // nie entgegen der Lenkung drehen (der Ball hängt beim Einlenken etwas nach)
+        if (Math.abs(d) < 2.2 && !(d * stickA > 0)) cam.yaw += d * Math.min(1, dt * 1.6 * Math.min(1, sp / 6));
       }
     }
     const k = 1 - Math.exp(-dt * (demo && game.mode !== 'race' ? 2 : demo ? 4 : 9));
@@ -622,15 +628,18 @@
       if (demo && (game.time > 300 || (game.mode === 'race' && game.balls.every(b => b.finish != null) && game.time > game.balls.reduce((m, b) => Math.max(m, b.finish), 0) + 4))) newDemo();
     }
     if (game) {
+      Engine.blend(game, true);   // Anzeige zwischen den festen Schritten überblenden (ruckelfrei bei 90/120 Hz)
       updateCamera(paused ? 0 : dt, inp);
       if (watching) checkSpec();
       const meB = !demo && ((watching && specBall()) || myBall());
       let ghost = null;
       if (ghostData && !demo && mode === 'solo') {
-        const s = Ghost.sample(ghostData, game.phase === 'count' ? 0 : game.time);
+        const s = Ghost.sample(ghostData, game.phase === 'count' ? 0 : Math.max(0, game.time - Engine.RULES.dt + (game.acc || 0)));   // gleicher Zeitpunkt wie der überblendete Ball
         if (!s.out) ghost = { ...s, label: ghostName ? t('ghostOf', { name: ghostName, time: fmtTime(ghostData.time) }) : t('ghostLabel', { time: fmtTime(ghostData.time) }) };
       }
-      Render.frame(game, { dt: paused ? 0 : dt, time: now / 1000, meId: demo ? null : ME, nextGate: meB ? meB.gate : 0, gateFor: meB ? meB.id : null, ghost });
+      try {
+        Render.frame(game, { dt: paused ? 0 : dt, time: now / 1000, meId: demo ? null : ME, nextGate: meB ? meB.gate : 0, gateFor: meB ? meB.id : null, ghost });
+      } finally { Engine.blend(game, false); }
       updateHud();
     }
     animatePicker(now);

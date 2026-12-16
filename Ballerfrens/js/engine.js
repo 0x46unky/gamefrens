@@ -67,7 +67,7 @@ const Engine = (() => {
       };
     });
     const map = { def, boxes, movers: boxes.filter(b => b.move), spawns: def.spawns, killY: def.killY };
-    map.nav = buildNav(map);
+    map.nav = def.noNav ? { nodes: [], moving: [] } : buildNav(map);   // noNav nur für Tests ohne Computer-Bälle
     setMovers(map, 0, 0);
     return map;
   }
@@ -885,9 +885,32 @@ const Engine = (() => {
     g.acc = (g.acc || 0) + Math.min(dt, 0.1);
     while (g.acc >= RULES.dt) {
       g.acc -= RULES.dt;
+      // Stand vor dem Schritt merken: die Anzeige blendet zwischen den festen Schritten über (siehe blend)
+      for (const b of g.balls) b.pp = b.p.slice();
+      for (const m of g.map.movers) m.cp = m.c.slice();
       tick(g, inputs);
       // „jump“ gilt nur für den ersten Schritt nach dem Drücken
       for (const k in inputs) if (inputs[k]) inputs[k].jump = false;
+    }
+  }
+
+  /**
+   * Nur für die Anzeige: Bälle und bewegliche Plattformen zwischen vorletztem und letztem Schritt überblenden
+   * (Anteil g.acc / dt). Ohne das bewegt sich der Ball je Bild mal einen, mal zwei Schritte weit (z. B. bei 90 Hz:
+   * 1-1-2), was ruckelt. blend(g, true) vor dem Zeichnen, blend(g, false) danach stellt den echten Stand wieder her.
+   */
+  function blend(g, on) {
+    const a = Math.min(1, (g.acc || 0) / RULES.dt);
+    for (const b of g.balls) {
+      if (on) {
+        b.pReal = b.p;
+        if (b.pp && Math.abs(b.p[0] - b.pp[0]) + Math.abs(b.p[1] - b.pp[1]) + Math.abs(b.p[2] - b.pp[2]) < 3)
+          b.p = b.pp.map((v, k) => v + (b.pReal[k] - v) * a);
+      } else if (b.pReal) { b.p = b.pReal; b.pReal = null; }
+    }
+    for (const m of g.map.movers) {
+      if (on) { m.cReal = m.c; if (m.cp) m.c = m.cp.map((v, k) => v + (m.cReal[k] - v) * a); }
+      else if (m.cReal) { m.c = m.cReal; m.cReal = null; }
     }
   }
 
@@ -925,7 +948,7 @@ const Engine = (() => {
 
   let MAPS_REF = typeof MAPS !== 'undefined' ? MAPS : null;
   return {
-    RULES, BOT_SKILL, COLORS, create, update, tick, ranking, toGo, addShot, removeShot, applyHit, scoreFall,
+    RULES, BOT_SKILL, COLORS, create, update, tick, blend, ranking, toGo, addShot, removeShot, applyHit, scoreFall,
     buildMap, raycast, groundAt, lineClear, findPath, nearestNode, sphereBox,
     _setMaps(m) { MAPS_REF = m; },
   };

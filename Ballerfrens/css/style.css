@@ -81,6 +81,7 @@ body {
   touch-action: none;
 }
 .stick.active { border-color: var(--accent); }
+.stick.full { box-shadow: 0 0 14px rgba(123, 211, 137, .55); }
 .stick-knob {
   width: 38%; height: 38%; border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #a6efb1, var(--accent) 60%, #4f9e5c);

@@ -1,4 +1,4 @@
-// Steuerung: links Joystick-Kreis (Ziehen = rollen, kurzes Tippen = hüpfen), rechts Schusstaste,
+// Steuerung: links Joystick-Kreis (Ziehen = rollen), rechts Schusstaste und Hüpftaste,
 // Wischen auf dem Spielfeld dreht die Kamera. Dazu Tastatur und Maus.
 const Input = (() => {
   const DEAD = 0.14;
@@ -21,22 +21,30 @@ const Input = (() => {
     let rx = (x - (r.left + rad)) / rad, ry = (y - (r.top + rad)) / rad;
     const rl = Math.hypot(rx, ry);
     if (rl > 1) { rx /= rl; ry /= rl; }
-    knobEl.style.transform = `translate(${rx * rad * 0.62}px, ${ry * rad * 0.62}px)`;
     let dx = rx / fullAt(), dy = ry / fullAt();
     const l = Math.hypot(dx, dy);
     if (l > 1) { dx /= l; dy /= l; }
+    // Totzone ohne Sprung: danach steigt der Ausschlag gleichmäßig von 0 bis 1
     if (l < DEAD) { dx = 0; dy = 0; }
+    else { const k = (Math.min(1, l) - DEAD) / (1 - DEAD) / Math.min(1, l); dx *= k; dy *= k; }
+    // Der Knopf zeigt den wirksamen Ausschlag: am Rand = voll (dann baut sich Schwung auf)
+    knobEl.style.transform = `translate(${dx * rad * 0.62}px, ${dy * rad * 0.62}px)`;
+    stickEl.classList.toggle('full', Math.hypot(dx, dy) > 0.92);
     state.jx = dx; state.jy = -dy;
   }
   function stickReset() {
     state.jx = 0; state.jy = 0;
     knobEl.style.transform = '';
-    stickEl.classList.remove('active');
+    stickEl.classList.remove('active', 'full');
   }
 
   function bindTouch() {
-    stickEl.addEventListener('touchstart', e => {
+    // Der ganze linke Streifen nimmt den Daumen an (nicht nur der Kreis); gezählt wird ab der Kreismitte
+    const stickArea = stickEl.parentElement || stickEl;
+    stickArea.addEventListener('touchstart', e => {
       e.preventDefault();
+      // Ging ein Touch-Ende verloren (z. B. Systemgeste), hing der Joystick bisher bis zum nächsten Neustart
+      if (stickTouch && ![...e.touches].some(t => t.identifier === stickTouch.id)) { stickTouch = null; stickReset(); }
       if (stickTouch) return;
       const t = e.changedTouches[0];
       stickTouch = { id: t.identifier, t0: performance.now(), x0: t.clientX, y0: t.clientY, moved: 0 };
@@ -60,6 +68,15 @@ const Input = (() => {
         stickReset();
       }
     };
+    // Sicherheitsnetz: liegt kein Finger mehr auf dem Bildschirm, ist alles losgelassen (falls ein Ende verloren ging)
+    const allUp = e => {
+      if (e.touches && e.touches.length) return;
+      if (stickTouch) { stickTouch = null; stickReset(); }
+      fireTouches.clear(); state.fire = false; fireEl.classList.remove('active'); jumpEl.classList.remove('active');
+      camTouch = null;
+    };
+    window.addEventListener('touchend', allUp);
+    window.addEventListener('touchcancel', allUp);
     window.addEventListener('touchmove', stickMove, { passive: false });
     window.addEventListener('touchend', stickEnd);
     window.addEventListener('touchcancel', stickEnd);
