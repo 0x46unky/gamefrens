@@ -9,10 +9,10 @@ const Input = (() => {
   const keys = new Set();
   let onPause = null;
 
-  // Empfindlichkeit: voller Ausschlag bei FULL / sensitivity des Kreisradius (100 % → 78 %, 200 % → 39 %)
-  const FULL = 0.78;
-  let sensitivity = 1;
-  const fullAt = () => Math.min(1, FULL / sensitivity);
+  // Joystick-Stufe 1–5: voller Ausschlag bei 100 / 90 / 80 / 70 / 60 % des Kreisradius
+  const LEVELS = 5;
+  let level = 3;
+  const fullAt = () => 1 - (level - 1) * 0.1;
 
   function stickVector(x, y) {
     const r = stickEl.getBoundingClientRect();
@@ -194,8 +194,9 @@ const Input = (() => {
 
   return {
     init, read, reset,
-    get sensitivity() { return sensitivity; },
-    set sensitivity(v) { sensitivity = Math.max(0.8, Math.min(2.5, v)); },
+    LEVELS,
+    get level() { return level; },
+    set level(v) { level = Math.max(1, Math.min(LEVELS, Math.round(v) || 3)); },
     /** Anteil des Kreisradius, ab dem der Ausschlag voll ist. */
     get fullAt() { return fullAt(); },
   };

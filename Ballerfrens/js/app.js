@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 28; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 29; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -854,18 +854,26 @@
   });
   window.addEventListener('beforeunload', () => { if (Versus.room) Versus.leave(); });
 
-  // ---------- Empfindlichkeit des Joysticks (wie Turbofrens) ----------
-  const SENS_KEY = 'baller.sens';
-  Input.sensitivity = Number(localStorage.getItem(SENS_KEY)) || 1;
+  // ---------- Joystick-Stufe (1 = voll am Kreisrand … 5 = voll bei 60 %) ----------
+  const LEVEL_KEY = 'baller.joy';
+  {
+    const saved = Number(localStorage.getItem(LEVEL_KEY));
+    if (saved) Input.level = saved;
+    else {
+      // bis v28: Empfindlichkeit in % (voll bei 78 % / Empfindlichkeit) → nächstgelegene Stufe
+      const old = Number(localStorage.getItem('baller.sens'));
+      Input.level = old ? 1 + Math.round((1 - Math.min(1, 0.78 / old)) / 0.1) : 3;
+    }
+  }
   function syncSens() {
-    document.querySelectorAll('.sens-range').forEach(r => { r.value = Math.round(Input.sensitivity * 100); });
+    document.querySelectorAll('.sens-range').forEach(r => { r.value = Input.level; });
     document.querySelectorAll('.sens-val').forEach(el => {
-      el.textContent = `${Math.round(Input.sensitivity * 100)} % · ${t('fullAt', { p: Math.round(Input.fullAt * 100) })}`;
+      el.textContent = `${t('level')} ${Input.level} · ${t('fullAt', { p: Math.round(Input.fullAt * 100) })}`;
     });
   }
   document.querySelectorAll('.sens-range').forEach(r => r.addEventListener('input', () => {
-    Input.sensitivity = Number(r.value) / 100;
-    localStorage.setItem(SENS_KEY, String(Input.sensitivity));
+    Input.level = Number(r.value);
+    localStorage.setItem(LEVEL_KEY, String(Input.level));
     syncSens();
   }));
   syncSens();
@@ -880,7 +888,9 @@
     const list = $('map-list');
     list.innerHTML = '';
     const defs = MAPS.forMode(gm);
-    picker = { ctx, gm, focus: Math.max(0, defs.findIndex(d => d.id === chosen)), back: ctx === 'lobby' ? 'ov-lobby' : 'ov-menu' };
+    // ready: erst nach dem Hinscrollen zur gewählten Karte folgt der Fokus dem Scrollen (beim Neuaufbau der Liste
+    // meldet der Browser ein Scroll-Ereignis an Position 0 – sonst wäre beim ersten Öffnen immer Karte 1 aktiv)
+    picker = { ctx, gm, focus: Math.max(0, defs.findIndex(d => d.id === chosen)), back: ctx === 'lobby' ? 'ov-lobby' : 'ov-menu', ready: false };
     picker.cards = defs.map((d, k) => {
       const el = document.createElement('div');
       el.className = 'map-card';
@@ -907,6 +917,7 @@
       picker.cards.forEach(c => Preview.draw(c.cv, c.def, 0));
       scrollToCard(picker.focus, false);
       setFocus(picker.focus);
+      picker.ready = true;
     });
   }
 
@@ -954,7 +965,7 @@
     picker.cards.forEach((c, i) => c.el.classList.toggle('focus', i === k));
   }
   $('map-list').addEventListener('scroll', () => {
-    if (!picker) return;
+    if (!picker || !picker.ready) return;
     const list = $('map-list'), lr = list.getBoundingClientRect(), h = horizList();
     const mid = h ? lr.left + list.clientWidth / 2 : lr.top + list.clientHeight / 2;
     let best = 0, bd = Infinity;

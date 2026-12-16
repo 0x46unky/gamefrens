@@ -15,8 +15,8 @@ Tests: `node test/engine.test.js` (Spiellogik), `node test/net.test.js` (Mehrspi
   Vollbild und sperrt das Querformat (wo der Browser es erlaubt; ⛶ oben schaltet Vollbild von Hand).
 - **Handy (im Spiel quer):** In der Mitte das Spielfeld. Links ein Kreis als Joystick: ziehen zum Rollen
   (relativ zur Kamera); länger voll gedrückt wird der Ball schneller, Gegensteuern bremst kräftig. Rechts oben die
-  Schusstaste (gedrückt halten für Dauerfeuer), darunter die Sprungtaste. Die Empfindlichkeit des Joysticks lässt sich
-  im Menü und in der Pause einstellen.
+  Schusstaste (gedrückt halten für Dauerfeuer), darunter die Sprungtaste. Im Menü und in der Pause lässt sich die
+  Joystick-Stufe einstellen: Stufe 1 = voller Ausschlag am Kreisrand, Stufe 5 = schon bei 60 % des Radius (Standard: Stufe 3 = 80 %).
   Wischen auf dem Spielfeld dreht die Kamera; sonst dreht sie sich beim Rollen von selbst mit.
 - **PC:** WASD/Pfeile rollen · Leertaste hüpfen · J/K/Enter schießen · Q/E oder Maus ziehen dreht die Kamera · P/Esc Pause.
 
