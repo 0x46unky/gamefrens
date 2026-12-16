@@ -6,7 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Ballerfrens</title>
-  <link rel="stylesheet" href="css/style.css?v=25">
+  <link rel="stylesheet" href="css/style.css?v=26">
 </head>
 <body>
   <header class="topbar">
@@ -55,14 +55,14 @@
       <div id="toast" class="toast" role="status"></div>
 
       <!-- Menü -->
-      <div id="ov-menu" class="overlay">
+      <div id="ov-menu" class="overlay menu-left">
         <h2 class="ov-title">Ballerfrens</h2>
         <p class="muted tagline" data-i18n="tagline"></p>
         <div class="choice">
           <span class="choice-label" data-i18n="modeLabel">Mode</span>
           <div class="chips">
-            <button type="button" data-gm="battle" data-i18n="battle">Battle</button>
             <button type="button" data-gm="race" data-i18n="race">Race</button>
+            <button type="button" data-gm="battle" data-i18n="battle">Arena</button>
           </div>
         </div>
         <div class="choice">
@@ -108,8 +108,8 @@
         <p class="controls-hint race-only" data-i18n="rulesRace"></p>
         <hr>
         <h3 class="sub-title" data-i18n="mpTitle">Multiplayer</h3>
-        <label id="name-field" class="field hidden">
-          <span data-i18n="yourName">Your name</span>
+        <label id="name-field" class="choice name-field hidden">
+          <span class="choice-label" data-i18n="yourName">Your name</span>
           <input id="input-name" maxlength="20" autocomplete="nickname">
         </label>
         <div class="row">
@@ -132,8 +132,8 @@
           <div class="choice">
             <span class="choice-label" data-i18n="modeLabel">Mode</span>
             <div class="chips">
-              <button type="button" data-mpgm="battle" data-i18n="battle">Battle</button>
               <button type="button" data-mpgm="race" data-i18n="race">Race</button>
+              <button type="button" data-mpgm="battle" data-i18n="battle">Arena</button>
             </div>
           </div>
           <div class="choice">
@@ -250,20 +250,20 @@
 
   <p id="footer" class="footer">Ballerfrens</p>
 
-  <script src="js/config.js?v=25"></script>
-  <script src="js/i18n.js?v=25"></script>
-  <script src="js/maps.js?v=25"></script>
-  <script src="js/engine.js?v=25"></script>
-  <script src="js/gl.js?v=25"></script>
-  <script src="js/render.js?v=25"></script>
-  <script src="js/input.js?v=25"></script>
-  <script src="js/realtime.js?v=25"></script>
-  <script src="js/online.js?v=25"></script>
-  <script src="js/versus.js?v=25"></script>
-  <script src="js/net.js?v=25"></script>
-  <script src="js/ghost.js?v=25"></script>
-  <script src="js/preview.js?v=25"></script>
-  <script src="js/sound.js?v=25"></script>
-  <script src="js/app.js?v=25"></script>
+  <script src="js/config.js?v=26"></script>
+  <script src="js/i18n.js?v=26"></script>
+  <script src="js/maps.js?v=26"></script>
+  <script src="js/engine.js?v=26"></script>
+  <script src="js/gl.js?v=26"></script>
+  <script src="js/render.js?v=26"></script>
+  <script src="js/input.js?v=26"></script>
+  <script src="js/realtime.js?v=26"></script>
+  <script src="js/online.js?v=26"></script>
+  <script src="js/versus.js?v=26"></script>
+  <script src="js/net.js?v=26"></script>
+  <script src="js/ghost.js?v=26"></script>
+  <script src="js/preview.js?v=26"></script>
+  <script src="js/sound.js?v=26"></script>
+  <script src="js/app.js?v=26"></script>
 </body>
 </html>

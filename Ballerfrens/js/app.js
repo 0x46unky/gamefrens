@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 25; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 26; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -50,12 +50,14 @@
   }
 
   // ---------- Einstellungen im Menü ----------
-  // gm: Spielart (battle = Kampf, race = Rennen); map je Spielart; bots im Kampf 1–5, im Rennen 0–5
-  let setup = { gm: 'battle', map: { battle: 'park', race: 'skypath' }, bots: 3, raceBots: 0, skill: 'normal', mpBots: 0, mpGm: 'battle', mpMap: { battle: 'park', race: 'skypath' } };
+  // gm: Spielart (race = Rennen, Standard; battle = Arena); map je Spielart; bots im Kampf 1–5, im Rennen 0–5
+  let setup = { gm: 'race', map: { battle: 'park', race: 'skypath' }, bots: 3, raceBots: 0, skill: 'normal', mpBots: 0, mpGm: 'race', mpMap: { battle: 'park', race: 'skypath' } };
   try {
     const saved = JSON.parse(localStorage.getItem(SETUP_KEY)) || {};
     setup = { ...setup, ...saved, map: { ...setup.map, ...(saved.map || {}) }, mpMap: { ...setup.mpMap, ...(saved.mpMap || {}) } };
   } catch (_) { /* Standard */ }
+  // v26: Rennen ist der Standardmodus – gespeicherte Auswahl einmalig darauf umstellen
+  if (!setup.raceDefault) { setup.gm = 'race'; setup.mpGm = 'race'; setup.raceDefault = 1; }
   // Geist im Solo-Rennen: 'me' (eigene Bestfahrt, auch von anderen Geräten), 'top' (schnellste online), 'pick' (aus der
   // Bestenliste gewählt, je Strecke in ghostPick), 'off'. Früher true/false.
   if (setup.ghost === true || setup.ghost == null) setup.ghost = 'me';

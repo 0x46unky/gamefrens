@@ -44,12 +44,12 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 ## Karten (`js/maps.js`)
 | Karte | Art | Inhalt |
 |---|---|---|
-| Wolkenpark | Kampf | Mitte mit Podest, vier Inseln, Türme, Rampen, Trittsteine, zwei Sprungfelder |
-| Kraterring | Kampf | Acht Plattformen im Kreis (abwechselnd hoch/tief) mit Brücken, Rampen zur Mittelinsel, Sprungfeld zur Aussicht |
+| Wolkenpark | Arena | Mitte mit Podest, vier Inseln, Türme, Rampen, Trittsteine, zwei Sprungfelder |
+| Kraterring | Arena | Acht Plattformen im Kreis (abwechselnd hoch/tief) mit Brücken, Rampen zur Mittelinsel, Sprungfeld zur Aussicht |
 | Himmelspfad | Rennen | ≈ 230 m: Brücke, Slalom-Mauern, Trittsteine, Rampe, Balken, Sprungfeld, Lücken; zweite Hälfte mit Fähre, Kurve, Aufzug, Hürden, Schiebeplatte (10 Tore) |
 | Turmlauf | Rennen | ≈ 215 m: vier Runden spiralförmig um einen Turm, jeder Sprung 0,8 m höher, Ziel oben auf dem Turm (8 Tore) |
-| Säulenwald | Kampf | Vier Felder mit Spalten und schmalen Brücken, Säulen in drei Höhen (überspringbar bis reine Deckung), Sprungfelder zum Hochsitz |
-| Inselreich | Kampf | Mittelinsel und sechs Inseln im Ring, nur über Trittsteine verbunden; Sprungfeld zur Aussicht |
+| Säulenwald | Arena | Vier Felder mit Spalten und schmalen Brücken, Säulen in drei Höhen (überspringbar bis reine Deckung), Sprungfelder zum Hochsitz |
+| Inselreich | Arena | Mittelinsel und sechs Inseln im Ring, nur über Trittsteine verbunden; Sprungfeld zur Aussicht |
 | Zickzack | Rennen | ≈ 190 m: Rampen im Zickzack, Mauerhürden, Abstieg über Steine, Sprungfeld, Treppe; zweite Hälfte mit Fähre, Hürden, Steinen, Schiebeplatte (8 Tore) |
 | Wellenbahn | Rennen | ≈ 220 m: Achterbahn aus Rampen mit Lücken an Kuppen und Tälern, zwei Kurven, Fähre, Lückenstrecken – lohnt Schwung (8 Tore) |
 | Uhrwerk | Rennen | ≈ 190 m, alles in Bewegung: vier Fähren, drei Schiebeplatten, drei Aufzüge (hinauf und hinab), Hürden, Sprungfeld (6 Tore) |
@@ -84,7 +84,7 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
      gleicher Endstand bei allen, Treffer kommen beim Besitzer an, Gastgeber sieht Mitspieler im Mittel 0,65 m daneben
    - ✅ Browser-Test mit zwei Tabs (Realtime durch BroadcastChannel ersetzt): Lobby, Runde, Ergebnis, Revanche
    - ⬜ Mit echten Geräten über Supabase Realtime testen
-7. ✅ Spieler-Code und Bestenliste (Supabase, `supabase/schema.sql`): Rennen je Strecke/Fassung, Kampf je Karte/Gegner/Stärke;
+7. ✅ Spieler-Code und Bestenliste (Supabase, `supabase/schema.sql`): Rennen je Strecke/Fassung, Arena je Karte/Gegner/Stärke;
    im Browser getestet (Anmelden, Nachmelden der lokalen Bestwerte, Platz im Ergebnis), SQL als `anon` geprüft
    - ✅ Gerät je Eintrag (📱 Touch / 🖥️ Tastatur): gemeinsame Liste, je Spieler ein Eintrag pro Gerät (v14)
 8. ✅ Weitere Karten (Kraterring, Himmelspfad, Turmlauf), Karten- und Moduswahl in Menü und Lobby

@@ -25,19 +25,19 @@ Tests: `node test/engine.test.js` (Spiellogik), `node test/net.test.js` (Mehrspi
 - Jeder Treffer erhöht den **Wumms** des Getroffenen (+11 %) und stößt ihn weg – je mehr Wumms, desto weiter.
 - Wer von der Karte fällt, kommt nach 1,5 s wieder (2 s geschützt, Wumms wieder 0).
 - +1 Punkt für jeden Ball, den man herunterschießt (letzter Treffer innerhalb von 6 s), −1 für jeden eigenen Absturz.
-- **Kampf (solo):** 3 Minuten gegen 1–5 Computer-Bälle, Stärke leicht/mittel/schwer. Bestwert je Einstellung im Browser.
-- **Rennen:** durch alle Tore so schnell wie möglich ins goldene Ziel; wer abstürzt, startet am letzten Tor neu.
+- **Rennen** (Standardmodus): durch alle Tore so schnell wie möglich ins goldene Ziel; wer abstürzt, startet am letzten Tor neu.
   Allein als Zeitfahren (zum Üben der Steuerung), mit 1–5 Computer-Bällen oder im Mehrspieler. Bestzeit je Strecke.
   Solo fährt ein **Geist** halbdurchsichtig mit; an jedem Tor siehst du den Abstand. Im Menü: **Meiner** (deine schnellste Fahrt,
   auch von anderen Geräten), **Bester** (schnellste Fahrt aller Spieler) oder **Aus**; in der Bestenliste wählt 👻 den Geist
   eines bestimmten Spielers. Wer bei der Bestenliste mitmacht, lädt seine Bestfahrten mit hoch.
   Solo startet ↻ oben links (oder Taste R) das Rennen sofort neu.
-- **Karten:** Kampf – Wolkenpark, Kraterring, Säulenwald, Inselreich; Rennen – Himmelspfad, Turmlauf, Zickzack, Wellenbahn,
-  Uhrwerk, Gipfelsturm, Talfahrt, Seiltanz, Federweg, Schlangenpfad und das **Testgelände** (große Freifläche zum Ausprobieren der Steuerung, nicht in der Bestenliste). Orange Plattformen bewegen sich (Fähren, Aufzüge, Schiebeplatten) – wer draufsteht, fährt mit.
+- **Arena (solo):** 3 Minuten gegen 1–5 Computer-Bälle, Stärke leicht/mittel/schwer. Bestwert je Einstellung im Browser.
+- **Karten:** Rennen – Himmelspfad, Turmlauf, Zickzack, Wellenbahn,
+  Uhrwerk, Gipfelsturm, Talfahrt, Seiltanz, Federweg, Schlangenpfad und das **Testgelände** (große Freifläche zum Ausprobieren der Steuerung, nicht in der Bestenliste); Arena – Wolkenpark, Kraterring, Säulenwald, Inselreich. Orange Plattformen bewegen sich (Fähren, Aufzüge, Schiebeplatten) – wer draufsteht, fährt mit.
   Die Karte wählt man in einer eigenen Ansicht mit Vorschau (im Menü bzw. in der Lobby auf den Kartennamen tippen).
 - **Mehrspieler:** 2–8 Spieler, 3 Minuten; der Gastgeber kann mit Computer-Bällen auffüllen. Wer im Rennen im Ziel ist,
   schaut den anderen zu (◀ ▶ bzw. Pfeiltasten wechseln den Ball).
-- **Online-Bestenliste:** im Menü „🏆 Bestenliste“. Rennen: Bestzeit je Strecke; Kampf: meiste Punkte je Karte,
+- **Online-Bestenliste:** im Menü „🏆 Bestenliste“. Rennen: Bestzeit je Strecke; Arena: meiste Punkte je Karte,
   Gegnerzahl und Stärke. Es zählen Solo-Runden. Mitmachen mit Namen; derselbe Spieler-Code gilt in allen Gamefrens-Spielen.
   Hinter jedem Eintrag steht 📱 (Handy) oder 🖥️ (PC): eine gemeinsame Liste, aber je Spieler ein Eintrag pro Gerät.
   Als Handy zählt jedes Gerät mit Touchscreen (das Spiel zeigt dort Joystick und Tasten), also auch Tablets.
@@ -52,7 +52,7 @@ anderen Gamefrens-Spiele (öffentliche Kanäle).
 `supabase/schema.sql` legt die Tabelle `baller_scores` und die Funktionen `baller_player`, `baller_submit`,
 `baller_leaderboard` und `baller_my_rank` an. Die Tabelle ist für den Browser gesperrt, Zugriff nur über die Funktionen;
 die Spieler kommen aus `public.players` (Wrdfrens). Der Server prüft Werte nur auf Plausibilität (Rennzeit ≥ Torstrecke
-/ 16 m/s, Kampf −90 bis 90 Punkte, ein Eintrag je Sekunde). Ohne Netz bleiben Ergebnisse in einer Warteschlange.
+/ 16 m/s, Arena −90 bis 90 Punkte, ein Eintrag je Sekunde). Ohne Netz bleiben Ergebnisse in einer Warteschlange.
 
 ## Datenschutz
 Einstellungen bleiben im Browser. Wer bei der Bestenliste mitmacht, sendet Name, Solo-Bestwerte und die Bestfahrten

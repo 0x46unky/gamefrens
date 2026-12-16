@@ -193,6 +193,15 @@ button.secondary { background: var(--key); color: var(--text); }
 
 .choice { display: flex; align-items: center; gap: .6rem; }
 .choice-label { color: var(--muted); font-size: .85rem; min-width: 4.5rem; text-align: right; }
+/* Hauptmenü linksbündig: Beschriftungen in einer festen Spalte, Auswahlboxen beginnen alle auf derselben Linie */
+.overlay.menu-left { align-items: flex-start; text-align: left; padding-left: max(1rem, 4vw); padding-right: max(1rem, 4vw); }
+.menu-left .choice-label { flex: none; width: 7.6rem; min-width: 0; text-align: left; }
+.menu-left .chips { justify-content: flex-start; }
+.menu-left .row { justify-content: flex-start; }
+.menu-left hr { margin-left: 0; max-width: 34rem; }
+.menu-left #ghost-info { flex-basis: 100%; padding-left: 8.2rem; }
+.menu-left .choice.race-only { flex-wrap: wrap; row-gap: .2rem; }
+.name-field input { width: 13rem; }
 .sens { display: flex; align-items: center; gap: .5rem; }
 .sens-range { width: 9rem; accent-color: var(--accent); padding: 0; }
 .sens-val { font-size: .75rem; color: var(--muted); min-width: 6.5rem; text-align: left; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -273,7 +282,6 @@ body:not(.race) .race-only, body.race .battle-only { display: none !important; }
 /* ---------- Mehrspieler ---------- */
 hr { width: 100%; max-width: 24rem; border: 0; border-top: 1px solid var(--border); margin: .2rem 0; }
 .sub-title { margin: 0; font-size: 1rem; color: var(--teal); letter-spacing: .05em; }
-.field { display: flex; flex-direction: column; gap: .2rem; font-size: .85rem; color: var(--muted); }
 input { background: #150d26; color: var(--text); border: 1px solid var(--border); border-radius: 8px;
   padding: .45rem .6rem; font-size: 1rem; }
 .row-input { display: flex; gap: .4rem; margin: 0; }
