@@ -327,7 +327,7 @@ const Music = (() => {
     const i = Math.max(0, idx | 0);
     const S16 = 60 / bpms[i % bpms.length] / 4;
     newBus(VOL[kind], S16 * 4);
-    song = { kind, key: keys[i % keys.length], S16, swing: race ? 0.18 : 0.06, step: 0, t0: ac.currentTime + 0.05, intense: false, intenseFrom: 0, end: null };
+    song = { kind, idx: i, key: keys[i % keys.length], S16, swing: race ? 0.18 : 0.06, step: 0, t0: ac.currentTime + 0.05, intense: false, intenseFrom: 0, end: null };
     paused = false;
     clearInterval(timer); timer = setInterval(pump, 25); pump();
   }
@@ -342,7 +342,13 @@ const Music = (() => {
 
   return {
     /** Musik ab jetzt (bei „LOS!“). kind = 'race' | 'battle', idx = Index der Karte in MAPS.forMode(kind). */
-    start(kind, idx) { play(kind === 'race' ? 'race' : 'battle', idx); },
+    start(kind, idx) {
+      const k = kind === 'race' ? 'race' : 'battle';
+      if (this.has(k, idx)) return;   // läuft schon (Neustart derselben Karte): einfach weiterspielen
+      play(k, idx);
+    },
+    /** Läuft gerade die Musik dieser Karte (und noch nicht im Schlussakkord)? */
+    has(kind, idx) { return !!song && song.kind === kind && song.idx === Math.max(0, idx | 0) && song.end == null; },
     /** Arena: ab dem nächsten Takt volle Besetzung (Schlussphase). */
     final() {
       if (!song || song.kind !== 'battle' || song.intense || song.end != null) return;

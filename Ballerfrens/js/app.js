@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 32; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 33; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -97,10 +97,9 @@
   }));
   showMusic();
   /** Musik der Karte starten (Rennen ruhig, Arena tanzbar; Tonart/Tempo je Karte). */
-  function startMusic() {
-    const list = MAPS.forMode(game.mode);
-    Music.start(game.mode, Math.max(0, list.findIndex(d => d.id === game.map.def.id)));
-  }
+  function startMusic() { Music.start(game.mode, mapIndex(game)); }
+  /** Index der Karte in MAPS.forMode (wählt Tonart und Tempo). */
+  function mapIndex(g) { return Math.max(0, MAPS.forMode(g.mode).findIndex(d => d.id === g.map.def.id)); }
   /** Eigener Ball im Rennen schon im Ziel. */
   const myDoneRace = () => { const b = myBall(); return game.mode === 'race' && !!b && b.finish != null; };
 
@@ -279,7 +278,8 @@
   /** Spiel anzeigen und Steuerung starten (solo und Mehrspieler). */
   function begin(g) {
     Sound.unlock();
-    Music.stop(0.3);
+    // Neustart derselben Karte: Musik läuft durch, sonst aus bis „LOS!“
+    if (!Music.has(g.mode, mapIndex(g))) Music.stop(0.3);
     game = g;
     inputs = ME ? { [ME]: { mx: 0, mz: 0, jump: false, fire: false } } : {};
     Render.setMap(game.map);
