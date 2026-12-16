@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 27; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 28; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';

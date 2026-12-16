@@ -193,9 +193,9 @@ button.secondary { background: var(--key); color: var(--text); }
 
 .choice { display: flex; align-items: center; gap: .6rem; }
 .choice-label { color: var(--muted); font-size: .85rem; min-width: 4.5rem; text-align: right; }
-/* Auswahlzeilen in allen Menüs: zentrierter Block, Beschriftungen linksbündig in einer festen Spalte (längstes Wort
-   „Empfindlichkeit“), alle Auswahlboxen gleich breit (breiteste: Geist mit gewähltem Spieler) und auf einer Linie */
-:root { --lab-w: 6.6rem; --box-w: 19rem; }
+/* Auswahlzeilen in allen Menüs: zentrierter Block, Beschriftungen linksbündig in einer festen Spalte (längste:
+   „Dein Name“/„Opponents“), alle Auswahlboxen gleich breit und auf einer Linie */
+:root { --lab-w: 4.5rem; --box-w: 17rem; }
 .choice { flex-wrap: wrap; row-gap: .25rem; width: calc(var(--lab-w) + .6rem + var(--box-w)); max-width: 100%; }
 .choice > .choice-label { flex: none; width: var(--lab-w); min-width: 0; text-align: left; }
 .choice > :nth-child(2) { flex: none; box-sizing: border-box; width: var(--box-w); max-width: calc(100% - var(--lab-w) - .6rem); }

@@ -120,7 +120,7 @@ const I18N = {
     ghostNoneOnline: 'noch kein Geist online – deine Bestfahrt', fasterThan: '{d} schneller als {name}', slowerThan: '{d} langsamer als {name}',
     ghostPicked: '{name} ist jetzt dein Geist auf dieser Strecke', ghostPickTitle: 'Gegen diesen Geist fahren',
     fasterBy: '{d} schneller als deine Bestzeit', slowerBy: '{d} langsamer als deine Bestzeit',
-    sensitivity: 'Empfindlichkeit', fullAt: 'voll bei {p} % des Kreises',
+    sensitivity: 'Joystick', fullAt: 'voll bei {p} % des Kreises',
     noWebgl: 'Dein Browser kann keine 3D-Grafik (WebGL) anzeigen.',
     board: 'Bestenliste', boardEmpty: 'Hier gibt es noch keine Einträge.', boardLoading: 'Lade …',
     boardErr: 'Bestenliste gerade nicht erreichbar.', boardRace: 'Rennen · Bestzeit', boardBattle: 'Arena · meiste Punkte',
