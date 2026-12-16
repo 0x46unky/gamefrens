@@ -130,6 +130,8 @@ body {
 .hud-time span:last-child { color: var(--accent); }
 #hud-wumms { color: #fff; }
 .hud-pause { pointer-events: auto; position: absolute; right: .4rem; top: .4rem; background: rgba(21, 13, 38, .6); }
+.hud-restart { pointer-events: auto; position: absolute; left: .4rem; top: .4rem; background: rgba(21, 13, 38, .6); }
+body.mp .hud-restart, body.mp .solo-only { display: none !important; }
 
 .hud-delta {
   position: absolute; left: 50%; top: 3.6rem; transform: translateX(-50%);

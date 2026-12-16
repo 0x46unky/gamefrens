@@ -53,6 +53,11 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 | Zickzack | Rennen | ≈ 190 m: Rampen im Zickzack, Mauerhürden, Abstieg über Steine, Sprungfeld, Treppe; zweite Hälfte mit Fähre, Hürden, Steinen, Schiebeplatte (8 Tore) |
 | Wellenbahn | Rennen | ≈ 220 m: Achterbahn aus Rampen mit Lücken an Kuppen und Tälern, zwei Kurven, Fähre, Lückenstrecken – lohnt Schwung (8 Tore) |
 | Uhrwerk | Rennen | ≈ 190 m, alles in Bewegung: vier Fähren, drei Schiebeplatten, drei Aufzüge (hinauf und hinab), Hürden, Sprungfeld (6 Tore) |
+| Gipfelsturm | Rennen | ≈ 200 m immer bergauf: Treppen, Rampen, Trittsteine, drei Aufzüge, Sprungfeld, Balken (7 Tore) |
+| Talfahrt | Rennen | ≈ 210 m steil bergab (40 m Höhenunterschied): lange Rampen, Absätze zum Hinunterrollen, Hürden, Fähre, Schiebeplatte (7 Tore) |
+| Seiltanz | Rennen | ≈ 220 m auf schmalen Balken, versetzten Stegen und kleinen Steinen; schmale Fähren und Schiebeplatte (8 Tore) |
+| Federweg | Rennen | ≈ 190 m von Sprungfeld zu Sprungfeld (sieben Stück), dazwischen Rampen hinab, Hürden, Fähre (6 Tore) |
+| Schlangenpfad | Rennen | ≈ 200 m in Schlangenlinien mit acht Kurven: Pfosten-Slalom, Hürden, Fähren, Schiebeplatte, Aufzug (7 Tore) |
 
 ## Mehrspieler-Ablauf
 1. Raum anlegen → 4-stelliger Code + Link (`?raum=ABCD`); Gastgeber = älteste Sitzung. Mehr als 8 schauen zu.
@@ -88,6 +93,8 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
     Tore), Geist „Meiner“ (auch von anderen Geräten), „Bester“ oder per 👻 aus der Bestenliste; im Browser mit zwei Spielern getestet
 8f. ✅ Bewegliche Plattformen, Rennstrecken doppelt so lang, fünfte Strecke Uhrwerk, Kartenauswahl mit Vorschau
     - ✅ Node-Test: auf allen fünf Strecken kommen Computer-Bälle aller Stärken ins Ziel (Uhrwerk mit Wartezeiten 2–5 min)
+8h. ✅ Fünf weitere Rennstrecken (Gipfelsturm, Talfahrt, Seiltanz, Federweg, Schlangenpfad) aus dem Baukasten;
+    Baukasten neu: `shift`, `steps`, `posts`. Neustart-Knopf ↻ im Solo-Rennen (oben links, im Pausenmenü, Taste R)
 8g. ⬜ Uhr der beweglichen Plattformen im Mehrspieler an den Gastgeber angleichen (heute um die Netzverzögerung versetzt)
 9. ⬜ Spielwerte nach echten Runden abstimmen
 

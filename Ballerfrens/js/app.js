@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 17; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 18; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -647,6 +647,18 @@
   });
   $('btn-resume').addEventListener('click', () => { if (!(isTouch && portrait())) setPause(false); });
   $('btn-pause').addEventListener('click', () => setPause(true));
+  // Rennen solo neu starten (↻ oben links, im Pausenmenü oder Taste R)
+  function restartRace() {
+    if (demo || !game || mode !== 'solo' || game.mode !== 'race' || !$('ov-board').classList.contains('hidden')) return;
+    // angehalten, bis das neue Rennen steht (der Geist wird evtl. noch geladen); begin() lässt es wieder laufen
+    paused = true; rotatePaused = false;
+    startGame();
+  }
+  $('btn-restart').addEventListener('click', restartRace);
+  $('btn-restart-pause').addEventListener('click', restartRace);
+  window.addEventListener('keydown', e => {
+    if (e.code === 'KeyR' && !e.repeat && !(e.target.closest && e.target.closest('input')) && document.body.classList.contains('playing')) restartRace();
+  });
   $('btn-mute').addEventListener('click', () => { $('btn-mute').textContent = Sound.toggle() ? '🔇' : '🔊'; });
   $('btn-mute').textContent = Sound.muted ? '🔇' : '🔊';
   document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); });

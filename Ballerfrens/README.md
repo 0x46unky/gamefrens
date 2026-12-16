@@ -31,8 +31,9 @@ Tests: `node test/engine.test.js` (Spiellogik), `node test/net.test.js` (Mehrspi
   Solo fährt ein **Geist** halbdurchsichtig mit; an jedem Tor siehst du den Abstand. Im Menü: **Meiner** (deine schnellste Fahrt,
   auch von anderen Geräten), **Bester** (schnellste Fahrt aller Spieler) oder **Aus**; in der Bestenliste wählt 👻 den Geist
   eines bestimmten Spielers. Wer bei der Bestenliste mitmacht, lädt seine Bestfahrten mit hoch.
+  Solo startet ↻ oben links (oder Taste R) das Rennen sofort neu.
 - **Karten:** Kampf – Wolkenpark, Kraterring, Säulenwald, Inselreich; Rennen – Himmelspfad, Turmlauf, Zickzack, Wellenbahn,
-  Uhrwerk. Orange Plattformen bewegen sich (Fähren, Aufzüge, Schiebeplatten) – wer draufsteht, fährt mit.
+  Uhrwerk, Gipfelsturm, Talfahrt, Seiltanz, Federweg, Schlangenpfad. Orange Plattformen bewegen sich (Fähren, Aufzüge, Schiebeplatten) – wer draufsteht, fährt mit.
   Die Karte wählt man in einer eigenen Ansicht mit Vorschau (im Menü bzw. in der Lobby auf den Kartennamen tippen).
 - **Mehrspieler:** 2–8 Spieler, 3 Minuten; der Gastgeber kann mit Computer-Bällen auffüllen. Wer im Rennen im Ziel ist,
   schaut den anderen zu (◀ ▶ bzw. Pfeiltasten wechseln den Ball).

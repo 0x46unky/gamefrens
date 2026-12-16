@@ -198,7 +198,9 @@ const Engine = (() => {
         if (!g || Math.abs(g.y - prev) > 0.42) return false;
         prev = g.y;
       }
-      return Math.abs(prev - (b.p[1] - r)) < 0.3;
+      if (Math.abs(prev - (b.p[1] - r)) >= 0.3) return false;
+      // nichts Hohes dazwischen (z. B. Pfosten)
+      return lineClear(map, [a.p[0], a.p[1] + 0.3, a.p[2]], [b.p[0], b.p[1] + 0.3, b.p[2]]);
     };
     const add = (a, b, type, cost) => a.edges.push({ to: b.i, type, cost, when: cur.when, mv: cur.mv });
     let cur = { when: null, mv: null };
@@ -736,7 +738,8 @@ const Engine = (() => {
         ai.wander = nav.nodes[Math.floor(g.random() * nav.nodes.length)];
         goal = ai.wander; ai.stuck = 0;
       }
-      ai.path = from && b.ground ? findPath(nav, from, goal) : ai.path;
+      // in der Luft nur neu planen, wenn der Weg zu Ende ist (z. B. vom Sprungfeld unter einem Tor abgehoben)
+      ai.path = from && (b.ground || !ai.path || !ai.path.length) ? findPath(nav, from, goal) : ai.path;
       if (ai.path && ai.path.length === 0 && goal === ai.wander) ai.wander = null;
     }
     const tgt = ai.target != null ? g.balls.find(o => o.id === ai.target) : null;
@@ -754,7 +757,7 @@ const Engine = (() => {
       // erst als erreicht zählen, wenn der Ball dort aufliegt (sonst fliegt er beim Springen weiter)
       if (b.ground && Math.hypot(dx, dz) < 0.9 && Math.abs(next.node.p[1] - b.p[1]) < 1.0) { ai.path.shift(); next = null; continue; }
       // vom Sprungfeld abgehoben: weiter zum Ziel des Sprungfelds
-      if (next.node.pad && !b.ground && b.v[1] > 12 && b.p[1] > next.node.p[1] + 0.3 && ai.path.length > 1) { ai.path.shift(); next = null; continue; }
+      if (next.node.pad && !b.ground && b.v[1] > 12 && b.p[1] > next.node.p[1] + 0.3) { ai.path.shift(); next = null; if (!ai.path.length) ai.repath = 0; continue; }
       break;
     }
     const fight = g.mode !== 'race' && tgt && tgt.prot <= 0 && len(tgt.p[0] - b.p[0], tgt.p[1] - b.p[1], tgt.p[2] - b.p[2]) < 14 &&

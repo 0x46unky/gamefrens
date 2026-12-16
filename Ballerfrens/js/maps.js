@@ -235,6 +235,25 @@ const MAPS = (() => {
         advance(gap);
         return c;
       },
+      /** Seitlich versetzen (positiv = rechts): die nächste Fläche beginnt daneben. */
+      shift(side) { c.pos = at(0, side); return c; },
+      /** Treppe: n Stufen, je len lang und dy höher (dy bis etwa 1,1 m, sonst nur mit Anlauf). */
+      steps(n = 4, dy = 0.9, len = 2.5, w = 4) {
+        for (let i = 0; i < n; i++) c.plat(len, w, dy, i % 2 ? C.east : C.north);
+        return c;
+      },
+      /** Fläche mit hohen Pfosten abwechselnd links und rechts (Slalom). */
+      posts(len = 14, n = 3, w = 5) {
+        const start = c.pos.slice();
+        c.plat(len, w, 0);
+        const along = c.dir[0] !== 0, r = right();
+        for (let i = 1; i <= n; i++) {
+          const f = len * i / (n + 1), side = (i % 2 ? 1 : -1) * w * 0.2;
+          const px = start[0] + c.dir[0] * f + r[0] * side, pz = start[1] + c.dir[1] * f + r[1] * side;
+          c.boxes.push(block(px, c.y, c.y + 2.6, pz, along ? 0.35 : w * 0.3, along ? w * 0.3 : 0.35, C.wall));
+        }
+        return c;
+      },
       /** Ziel: letzte Fläche mit goldenem Tor. */
       finish(len = 7, w = 7) {
         c.plat(len, w, 0, C.south);
@@ -526,7 +545,100 @@ const MAPS = (() => {
     };
   })();
 
-  const list = [park, crater, pillars, islands, skypath, tower, zigzag, waves, clockwork];
+  /** Rennstrecke aus einem fertigen Baukasten; Absturzhöhe 14 m unter der tiefsten Fläche. */
+  function track(id, name, c) {
+    const low = Math.min(...c.boxes.map(b => b.c[1] + b.h[1]));
+    return { id, mode: 'race', name, boxes: c.boxes, spawns: c.spawns, gates: c.gates, startYaw: c.startYaw, killY: Math.min(-14, low - 14) };
+  }
+
+  // ---------- Rennen: Gipfelsturm ----------
+  // Immer bergauf: Treppen, Rampen, Aufzüge und ein Sprungfeld bis zum Gipfel.
+  const summit = track('summit', { de: 'Gipfelsturm', en: 'Summit Rush' },
+    course(0, 0, 0, 'N', [C.tower, C.north, C.east, C.west])
+      .start()
+      .plat(5).steps(4, 0.9, 2.5).plat(5).gate()
+      .ramp(8, 3).plat(4).stones(3, 1.4, 0.5).gap(1.4).plat(5).gate()
+      .turn('rechts', 6)
+      .lift(5, 3.5, 6).plat(5).steps(3, 1, 2.5).plat(4).gate()
+      .pad(5, 4).plat(4)
+      .turn('links', 6)
+      .ramp(8, 3).hurdles(12, 2).gap(2.2).plat(5, 4, 1).gate()
+      .lift(5, 3.5, 7, 0.5).plat(5)
+      .turn('rechts', 6)
+      .stones(4, 1.4, 0.4).gap(1.4).plat(5).steps(3, 1, 2.5).plat(4).gate()
+      .gap(1.5).beam(8).gap(1.5).plat(5).lift(4, 3.5, 6, 0.25).plat(5)
+      .turn('links', 6)
+      .ramp(8, 3).plat(4).gap(2.2).plat(4, 4, 0.8).gap(2.2).plat(5, 4, 0.8).gate()
+      .ramp(8, 3).finish());
+
+  // ---------- Rennen: Talfahrt ----------
+  // Steil bergab: lange Rampen, Absätze zum Hinunterrollen, Hürden und eine Fähre – hier wird es schnell.
+  const downhill = track('downhill', { de: 'Talfahrt', en: 'Downhill' },
+    course(0, 40, 0, 'N', [C.west, C.north, C.south, C.east])
+      .start()
+      .ramp(10, -4, 4).plat(4).stones(3, 1.4, 0, 2.6).gap(1.4).plat(5).gap(2.5).plat(5, 4, -2.5).gate()
+      .ramp(10, -4, 4).plat(5).gap(2.5).plat(5, 4, -2.5).gate()
+      .ramp(10, -4, 4).plat(4).hurdles(14, 3).gap(2).plat(5, 4, -3).gate()
+      .turn('links', 7)
+      .ramp(10, -4, 4).plat(5).ferry(12).plat(5).gate()
+      .ramp(9, -3.5, 4).plat(4)
+      .turn('rechts', 7)
+      .gap(2.5).plat(5, 4, -2.5).gap(2.5).plat(5, 4, -2.5).gate()
+      .slider(6).plat(5).ramp(10, -4, 4).plat(4).gate()
+      .hurdles(12, 2).ramp(10, -3, 4).finish());
+
+  // ---------- Rennen: Seiltanz ----------
+  // Schmale Balken, versetzte Stege, kleine Steine und schmale bewegliche Platten.
+  const tightrope = track('tightrope', { de: 'Seiltanz', en: 'Tightrope' },
+    course(0, 4, 0, 'N', [C.east, C.north, C.west, C.south])
+      .start()
+      .plat(4).beam(10, 1.5).plat(4).gate()
+      .gap(1.5).beam(6, 1.5).gap(1.2).shift(1.6).beam(6, 1.5).gap(1.2).shift(-1.6).beam(6, 1.5).gap(1.5).plat(4).gate()
+      .stones(4, 1.4, 0, 2, 1.2).gap(1.4).plat(5).gate()
+      .turn('rechts', 5)
+      .beam(8, 1.5).slider(6, 2.5, 2.5, 2).plat(4).gate()
+      .ferry(12, 2.5, 2.5).plat(4).beam(8, 1.4).plat(4).gate()
+      .turn('links', 5)
+      .hurdles(10, 2, 2.4).gap(1.5).beam(6, 1.4).gap(1.2).shift(1.6).beam(6, 1.4).gap(1.5).plat(5).gate()
+      .stones(3, 1.4, 0.4, 2, 1.2).gap(1.4).plat(4).gate()
+      .turn('rechts', 5)
+      .beam(10, 1.4).ferry(11, 2.5, 2.5, 6, 0.4).plat(4).gap(1.5).beam(6, 1.4).gap(1.2).shift(-1.6).beam(6, 1.4).gap(1.5).beam(8, 1.5).finish());
+
+  // ---------- Rennen: Federweg ----------
+  // Von Sprungfeld zu Sprungfeld: hoch hinaus, weit hinüber, dazwischen Rampen hinab.
+  const springs = track('springs', { de: 'Federweg', en: 'Springway' },
+    course(0, 0, 0, 'N', [C.north, C.south, C.east, C.west])
+      .start()
+      .plat(5).pad(5, 4).gate()
+      .gap(3).plat(5, 4, -2).pad(6, 3).ramp(8, -3).plat(5).gate()
+      .turn('rechts', 6)
+      .pad(5, 4, 5).pad(5, 3, 5).plat(4).gate()
+      .ramp(10, -4, 4).plat(4).hurdles(12, 2).pad(6, 2).gate()
+      .turn('links', 6)
+      .ferry(12).plat(5).pad(5, 4).gap(2.2).plat(5, 4, -1).gate()
+      .ramp(8, -3).plat(4).pad(5, 3).ramp(8, -3).finish());
+
+  // ---------- Rennen: Schlangenpfad ----------
+  // Kurve um Kurve in Schlangenlinien, mit Pfosten-Slalom, Hürden, Fähre, Schiebeplatte und Aufzug.
+  const serpent = track('serpent', { de: 'Schlangenpfad', en: 'Serpentine' },
+    course(0, 2, 0, 'N', [C.south, C.west, C.north, C.east])
+      .start()
+      .posts(14, 3).gate()
+      .turn('rechts', 6).ramp(8, 2).plat(4).ferry(12).plat(5).gate()
+      .turn('rechts', 6)
+      .hurdles(12, 2).posts(12, 2).gate()
+      .turn('links', 6)
+      .stones(3, 1.4, 0.3).gap(1.4).plat(5).slider(6).plat(5).gate()
+      .turn('links', 6)
+      .ramp(8, -2).posts(14, 3).lift(4).plat(5).gate()
+      .turn('rechts', 6)
+      .gap(2.2).plat(4).gap(2.2).plat(4).ramp(8, 2).plat(4).gate()
+      .turn('rechts', 6)
+      .hurdles(12, 2).ferry(12, 3, 3.5, 6, 0.3).plat(5)
+      .turn('links', 6)
+      .posts(12, 2).ramp(8, -2).finish());
+
+  const list = [park, crater, pillars, islands, skypath, tower, zigzag, waves, clockwork, summit, downhill, tightrope, springs, serpent];
   return { list, course, byId: id => list.find(m => m.id === id) || park, forMode: mode => list.filter(m => m.mode === mode) };
 })();
 
