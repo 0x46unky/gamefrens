@@ -97,6 +97,7 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
     Baukasten neu: `shift`, `steps`, `posts`. Neustart-Knopf ↻ im Solo-Rennen (oben links, im Pausenmenü, Taste R)
 8i. ✅ Steuerung gleichmäßiger: Überblenden zwischen Rechenschritten (`Engine.blend`), Kamera dreht nur bei Joystick nach vorn nach,
     Joystick-Fläche = ganzer linker Streifen, Schutz gegen verlorene Touch-Enden
+8j. ✅ Festgehaltene Joystick-Richtung (`steerYaw` in app.js): Kamera schwenkt im Knick zügig mit, keine Kreisdrift
 8g. ⬜ Uhr der beweglichen Plattformen im Mehrspieler an den Gastgeber angleichen (heute um die Netzverzögerung versetzt)
 9. ⬜ Spielwerte nach echten Runden abstimmen
 
