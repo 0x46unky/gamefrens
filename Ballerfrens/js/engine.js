@@ -5,12 +5,14 @@ const Engine = (() => {
     dt: 1 / 120,
     radius: 0.5,
     gravity: 22,
-    // v23 direkter: gleiches Höchsttempo (42 / 4,8 ≈ 8,75 m/s), aber ~⅓ schneller beim Anfahren, Wenden und Anhalten
-    accelGround: 42, accelAir: 11,
-    dragGround: 4.8, dragGroundIdle: 8, dragAir: 0.25,
+    // direkt (v24): gleiches Höchsttempo wie anfangs (48 / 5,5 ≈ 8,7 m/s), aber viel schneller beim Anfahren, Wenden, Anhalten
+    accelGround: 48, accelAir: 11,
+    dragGround: 5.5, dragGroundIdle: 9, dragAir: 0.25,
     // Computer-Bälle fahren mit der weicheren Abstimmung bis v22 (gleiches Höchsttempo), auf die ihre Sprung- und
     // Bremslogik ausgelegt ist
-    bot: { accelGround: 26, accelAir: 9, dragGround: 3, dragGroundIdle: 5 },
+    // Anfahrschub: aus dem Stand zusätzlicher Antrieb (×(1 + startBoost)), läuft bis startBoostSpeed aus
+    startBoost: 0.8, startBoostSpeed: 5,
+    bot: { accelGround: 26, accelAir: 9, dragGround: 3, dragGroundIdle: 5, startBoost: 0, startBoostSpeed: 5 },
     jumpSpeed: 9, padSpeed: 18,
     coyote: 0.12, jumpBuffer: 0.14,
     turnRate: 12,                 // Blickrichtung rad/s
@@ -21,7 +23,7 @@ const Engine = (() => {
     respawnDelay: 1.5, protect: 2,
     duration: 180,
     raceDuration: 300, raceGrace: 30,
-    // Schwung und Gegensteuern (Tempo am Boden ≈ 8,75 m/s, mit vollem Schwung ≈ 14,6 m/s)
+    // Schwung und Gegensteuern (Tempo am Boden ≈ 8,7 m/s, mit vollem Schwung ≈ 14,5 m/s)
     chargeTime: 2.5, chargeDrag: 0.4, chargeLoss: 1.2, chargeLossTurn: 3, counterGrip: 1.4,
     countdown: 3,
   };
@@ -526,7 +528,8 @@ const Engine = (() => {
     // Gegensteuern: entgegen der Fahrt greift der Ball deutlich stärker (Bremsen/Wenden bei hohem Tempo)
     const counter = sp > 1.5 ? 1 + R.counterGrip * clamp((0.6 - along) / 1.6, 0, 1) * Math.min(1, sp / 6) : 1;
     const P = b.bot ? R.bot : R;
-    const acc = (b.ground ? P.accelGround : P.accelAir) * ctrl * counter;
+    const boost = b.ground ? 1 + P.startBoost * Math.max(0, 1 - sp / P.startBoostSpeed) : 1;
+    const acc = (b.ground ? P.accelGround * boost : P.accelAir) * ctrl * counter;
     b.v[0] += mx * acc * dt;
     b.v[2] += mz * acc * dt;
     const drag = b.ground ? (m > 0.1 ? P.dragGround * (1 - R.chargeDrag * b.charge) : P.dragGroundIdle) : R.dragAir;

@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 23; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 24; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -512,7 +512,7 @@
   }
 
   // ---------- Kamera ----------
-  const CAM_COMP = 0.3;   // bis zu diesem Joystick-Winkel (≈17°) lenkt die nachschwenkende Kamera nicht mit
+  const CAM_COMP = 0.17;  // bis zu diesem Joystick-Winkel (≈10°) lenkt die nachschwenkende Kamera nicht mit
   const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 
   function updateCamera(dt, inp) {
@@ -545,7 +545,7 @@
       const sp = Math.hypot(me.v[0], me.v[2]);
       const moving = watching || Math.hypot(inp.jx, inp.jy) > 0.3;   // beim Zuschauen immer mitdrehen
       // Kamera schwenkt hinter den Ball, der Joystick gilt immer relativ zur Kamera (schwenkt sie, muss man nachführen).
-      // Kleine Daumen-Schrägen bis ±17° gleicht sie aus (Ziel = Fahrtrichtung + Joystick-Winkel), damit sie nicht im
+      // Kleine Daumen-Schrägen bis ±10° gleicht sie aus (Ziel = Fahrtrichtung + Joystick-Winkel), damit sie nicht im
       // Kreis lenken; größere Ausschläge lassen sie mitschwenken (90°-Knick). Joystick nach hinten (bremsen,
       // zurückrollen) dreht sie nicht.
       const stickA = watching ? 0 : Math.atan2(inp.jx, inp.jy);
