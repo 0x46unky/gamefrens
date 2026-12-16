@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 34; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 35; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -539,33 +539,6 @@
   const CAM_COMP = 0.17;  // bis zu diesem Joystick-Winkel (≈10°) lenkt die nachschwenkende Kamera nicht mit
   const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 
-  // Richtung der Strecke vor dem Ball: Weg durchs Wegenetz zum nächsten Tor, Punkt etwa 5 m voraus.
-  // Der Weg wird nur alle 0,3 s neu gesucht (Dijkstra), dazwischen gilt der gemerkte.
-  const course = { t: 0, path: null, ball: null, gate: -1 };
-  function courseYaw(me, dt) {
-    const nav = game.map.nav, gt = game.gates[me.gate];
-    if (!gt || !nav || !nav.nodes.length) return null;
-    course.t -= dt;
-    if (course.t <= 0 || course.ball !== me || course.gate !== me.gate) {
-      course.t = 0.3; course.ball = me; course.gate = me.gate;
-      const from = me.ground ? Engine.nearestNode(nav, me.p) : null;
-      if (from) course.path = Engine.findPath(nav, from, Engine.nearestNode(nav, gt.spawn, 1));
-      else if (!course.path) return null;
-    }
-    const pts = (course.path || []).map(s => s.node.p).concat([gt.spawn]);
-    let prev = me.p, acc = 0, target = null;
-    for (const q of pts) {
-      const d = Math.hypot(q[0] - prev[0], q[2] - prev[2]);
-      // Wegpunkte, die schon hinter dem Ball liegen, überspringen
-      if (!target && acc === 0 && d < 1.2) { prev = q; continue; }
-      acc += d; target = q; prev = q;
-      if (acc >= 5) break;
-    }
-    if (!target) return null;
-    const dx = target[0] - me.p[0], dz = target[2] - me.p[2];
-    return Math.hypot(dx, dz) > 0.8 ? Math.atan2(dx, dz) : null;
-  }
-
   function updateCamera(dt, inp) {
     let focus;
     if (demo && game.mode === 'race') {
@@ -601,24 +574,10 @@
       // zurückrollen) dreht sie nicht.
       const stickA = watching ? 0 : Math.atan2(inp.jx, inp.jy);
       const comp = Math.max(-CAM_COMP, Math.min(CAM_COMP, stickA));
-      // Rennen: Streckenverlauf ein Stück voraus (Weg zum nächsten Tor), damit die Kamera in engen Kurven und beim
-      // Hüpfen von Stein zu Stein nicht immer weiter zurückbleibt (Turmlauf)
-      const cy = game.mode === 'race' && me.out <= 0 && me.finish == null ? courseYaw(me, dt) : null;
-      let velYaw = Math.atan2(me.v[0], me.v[2]);
-      if (cy != null && Math.abs(angDiff(velYaw, cy)) < 1.2) velYaw += angDiff(velYaw, cy) * 0.85;
-      let follow = false;
       if (cam.manual <= 0 && moving && sp > 1.5 && me.out <= 0 && Math.abs(stickA) < 2.1) {
-        const d = angDiff(cam.yaw, velYaw + comp);
-        follow = Math.abs(d) < 2.2;
+        const d = angDiff(cam.yaw, Math.atan2(me.v[0], me.v[2]) + comp);
         // bei kleiner Schräge nie entgegen der Lenkung drehen (der Ball hängt beim Einlenken etwas nach)
-        if (follow && !(Math.abs(stickA) < CAM_COMP && d * stickA > 0)) cam.yaw += d * Math.min(1, dt * 2.6 * Math.min(1, sp / 5));
-      }
-      if (!follow && cam.manual <= -1.5 && cy != null) {
-        // steht der Ball, schwenkt die Kamera langsam in Streckenrichtung; ist sie ganz verloren (man fährt auf sie
-        // zu), auch während der Fahrt. Nach Drehen von Hand erst 2,7 s später.
-        const d = angDiff(cam.yaw, cy);
-        const lost = Math.abs(d) > 1.6;
-        if (lost || (me.ground && (!moving || sp <= 1.5))) cam.yaw += d * Math.min(1, dt * (lost ? 1.6 : 1.2));
+        if (Math.abs(d) < 2.2 && !(Math.abs(stickA) < CAM_COMP && d * stickA > 0)) cam.yaw += d * Math.min(1, dt * 2.6 * Math.min(1, sp / 5));
       }
     }
     const k = 1 - Math.exp(-dt * (demo && game.mode !== 'race' ? 2 : demo ? 4 : 9));

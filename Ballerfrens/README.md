@@ -17,8 +17,7 @@ Tests: `node test/engine.test.js` (Spiellogik), `node test/net.test.js` (Mehrspi
   (relativ zur Kamera); länger voll gedrückt wird der Ball schneller, Gegensteuern bremst kräftig. Rechts oben die
   Schusstaste (gedrückt halten für Dauerfeuer), darunter die Sprungtaste. Im Menü und in der Pause lässt sich die
   Joystick-Stufe einstellen: Stufe 1 = voller Ausschlag am Kreisrand, Stufe 5 = schon bei 60 % des Radius (Standard: Stufe 3 = 80 %).
-  Wischen auf dem Spielfeld dreht die Kamera; sonst dreht sie sich beim Rollen von selbst mit (im Rennen schaut sie dem
-  Streckenverlauf voraus und dreht sich, wenn man steht, langsam in Streckenrichtung).
+  Wischen auf dem Spielfeld dreht die Kamera; sonst dreht sie sich beim Rollen von selbst mit.
 - **PC:** WASD/Pfeile rollen · Leertaste hüpfen · J/K/Enter schießen · Q/E oder Maus ziehen dreht die Kamera · P/Esc Pause.
 
 ## Musik
