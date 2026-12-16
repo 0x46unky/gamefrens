@@ -100,6 +100,7 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
     Joystick-Fläche = ganzer linker Streifen, Schutz gegen verlorene Touch-Enden
 8j. ✅ Kamera-Mittelweg (`CAM_COMP` in app.js): Joystick relativ zur Kamera; Schrägen bis ±17° ausgeglichen, größere
     lassen die Kamera mitschwenken (nachführen nötig), nach hinten dreht sie nicht. (v20: festgehaltene Richtung, verworfen)
+8k. ✅ Direktere Steuerung (Antrieb/Rollwiderstand ×1,6, Höchsttempo gleich); Computer-Bälle mit eigener Abstimmung `RULES.bot`
 8g. ⬜ Uhr der beweglichen Plattformen im Mehrspieler an den Gastgeber angleichen (heute um die Netzverzögerung versetzt)
 9. ⬜ Spielwerte nach echten Runden abstimmen
 

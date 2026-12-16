@@ -66,7 +66,7 @@ body {
   touch-action: none;
 }
 .pad-left { border-right: 1px solid var(--border); }
-.pad-right { border-left: 1px solid var(--border); flex-direction: column; gap: 5vh; }
+.pad-right { border-left: 1px solid var(--border); flex-direction: column; gap: 4vh; }
 /* Joystick und Schusstaste nur im Spiel (Menü und Lobby nutzen die ganze Breite) */
 .touch.playing .pad { display: flex; }
 
@@ -91,7 +91,7 @@ body {
 
 .fire {
   width: calc(var(--pad-w) * .66); height: calc(var(--pad-w) * .66);
-  max-width: 46vh; max-height: 46vh;
+  max-width: 44vh; max-height: 44vh;
   border-radius: 50%;
   border: 3px solid #ff9aa8;
   background: radial-gradient(circle at 38% 32%, #ff9aa8, var(--fire) 55%, #b8324a);
@@ -101,8 +101,8 @@ body {
 }
 .fire.active { transform: scale(.93); filter: brightness(1.2); }
 .jump {
-  width: calc(var(--pad-w) * .5); height: calc(var(--pad-w) * .5);
-  max-width: 34vh; max-height: 34vh;
+  width: calc(var(--pad-w) * .66); height: calc(var(--pad-w) * .66);   /* gleich groß wie die Schusstaste */
+  max-width: 44vh; max-height: 44vh;
   border-radius: 50%;
   border: 3px solid #a6f0e8;
   background: radial-gradient(circle at 38% 32%, #a6f0e8, var(--teal) 55%, #16867c);
@@ -112,8 +112,8 @@ body {
 }
 .jump.active { transform: scale(.93); filter: brightness(1.2); }
 /* Pfeil nach oben */
-.jump-arrow { width: 0; height: 0; border-left: 11px solid transparent; border-right: 11px solid transparent;
-  border-bottom: 15px solid #f2fffd; filter: drop-shadow(0 0 6px #fff); margin-bottom: 4px; }
+.jump-arrow { width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent;
+  border-bottom: 19px solid #f2fffd; filter: drop-shadow(0 0 6px #fff); margin-bottom: 4px; }
 .fire-dot { width: 26%; height: 26%; border-radius: 50%; background: #fff3f5; box-shadow: 0 0 12px #fff; }
 
 /* ---------- Anzeigen im Spiel ---------- */

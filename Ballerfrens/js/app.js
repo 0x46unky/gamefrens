@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 22; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 23; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -553,7 +553,7 @@
       if (cam.manual <= 0 && moving && sp > 1.5 && me.out <= 0 && Math.abs(stickA) < 2.1) {
         const d = angDiff(cam.yaw, Math.atan2(me.v[0], me.v[2]) + comp);
         // bei kleiner Schräge nie entgegen der Lenkung drehen (der Ball hängt beim Einlenken etwas nach)
-        if (Math.abs(d) < 2.2 && !(Math.abs(stickA) < CAM_COMP && d * stickA > 0)) cam.yaw += d * Math.min(1, dt * 2 * Math.min(1, sp / 5));
+        if (Math.abs(d) < 2.2 && !(Math.abs(stickA) < CAM_COMP && d * stickA > 0)) cam.yaw += d * Math.min(1, dt * 2.6 * Math.min(1, sp / 5));
       }
     }
     const k = 1 - Math.exp(-dt * (demo && game.mode !== 'race' ? 2 : demo ? 4 : 9));
