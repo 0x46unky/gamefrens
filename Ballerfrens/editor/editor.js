@@ -17,7 +17,16 @@
       copied: 'Kopiert.', copyFail: 'Kopieren nicht möglich – bitte den Text markieren und kopieren.', copyCode: 'Code kopieren',
       importTitle: 'Code laden', importHint: 'Code einer geteilten Strecke einfügen (beginnt mit BF1.).', importGo: 'Laden',
       badCode: 'Das ist kein gültiger Strecken-Code.', imported: 'Strecke „{name}“ geladen.', untitled: 'Ohne Namen',
-      upHint: 'Höher als 1,2 m springt kein Ball', gateNote: 'Tor über der letzten Fläche', discard: '↺ Verwerfen', tiltShort: 'Neigung', withFunnel: 'mit Trichter', straight: 'gerade', curveHint: 'Kurve: ↰ links, ↱ rechts (90° oder 180°); mit Winkel wird daraus eine Wendel (in Kurven höchstens −60° bzw. +30°). Danach geht die Strecke in der neuen Richtung weiter', on: 'An', off: 'Aus', angHint: 'Winkel: ↗ hinauf, ↘ hinab (bis −85° fast senkrecht; ab −30° kommt unten eine Auffangfläche dazu). Länge entlang der Röhre', funnelHint: 'Trichter: breite Öffnung davor, lenkt seitlich versetzte Bälle hinein', tiltHint: 'Neigung: Pfeil zeigt zur tieferen Seite (in Fahrtrichtung)', stickyHint: 'Bremst stark (≈ 3 m/s), Landung ohne Rutschen', tubeHint: 'Rundum geschlossen, Dach im Spiel halbdurchsichtig',
+      online: '☁ Online', upTitle: 'Online stellen', upGo: 'Hochladen', upDel: 'Online löschen',
+      upHint: 'Hochgeladene Strecken stehen im Spiel unter „Eigenbau“ für alle bereit – mit Bestenliste und Geistern. Hochladen geht, wenn du genau diese Fassung selbst ins Ziel gefahren bist.',
+      upLoading: 'Lade …', upNoPlayer: 'Melde dich im Spiel in der Bestenliste (🏆) an, um Strecken hochzuladen.',
+      upNoFinish: 'Fahr diese Fassung erst selbst ins Ziel (▶ Probefahren).', upReady: 'Deine Bestzeit auf dieser Fassung: {time}.',
+      upLive: '☁ Diese Fassung ist online.', upOld: '☁ Eine ältere Fassung ist online – mit „Hochladen“ ersetzen (ihre Bestenliste wird geleert).',
+      upNot: 'Noch nicht online.', upName: 'Erst einen Namen eingeben (mindestens 2 Zeichen).', upOffline: 'Keine Verbindung zum Server.',
+      upDone: 'Hochgeladen – die Strecke steht jetzt unter „Eigenbau“.', upDeleted: 'Online gelöscht.', upConfirmDel: '„{name}“ online löschen (mit Bestenliste und Geistern)?',
+      upTaken: 'Diese Strecken-ID ist vergeben – mach eine Kopie und lade die hoch.', upTooMany: 'Höchstens 30 Strecken je Spieler.',
+      upTooFast: 'Zu schnell – in ein paar Sekunden noch einmal.', upBad: 'Der Server hat die Strecke abgelehnt.', alsoOnline: 'Sie steht auch online – dort ebenfalls löschen?',
+      heightHint: 'Höher als 1,2 m springt kein Ball', gateNote: 'Tor über der letzten Fläche', discard: '↺ Verwerfen', tiltShort: 'Neigung', withFunnel: 'mit Trichter', straight: 'gerade', curveHint: 'Kurve: ↰ links, ↱ rechts (90° oder 180°); mit Winkel wird daraus eine Wendel (in Kurven höchstens −60° bzw. +30°). Danach geht die Strecke in der neuen Richtung weiter', on: 'An', off: 'Aus', angHint: 'Winkel: ↗ hinauf, ↘ hinab (bis −85° fast senkrecht; ab −30° kommt unten eine Auffangfläche dazu). Länge entlang der Röhre', funnelHint: 'Trichter: breite Öffnung davor, lenkt seitlich versetzte Bälle hinein', tiltHint: 'Neigung: Pfeil zeigt zur tieferen Seite (in Fahrtrichtung)', stickyHint: 'Bremst stark (≈ 3 m/s), Landung ohne Rutschen', tubeHint: 'Rundum geschlossen, Dach im Spiel halbdurchsichtig',
     },
     en: {
       toGame: '‹ To the game', title: 'Track editor', new: 'New', copy: 'Copy', del: 'Delete', name: 'Name', undo: 'Undo',
@@ -30,7 +39,16 @@
       copied: 'Copied.', copyFail: 'Copying failed – please select the text and copy it.', copyCode: 'Copy code',
       importTitle: 'Load code', importHint: 'Paste the code of a shared track (starts with BF1.).', importGo: 'Load',
       badCode: 'That is not a valid track code.', imported: 'Track “{name}” loaded.', untitled: 'Untitled',
-      upHint: 'No ball jumps higher than 1.2 m', gateNote: 'gate above the last surface', discard: '↺ Discard', tiltShort: 'tilt', withFunnel: 'with funnel', straight: 'straight', curveHint: 'Curve: ↰ left, ↱ right (90° or 180°); with an angle it becomes a spiral (in curves at most −60° / +30°). The track continues in the new direction', on: 'On', off: 'Off', angHint: 'Angle: ↗ up, ↘ down (down to −85°, almost vertical; from −30° a catch area is added below). Length along the tube', funnelHint: 'Funnel: wide opening in front, guides off-centre balls in', tiltHint: 'Tilt: the arrow points to the lower side (in driving direction)', stickyHint: 'Brakes hard (≈ 3 m/s), landing without sliding', tubeHint: 'Closed all round, roof see-through in the game',
+      online: '☁ Online', upTitle: 'Put online', upGo: 'Upload', upDel: 'Delete online',
+      upHint: 'Uploaded tracks are available to everyone in the game under “Custom” – with leaderboard and ghosts. You can upload once you have raced exactly this version to the finish yourself.',
+      upLoading: 'Loading …', upNoPlayer: 'Join the leaderboard in the game (🏆) to upload tracks.',
+      upNoFinish: 'Race this version to the finish yourself first (▶ Test drive).', upReady: 'Your best time on this version: {time}.',
+      upLive: '☁ This version is online.', upOld: '☁ An older version is online – “Upload” replaces it (its leaderboard is cleared).',
+      upNot: 'Not online yet.', upName: 'Enter a name first (at least 2 characters).', upOffline: 'No connection to the server.',
+      upDone: 'Uploaded – the track is now under “Custom”.', upDeleted: 'Deleted online.', upConfirmDel: 'Delete “{name}” online (with leaderboard and ghosts)?',
+      upTaken: 'This track ID is taken – make a copy and upload that.', upTooMany: 'At most 30 tracks per player.',
+      upTooFast: 'Too fast – try again in a few seconds.', upBad: 'The server rejected the track.', alsoOnline: 'It is online too – delete it there as well?',
+      heightHint: 'No ball jumps higher than 1.2 m', gateNote: 'gate above the last surface', discard: '↺ Discard', tiltShort: 'tilt', withFunnel: 'with funnel', straight: 'straight', curveHint: 'Curve: ↰ left, ↱ right (90° or 180°); with an angle it becomes a spiral (in curves at most −60° / +30°). The track continues in the new direction', on: 'On', off: 'Off', angHint: 'Angle: ↗ up, ↘ down (down to −85°, almost vertical; from −30° a catch area is added below). Length along the tube', funnelHint: 'Funnel: wide opening in front, guides off-centre balls in', tiltHint: 'Tilt: the arrow points to the lower side (in driving direction)', stickyHint: 'Brakes hard (≈ 3 m/s), landing without sliding', tubeHint: 'Closed all round, roof see-through in the game',
     },
   };
   const t = (k, v = {}) => (TX[lang][k] || TX.en[k] || k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
@@ -265,7 +283,7 @@
       box.appendChild(row);
     });
     const hints = [];
-    if (s[0] === 'plat' || s[0] === 'pad') hints.push(t('upHint'));
+    if (s[0] === 'plat' || s[0] === 'pad') hints.push(t('heightHint'));
     if (specOf(s).p.some(q => q[7] === 'deg')) hints.push(t('tiltHint'));
     if (s[0] === 'sticky') hints.push(t('stickyHint'));
     if (s[0] === 'tube') hints.push(t('tubeHint'), t('angHint'), t('curveHint'), t('funnelHint'));
@@ -370,12 +388,75 @@
   }
   function toast(msg) { $('info').textContent = msg; setTimeout(() => commit(false), 2500); }
 
+  // ---------- Online stellen (Streckenpool „Eigenbau“ im Spiel) ----------
+  const fmtTime = sec => {
+    const m = Math.floor(sec / 60), r = Math.floor((sec - m * 60) * 100) / 100;
+    return num(`${m}:${r.toFixed(2).padStart(5, '0')}`);
+  };
+  /** Eigene Online-Zeile dieser Strecke (oder null). */
+  async function onlineRow(id) {
+    const p = Online.getPlayer();
+    if (!p) return null;
+    const rows = await Online.trackList();
+    return rows.find(r => r.id === id && r.author === p.name) || null;
+  }
+  const bestOf = (id, rev) => { try { return (JSON.parse(localStorage.getItem('baller.best')) || {})[`race-${id}.r${rev}`]; } catch (_) { return null; } };
+  let upSeq = 0;
+  async function openOnline() {
+    applyEdit();
+    const seq = ++upSeq, id = track.id, rev = def.rev, best = bestOf(id, rev);
+    const st = $('up-state'), go = $('up-go'), del = $('up-del');
+    $('up-msg').textContent = '';
+    go.disabled = true; del.classList.add('hidden');
+    $('up').classList.remove('hidden');
+    if (!Online.getPlayer()) { st.textContent = t('upNoPlayer'); return; }
+    st.textContent = t('upLoading');
+    let row;
+    try { row = await onlineRow(id); } catch (_) { if (seq === upSeq) st.textContent = t('upOffline'); return; }
+    if (seq !== upSeq) return;
+    const live = row && row.rev === rev;
+    st.textContent = [live ? t('upLive') : row ? t('upOld') : t('upNot'), best != null ? t('upReady', { time: fmtTime(best) }) : t('upNoFinish')].join(' ');
+    go.disabled = live || best == null;
+    del.classList.toggle('hidden', !row);
+    go.onclick = async () => {
+      if ((track.name || '').trim().length < 2) { $('up-msg').textContent = t('upName'); return; }
+      go.disabled = true;
+      try {
+        await Online.uploadTrack(Custom.clean(track), rev, best);
+      } catch (err) {
+        const m = /taken|too_many|too_fast|implausible/.exec(err.message);
+        $('up-msg').textContent = t(m ? { taken: 'upTaken', too_many: 'upTooMany', too_fast: 'upTooFast', implausible: 'upBad' }[m[0]] : 'upOffline');
+        go.disabled = false;
+        return;
+      }
+      // eigene Bestzeit und Geist dieser Fassung gleich mit in die Bestenliste
+      Online.submit({ kind: 'race', map: id, rev, bots: 0, skill: 'normal' }, best);
+      const g = Ghost.load(`${id}.r${rev}`);
+      if (g) Online.submitGhost(g);
+      Online.flush().catch(() => {});
+      st.textContent = `${t('upLive')} ${t('upReady', { time: fmtTime(best) })}`;
+      $('up-msg').textContent = t('upDone');
+      del.classList.remove('hidden');
+    };
+    del.onclick = async () => {
+      if (!confirm(t('upConfirmDel', { name: track.name || t('untitled') }))) return;
+      try { await Online.deleteTrack(id); } catch (_) { $('up-msg').textContent = t('upOffline'); return; }
+      st.textContent = `${t('upNot')} ${best != null ? t('upReady', { time: fmtTime(best) }) : t('upNoFinish')}`;
+      $('up-msg').textContent = t('upDeleted');
+      del.classList.add('hidden');
+      go.disabled = best == null;
+    };
+  }
+
   // ---------- Knöpfe ----------
   $('track').addEventListener('change', e => open(e.target.value));
   $('btn-new').addEventListener('click', () => create());
   $('btn-copy').addEventListener('click', () => create(JSON.parse(JSON.stringify(track.steps)), t('copyOf', { name: track.name || t('untitled') }).slice(0, 24)));
-  $('btn-del').addEventListener('click', () => {
+  $('btn-del').addEventListener('click', async () => {
     if (!confirm(t('confirmDel', { name: track.name || t('untitled') }))) return;
+    // steht sie (von mir) online? Dann fragen, ob sie dort auch weg soll – sonst bliebe sie ohne Bearbeitungsmöglichkeit stehen
+    const row = await onlineRow(track.id).catch(() => null);
+    if (row && confirm(t('alsoOnline'))) await Online.deleteTrack(track.id).catch(() => {});
     Custom.remove(track.id);
     const rest = Custom.all();
     if (rest.length) open(rest[0].id); else create();
@@ -387,6 +468,7 @@
   $('btn-add').addEventListener('click', openPalette);
   $('btn-share').addEventListener('click', openShare);
   $('btn-import').addEventListener('click', openImport);
+  $('btn-online').addEventListener('click', openOnline);
   // Probefahrt: am Handy/Tablet in einer Vollbild-Ebene mit dem Spiel darin – der Tipp auf „Probefahren“ ist das Antippen,
   // das der Browser für Vollbild verlangt (nach einem Seitenwechsel ginge es erst bei der nächsten Berührung).
   // Am Rechner wie bisher als eigene Seite.

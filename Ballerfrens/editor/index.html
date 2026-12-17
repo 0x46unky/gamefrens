@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Ballerfrens · Strecken-Editor</title>
-  <link rel="stylesheet" href="editor.css?v=46">
+  <link rel="stylesheet" href="editor.css?v=47">
 </head>
 <body>
   <header class="topbar">
@@ -37,6 +37,7 @@
         <button type="button" id="btn-add" class="small accent" data-t="add">+ Baustein</button>
         <button type="button" id="btn-share" class="small" data-t="share">Teilen</button>
         <button type="button" id="btn-import" class="small" data-t="import">Code laden</button>
+        <button type="button" id="btn-online" class="small" data-t="online">☁ Online</button>
         <button type="button" id="btn-drive" class="primary" data-t="drive">▶ Probefahren</button>
       </div>
       <ol id="steps" class="steps"></ol>
@@ -71,11 +72,29 @@
     </div>
   </div>
 
-  <footer class="ver">Ballerfrens v42</footer>
+  <!-- Online stellen (Streckenpool „Eigenbau“) -->
+  <div id="up" class="sheet hidden" role="dialog">
+    <div class="sheet-box">
+      <h2 data-t="upTitle">Online stellen</h2>
+      <p class="muted small" data-t="upHint"></p>
+      <p id="up-state"></p>
+      <p class="muted small" id="up-msg"></p>
+      <div class="row end">
+        <button type="button" class="small" data-close data-t="close">Schließen</button>
+        <button type="button" id="up-del" class="small danger hidden" data-t="upDel">Online löschen</button>
+        <button type="button" id="up-go" class="primary" disabled data-t="upGo">Hochladen</button>
+      </div>
+    </div>
+  </div>
 
-  <script src="../js/maps.js?v=46"></script>
-  <script src="../js/custom.js?v=46"></script>
-  <script src="../js/preview.js?v=46"></script>
-  <script src="editor.js?v=46"></script>
+  <footer class="ver">Ballerfrens v47</footer>
+
+  <script src="../js/config.js?v=47"></script>
+  <script src="../js/maps.js?v=47"></script>
+  <script src="../js/custom.js?v=47"></script>
+  <script src="../js/preview.js?v=47"></script>
+  <script src="../js/online.js?v=47"></script>
+  <script src="../js/ghost.js?v=47"></script>
+  <script src="editor.js?v=47"></script>
 </body>
 </html>

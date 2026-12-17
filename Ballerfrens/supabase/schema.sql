@@ -41,6 +41,14 @@ alter table public.baller_scores add constraint baller_scores_map_check check (m
   'skypath', 'tower', 'zigzag', 'waves', 'clockwork', 'summit', 'downhill', 'tightrope', 'springs', 'serpent',
   'meadow', 'avenue', 'arches', 'hills', 'loop', 'needle', 'gears', 'ladder', 'chasm', 'gauntlet',
   'skijump', 'ridge', 'bunny', 'nosedive', 'stairs'));
+-- v47: eigene Strecken online (ID wie im Editor: u + 4–12 Zeichen) mit Fassung 1000–9999
+alter table public.baller_scores drop constraint if exists baller_scores_map_check;
+alter table public.baller_scores add constraint baller_scores_map_check check (map in ('park', 'crater', 'pillars', 'islands',
+  'skypath', 'tower', 'zigzag', 'waves', 'clockwork', 'summit', 'downhill', 'tightrope', 'springs', 'serpent',
+  'meadow', 'avenue', 'arches', 'hills', 'loop', 'needle', 'gears', 'ladder', 'chasm', 'gauntlet',
+  'skijump', 'ridge', 'bunny', 'nosedive', 'stairs') or map ~ '^u[a-z0-9]{4,12}$');
+alter table public.baller_scores drop constraint if exists baller_scores_rev_check;
+alter table public.baller_scores add constraint baller_scores_rev_check check (rev between 1 and 9999);
 create index if not exists baller_scores_board  on public.baller_scores (kind, map, rev, bots, skill, value);
 
 -- Geister: beste Fahrt je Spieler, Strecke (mit Fassung) und Gerät, als JSON im Format von js/ghost.js (v1):
@@ -49,7 +57,7 @@ create table if not exists public.baller_ghosts (
   id         bigint generated always as identity primary key,
   player_id  uuid not null references public.players (id) on delete cascade,
   map        text not null,
-  rev        smallint not null check (rev between 1 and 99),
+  rev        smallint not null check (rev between 1 and 9999),
   device     text not null check (device in ('pc', 'mobile')),
   time_ms    int  not null check (time_ms between 1000 and 300000),
   data       jsonb not null,
@@ -57,6 +65,26 @@ create table if not exists public.baller_ghosts (
   unique (player_id, map, rev, device)
 );
 create index if not exists baller_ghosts_board on public.baller_ghosts (map, rev, time_ms);
+alter table public.baller_ghosts drop constraint if exists baller_ghosts_rev_check;
+alter table public.baller_ghosts add constraint baller_ghosts_rev_check check (rev between 1 and 9999);
+
+-- Eigene Strecken (Strecken-Editor, Format von js/custom.js): je Strecke die zuletzt hochgeladene Fassung.
+-- id = ID der Strecke im Browser des Erstellers; rev = Fassung (Prüfsumme der Bausteine, 1000–9999);
+-- author_ms = Zeit, mit der der Ersteller diese Fassung selbst ins Ziel gefahren ist (Bedingung fürs Hochladen).
+create table if not exists public.baller_tracks (
+  id         text primary key check (id ~ '^u[a-z0-9]{4,12}$'),
+  player_id  uuid not null references public.players (id) on delete cascade,
+  name       text not null check (char_length(name) between 2 and 24),
+  steps      jsonb not null,
+  rev        smallint not null check (rev between 1000 and 9999),
+  author_ms  int  not null check (author_ms between 2000 and 300000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists baller_tracks_new on public.baller_tracks (updated_at desc);
+create index if not exists baller_tracks_player on public.baller_tracks (player_id);
+alter table public.baller_tracks enable row level security;
+revoke all on public.baller_tracks from anon, authenticated;
 alter table public.baller_ghosts enable row level security;
 revoke all on public.baller_ghosts from anon, authenticated;
 
@@ -70,6 +98,29 @@ alter table public.baller_scores enable row level security;
 revoke all on public.baller_scores from anon, authenticated;
 
 -- ---------- Funktionen ----------
+
+-- Mindestzeit eines Rennens in ms (Luftlinie durch alle Tore / 16 m/s), null = keine Rennstrecke.
+-- Eigene Strecken: nur die hochgeladene Fassung, 2 s.
+create or replace function public.baller_min_ms(p_map text, p_rev int)
+returns int
+language sql stable security definer set search_path = ''
+as $$
+  select case
+    when p_map ~ '^u[a-z0-9]{4,12}$' then
+      (select 2000 from public.baller_tracks t where t.id = p_map and t.rev = p_rev)
+    when p_rev not between 1 and 99 then null
+    else case p_map
+      when 'skypath' then 14000 when 'tower' then 7000 when 'zigzag' then 11500
+      when 'waves' then 13500 when 'clockwork' then 11500
+      when 'summit' then 12000 when 'downhill' then 9000 when 'tightrope' then 13000
+      when 'springs' then 9000 when 'serpent' then 12000
+      when 'meadow' then 5000 when 'avenue' then 6000 when 'arches' then 6000 when 'hills' then 7000 when 'loop' then 5500
+      when 'needle' then 6500 when 'gears' then 5500 when 'ladder' then 5000 when 'chasm' then 6000 when 'gauntlet' then 8500
+      when 'skijump' then 18000 when 'ridge' then 15000 when 'bunny' then 22000
+      when 'nosedive' then 15000 when 'stairs' then 18000
+    end
+  end;
+$$;
 
 -- Name zu einem Spieler-Code (Anmeldung auf einem anderen Gerät).
 create or replace function public.baller_player(p_player uuid)
@@ -87,21 +138,12 @@ returns void
 language plpgsql security definer set search_path = ''
 as $$
 declare
-  min_ms int := case p_map
-    when 'skypath' then 14000 when 'tower' then 7000 when 'zigzag' then 11500
-    when 'waves' then 13500 when 'clockwork' then 11500
-    when 'summit' then 12000 when 'downhill' then 9000 when 'tightrope' then 13000
-    when 'springs' then 9000 when 'serpent' then 12000
-    when 'meadow' then 5000 when 'avenue' then 6000 when 'arches' then 6000 when 'hills' then 7000 when 'loop' then 5500
-    when 'needle' then 6500 when 'gears' then 5500 when 'ladder' then 5000 when 'chasm' then 6000 when 'gauntlet' then 8500
-    when 'skijump' then 18000 when 'ridge' then 15000 when 'bunny' then 22000
-    when 'nosedive' then 15000 when 'stairs' then 18000
-  end;
+  min_ms int := public.baller_min_ms(p_map, p_rev);
 begin
   if not exists (select 1 from public.players where id = p_player) then
     raise exception 'unknown_player' using errcode = 'P0001';
   end if;
-  if p_skill not in ('easy', 'normal', 'hard') or p_device is null or p_device not in ('pc', 'mobile') or p_rev not between 1 and 99 or p_bots not between 0 and 5
+  if p_skill not in ('easy', 'normal', 'hard') or p_device is null or p_device not in ('pc', 'mobile') or p_rev not between 1 and 9999 or p_bots not between 0 and 5
      or (p_kind = 'race' and (min_ms is null or p_value not between min_ms and 300000))
      or (p_kind = 'battle' and (p_map not in ('park', 'crater', 'pillars', 'islands') or p_rev <> 1
                                 or p_bots < 1 or p_value not between -90 and 90))
@@ -170,22 +212,13 @@ returns void
 language plpgsql security definer set search_path = ''
 as $$
 declare
-  min_ms int := case p_map
-    when 'skypath' then 14000 when 'tower' then 7000 when 'zigzag' then 11500
-    when 'waves' then 13500 when 'clockwork' then 11500
-    when 'summit' then 12000 when 'downhill' then 9000 when 'tightrope' then 13000
-    when 'springs' then 9000 when 'serpent' then 12000
-    when 'meadow' then 5000 when 'avenue' then 6000 when 'arches' then 6000 when 'hills' then 7000 when 'loop' then 5500
-    when 'needle' then 6500 when 'gears' then 5500 when 'ladder' then 5000 when 'chasm' then 6000 when 'gauntlet' then 8500
-    when 'skijump' then 18000 when 'ridge' then 15000 when 'bunny' then 22000
-    when 'nosedive' then 15000 when 'stairs' then 18000
-  end;
+  min_ms int := public.baller_min_ms(p_map, p_rev);
   t numeric; ms int; n int; g jsonb; prev numeric := 0; x jsonb;
 begin
   if not exists (select 1 from public.players where id = p_player) then
     raise exception 'unknown_player' using errcode = 'P0001';
   end if;
-  if min_ms is null or p_rev not between 1 and 99 or p_device is null or p_device not in ('pc', 'mobile')
+  if min_ms is null or p_device is null or p_device not in ('pc', 'mobile')
      or jsonb_typeof(p_data) <> 'object' or octet_length(p_data::text) > 250000
      or p_data->>'v' <> '1' or p_data->>'map' <> p_map || '.r' || p_rev
      or jsonb_typeof(p_data->'time') <> 'number' or (p_data->>'dt')::numeric <> 0.1
@@ -251,7 +284,97 @@ as $$
   limit 1;
 $$;
 
+-- ---------- Eigene Strecken ----------
+
+-- Strecke hochladen oder ersetzen (nur der Ersteller). Prüft das Format grob wie js/custom.js: 1–120 Bausteine,
+-- jeder ein Array aus bekanntem Typ und bis zu 5 Zahlen. Neue Fassung: alte Ergebnisse und Geister der Strecke weg.
+-- Höchstens 30 Strecken je Spieler, eine Änderung je 5 Sekunden.
+create or replace function public.baller_track_upload(p_player uuid, p_id text, p_name text, p_steps jsonb, p_rev int, p_time_ms int)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  nm text := btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g'));
+  owner uuid; x jsonb; y jsonb; k int;
+begin
+  if not exists (select 1 from public.players where id = p_player) then
+    raise exception 'unknown_player' using errcode = 'P0001';
+  end if;
+  if p_id is null or p_id !~ '^u[a-z0-9]{4,12}$' or char_length(nm) not between 2 and 24
+     or p_rev not between 1000 and 9999 or p_time_ms not between 2000 and 300000
+     or jsonb_typeof(p_steps) <> 'array' or jsonb_array_length(p_steps) not between 1 and 120
+     or octet_length(p_steps::text) > 12000 then
+    raise exception 'implausible' using errcode = 'P0001';
+  end if;
+  for x in select * from jsonb_array_elements(p_steps) loop
+    if jsonb_typeof(x) <> 'array' or jsonb_array_length(x) not between 1 and 6
+       or jsonb_typeof(x->0) <> 'string'
+       or x->>0 not in ('plat', 'gap', 'beam', 'ramp', 'turn', 'stones', 'steps', 'hurdles', 'posts', 'pad', 'ferry',
+                        'lift', 'slider', 'diag', 'shift', 'gate', 'tube', 'halfpipe', 'sticky') then
+      raise exception 'implausible' using errcode = 'P0001';
+    end if;
+    for k in 1 .. jsonb_array_length(x) - 1 loop
+      y := x->k;
+      if jsonb_typeof(y) <> 'number' or abs(y::text::numeric) > 1000 then
+        raise exception 'implausible' using errcode = 'P0001';
+      end if;
+    end loop;
+  end loop;
+  select player_id into owner from public.baller_tracks where id = p_id;
+  if owner is not null and owner <> p_player then
+    raise exception 'taken' using errcode = 'P0001';
+  end if;
+  if owner is null and (select count(*) from public.baller_tracks where player_id = p_player) >= 30 then
+    raise exception 'too_many' using errcode = 'P0001';
+  end if;
+  if exists (select 1 from public.baller_tracks
+             where player_id = p_player and updated_at > now() - interval '5 seconds') then
+    raise exception 'too_fast' using errcode = 'P0001';
+  end if;
+  delete from public.baller_scores s using public.baller_tracks t
+    where t.id = p_id and s.map = p_id and s.rev <> p_rev;
+  delete from public.baller_ghosts g using public.baller_tracks t
+    where t.id = p_id and g.map = p_id and g.rev <> p_rev;
+  insert into public.baller_tracks as o (id, player_id, name, steps, rev, author_ms)
+  values (p_id, p_player, nm, p_steps, p_rev, p_time_ms)
+  on conflict (id) do update
+    set name = excluded.name, steps = excluded.steps, rev = excluded.rev, author_ms = excluded.author_ms,
+        updated_at = now();
+end;
+$$;
+
+-- Eigene Strecke online löschen (mit Ergebnissen und Geistern).
+create or replace function public.baller_track_delete(p_player uuid, p_id text)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not exists (select 1 from public.baller_tracks where id = p_id and player_id = p_player) then
+    raise exception 'not_found' using errcode = 'P0001';
+  end if;
+  delete from public.baller_scores where map = p_id;
+  delete from public.baller_ghosts where map = p_id;
+  delete from public.baller_tracks where id = p_id;
+end;
+$$;
+
+-- Streckenpool: neueste zuerst, mit Ersteller, Bausteinen und Anzahl der Fahrer in der Bestenliste.
+create or replace function public.baller_track_list(p_limit int default 100)
+returns table (id text, name text, author text, steps jsonb, rev smallint, author_ms int, updated_at timestamptz, drivers bigint)
+language sql stable security definer set search_path = ''
+as $$
+  select t.id, t.name, p.name, t.steps, t.rev, t.author_ms, t.updated_at,
+         (select count(distinct s.player_id) from public.baller_scores s where s.kind = 'race' and s.map = t.id and s.rev = t.rev)
+  from public.baller_tracks t join public.players p on p.id = t.player_id
+  order by t.updated_at desc
+  limit least(greatest(p_limit, 1), 200);
+$$;
+
 -- Postgres gibt neue Funktionen standardmäßig an PUBLIC frei – nur anon soll sie aufrufen.
+revoke execute on function public.baller_min_ms(text, int)                               from public, anon, authenticated;
+revoke execute on function public.baller_track_upload(uuid, text, text, jsonb, int, int)   from public;
+revoke execute on function public.baller_track_delete(uuid, text)                         from public;
+revoke execute on function public.baller_track_list(int)                                  from public;
 revoke execute on function public.baller_player(uuid)                                   from public;
 revoke execute on function public.baller_submit(uuid, text, text, int, int, text, int, text) from public;
 revoke execute on function public.baller_leaderboard(text, text, int, int, text, int)   from public;
@@ -269,3 +392,6 @@ grant execute on function public.baller_ghost_submit(uuid, text, int, text, json
 grant execute on function public.baller_ghost_get(bigint)                                to anon;
 grant execute on function public.baller_ghost_best(text, int)                            to anon;
 grant execute on function public.baller_ghost_mine(uuid, text, int)                      to anon;
+grant execute on function public.baller_track_upload(uuid, text, text, jsonb, int, int)   to anon;
+grant execute on function public.baller_track_delete(uuid, text)                         to anon;
+grant execute on function public.baller_track_list(int)                                   to anon;

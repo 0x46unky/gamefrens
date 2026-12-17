@@ -117,7 +117,15 @@ const Versus = (() => {
       .map(x => ({ id: String(x.id), name: String(x.name || '?').slice(0, 20) }));
     if (players.length < 2) return;
     // eigene Strecke des Gastgebers: aus den mitgeschickten Bausteinen nachbauen (nur für diese Sitzung, nicht gespeichert)
-    if (p.track && typeof Custom !== 'undefined' && /^u[a-z0-9]{4,12}$/.test(p.map)) Custom.register({ ...p.track, id: p.map });
+    // Hat man sie schon in derselben Fassung (eigene oder aus dem Streckenpool), bleibt die vorhandene; sonst als Gast-Strecke
+    // (guest: nicht im eigenen Streckenpool, beim nächsten Laden des Pools wieder weg)
+    if (p.track && typeof Custom !== 'undefined' && /^u[a-z0-9]{4,12}$/.test(p.map)) {
+      const have = MAPS.list.find(x => x.custom && x.id === p.map);
+      if (!have || have.rev !== Custom.rev(Custom.clean(p.track).steps)) {
+        const d = Custom.register({ ...p.track, id: p.map });
+        if (d) d.guest = true;
+      }
+    }
     match = {
       id: p.matchId, seed: Number(p.seed) >>> 0, players, host: String(p.host),
       bots: Math.max(0, Math.min(MAX_PLAYERS - players.length, Number(p.bots) | 0)),

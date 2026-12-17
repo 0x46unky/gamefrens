@@ -47,7 +47,12 @@ und im Pausenmenü; 🔊 oben schaltet alles stumm.
 - **Strecken-Editor:** im Menü „🛠 Strecken-Editor“ (oder direkt https://0x46unky.github.io/gamefrens/Ballerfrens/editor/).
   Eigene Rennstrecken aus Bausteinen bauen (Flächen, Lücken, Rampen, Kurven, Tore, Steine, Fähren, Aufzüge …), mit
   Vorschau, Probefahrt und Rückgängig. Gespeichert im Browser, teilbar per Code oder Link; spielbar solo, mit
-  Computer-Bällen und im Mehrspieler. Bestzeit und Geist bleiben im Browser.
+  Computer-Bällen und im Mehrspieler.
+- **Eigenbau:** dritter Modus neben Rennen und Arena – der Streckenpool aus eigenen Strecken (im Browser) und den
+  hochgeladenen Strecken aller Spieler, mit Ersteller, dessen Zeit und Anzahl der Fahrer. Hochladen („☁ Online“ im
+  Editor oder „☁ Strecke hochladen“ nach der Zielankunft) geht nur angemeldet und nur, wenn man genau diese Fassung
+  selbst ins Ziel gefahren ist; danach gibt es für die Strecke Bestenliste und Geister wie bei den eingebauten.
+  Geänderte Strecken muss man erneut hochladen (die Bestenliste beginnt dann neu). Höchstens 30 Strecken je Spieler.
 - **Online-Bestenliste:** im Menü „🏆 Bestenliste“. Rennen: Bestzeit je Strecke; Arena: meiste Punkte je Karte,
   Gegnerzahl und Stärke. Es zählen Solo-Runden. Mitmachen mit Namen; derselbe Spieler-Code gilt in allen Gamefrens-Spielen.
   Hinter jedem Eintrag steht 📱 (Handy) oder 🖥️ (PC): eine gemeinsame Liste, aber je Spieler ein Eintrag pro Gerät.
@@ -67,7 +72,7 @@ die Spieler kommen aus `public.players` (Wrdfrens). Der Server prüft Werte nur 
 
 ## Datenschutz
 Einstellungen bleiben im Browser. Wer bei der Bestenliste mitmacht, sendet Name, Solo-Bestwerte und die Bestfahrten
-(Geister: Positionen der eigenen Kugel) an Supabase (Frankfurt); ohne Anmeldung bleiben die Bestwerte im Browser. In Räumen gehen nur der gewählte Name, eine zufällige
+(Geister: Positionen der eigenen Kugel) an Supabase (Frankfurt), hochgeladene Strecken mit Namen und Bausteinen ebenfalls; ohne Anmeldung bleiben die Bestwerte im Browser. In Räumen gehen nur der gewählte Name, eine zufällige
 Sitzungs-ID und der Spielstand an die Mitspieler (Supabase Realtime, Frankfurt); gespeichert wird nichts. Kein Tracking, keine Werbung,
 keine externen Schriften.
 

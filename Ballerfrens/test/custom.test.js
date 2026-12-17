@@ -53,9 +53,19 @@ assert(r1 !== Custom.build(t2).rev && r1 === Custom.build(t).rev, 'Fassung');
 // Speichern, eintragen (vor dem Testgelände), löschen
 Custom.save(t2);
 const defs = Custom.sync();
-const ids = MAPS.forMode('race').map(d => d.id);
-assert(defs.length === 1 && ids.indexOf(t.id) === ids.indexOf('testground') - 1, 'eingetragen vor dem Testgelände');
-assert(MAPS.forMode('race', false).some(d => d.id === t.id), 'im Mehrspieler wählbar');
+const ids = MAPS.list.map(d => d.id);
+assert(defs.length === 1 && defs[0].own && ids.indexOf(t.id) === ids.indexOf('testground') - 1, 'eingetragen vor dem Testgelände');
+assert(MAPS.pool().some(d => d.id === t.id) && !MAPS.forMode('race').some(d => d.id === t.id), 'im Streckenpool, nicht bei den Rennen');
+// Online-Pool: eigene Strecke bekommt Online-Angaben, fremde wird eingetragen; live nur in passender Fassung
+const own = MAPS.byId(t.id);
+Custom.syncOnline([{ id: t.id, name: 'x', steps: [], rev: own.rev, author: 'Ich', author_ms: 9000, drivers: '2' },
+  { id: 'ufremd123', name: 'Fremde Bahn', steps: Custom.defaultSteps(), rev: 1234, author: 'Du', author_ms: 8000, drivers: 0 }]);
+const fr = MAPS.byId('ufremd123');
+assert(own.online && own.online.drivers === 2 && Custom.live(own) && own.boxes.length > 3, 'eigene Strecke online');
+assert(fr.id === 'ufremd123' && fr.remote && !fr.own && fr.online.author === 'Du' && !Custom.live(fr), 'fremde Strecke (falsche Fassung nicht live)');
+assert(MAPS.pool().map(d => d.id).join() === [t.id, 'ufremd123'].join(), 'Reihenfolge im Pool: eigene zuerst');
+Custom.syncOnline([]);
+assert(!MAPS.list.some(d => d.id === 'ufremd123') && !own.online, 'Pool neu geladen');
 Custom.remove(t.id);
 assert(!Custom.get(t.id) && !MAPS.list.some(d => d.id === t.id), 'gelöscht');
 

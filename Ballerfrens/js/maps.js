@@ -1151,7 +1151,9 @@ const MAPS = (() => {
     summit, downhill, tightrope, springs, serpent, needle, gears, ladder, chasm, gauntlet, skijump, ridge, bunny, nosedive, stairs, testground];
   for (const m of list) fitRamps(m.boxes);
   return { list, course, fit: fitRamps, byId: id => list.find(m => m.id === id) || park, // solo = false: ohne Extrem-Strecken (die gibt es nur allein)
-    forMode: (mode, solo = true) => list.filter(m => m.mode === mode && (solo || !m.extreme)) };
+    // eingebaute Karten einer Spielart; eigene Strecken (js/custom.js) stehen im Streckenpool (Spielart „Eigenbau“)
+    forMode: (mode, solo = true) => list.filter(m => m.mode === mode && !m.custom && (solo || !m.extreme)),
+    pool: () => list.filter(m => m.custom && !m.guest) };
 })();
 
 if (typeof module !== 'undefined') module.exports = MAPS;

@@ -236,6 +236,8 @@ button.secondary { background: var(--key); color: var(--text); }
 body:not(.race) .race-only, body.race .battle-only { display: none !important; }
 body.extreme .no-extreme, body:not(.extreme) .extreme-only { display: none !important; }
 body:not(.custom) .custom-only { display: none !important; }
+.map-empty { margin: auto; max-width: 28rem; text-align: center; padding: 1rem; }
+#pool-hint { margin: 0; }
 .extreme-only { color: #ff8f6b; margin: 0; }
 #chips-map button, #chips-mpmap button { white-space: nowrap; }
 .chips { flex-wrap: wrap; justify-content: center; }

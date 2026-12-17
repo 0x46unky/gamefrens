@@ -161,8 +161,10 @@ beliebiger Lage über `segBox` (Gieren/Nicken aus der Richtung, Rollen aus der g
 8o. ✅ Strecken-Editor Stufe 1 und 3 (v37): Bausteinliste mit Vorschau, Probefahrt, Speichern im Browser, Teilen per Code/Link, Mehrspieler
 8p. ⬜ (zurückgestellt) Editor Stufe 2: automatisches Prüfen – Ersteller prüfen ihre Strecken selbst
 8r. ✅ Editor-Bausteine Röhre, Halfpipe, Klebefläche; seitliche Neigung für Fläche, Balken, Rampe (v39)
-8q. ⬜ Editor Stufe 4: eigene Strecken online (hochladen, durchsuchen, Bestenliste und Geister je Strecke) – hochladen nur,
-    wenn der Ersteller die Strecke (diese Fassung) selbst ins Ziel gefahren hat
+8q. ✅ Editor Stufe 4 (v47): eigene Strecken online – Modus „Eigenbau“ (Streckenpool), hochladen nur nach eigener
+    Zielankunft in dieser Fassung (Editor „☁ Online“ oder Ergebnis), Bestenliste und Geister je Strecke und Fassung.
+    Tabelle `baller_tracks` (id = Editor-ID des Erstellers), Fassung 1000–9999 = Prüfsumme der Bausteine (`Custom.rev`)
+    - ⬜ später: Strecken bewerten/melden, Suche im Pool, mehr als 150 Strecken laden
 8l. ✅ Mehrspieler-Vorhersage mit Joystick-Richtung und Laufzeit (v25): Gastgeber sieht Mitspieler im Mittel 0,24 m statt 0,92 m daneben
 8g. ⬜ Uhr der beweglichen Plattformen im Mehrspieler an den Gastgeber angleichen (heute um die Netzverzögerung versetzt)
 9. ⬜ Spielwerte nach echten Runden abstimmen
@@ -200,5 +202,5 @@ test/net.test.js     Node-Test des Mehrspieler-Abgleichs mit Verzögerung
 test/ghost.test.js   Node-Test des Geists (Aufzeichnung gegen echte Fahrt)
 test/extreme.test.js Node-Test der Extrem-Strecken (Testpilot mit und ohne Anlauf/Hüpfen)
 test/custom.test.js  Node-Test der eigenen Strecken (Begrenzung, 150 Zufallsstrecken, Code, Fassung, Computer-Bälle)
-supabase/schema.sql  Tabelle und Funktionen der Bestenliste
+supabase/schema.sql  Tabellen und Funktionen der Bestenliste, Geister und eigenen Strecken
 ```

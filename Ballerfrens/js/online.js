@@ -211,6 +211,31 @@ const Online = (() => {
     return rows && rows[0] ? rows[0] : null;
   }
 
+  // ---------- Eigene Strecken (Streckenpool) ----------
+  const TRACKS_KEY = 'baller.tracks';   // zuletzt geladener Pool (schneller Start, offline)
+  /** Pool laden (neueste zuerst) und im Browser merken. */
+  async function trackList() {
+    const rows = (await rpc('baller_track_list', { p_limit: 150 })) || [];
+    try { localStorage.setItem(TRACKS_KEY, JSON.stringify(rows)); } catch (_) { /* Speicher voll */ }
+    return rows;
+  }
+  const cachedTracks = () => readJSON(TRACKS_KEY, []);
+  /**
+   * Eigene Strecke hochladen bzw. ersetzen. Nur nach eigener Zielankunft in dieser Fassung (timeSec = Bestzeit).
+   * Fehler: no_player, implausible (z. B. Name zu kurz), taken, too_many, too_fast, offline.
+   */
+  async function uploadTrack(track, rev, timeSec) {
+    const p = getPlayer();
+    if (!p) throw new Error('no_player');
+    await rpc('baller_track_upload', { p_player: p.id, p_id: track.id, p_name: track.name, p_steps: track.steps, p_rev: rev,
+      p_time_ms: Math.round(timeSec * 1000) });
+  }
+  async function deleteTrack(id) {
+    const p = getPlayer();
+    if (!p) throw new Error('no_player');
+    await rpc('baller_track_delete', { p_player: p.id, p_id: id });
+  }
+
   return { getPlayer, clearPlayer, register, login, leaderboard, myRank, myRanks, submit, flush, device: DEVICE,
-    submitGhost, getGhost, bestGhost, myGhost };
+    submitGhost, getGhost, bestGhost, myGhost, trackList, cachedTracks, uploadTrack, deleteTrack };
 })();

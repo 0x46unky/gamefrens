@@ -116,11 +116,33 @@ const Custom = (() => {
     MAPS.list.splice(ti < 0 ? MAPS.list.length : ti, 0, d);
     return d;
   }
-  /** Alle gespeicherten Strecken (neu) eintragen. */
+  /** Alle gespeicherten Strecken (neu) eintragen (eigene, im Browser; Online-Strecken danach mit syncOnline). */
   function sync() {
     for (const m of MAPS.list.filter(x => x.custom)) unregister(m.id);
-    return all().map(register).filter(Boolean);
+    const defs = all().map(register).filter(Boolean);
+    for (const d of defs) d.own = true;
+    return defs;
   }
+
+  /**
+   * Streckenpool online eintragen (Zeilen von baller_track_list, neueste zuerst). Eigene Strecken aus dem Browser behalten
+   * ihre Bausteine und bekommen nur die Online-Angaben; fremde werden nur für diese Sitzung eingetragen (remote).
+   * online = { rev, author, authorMs, drivers } – Bestenliste und Geister online nur, wenn rev zur Fassung passt (live).
+   */
+  function syncOnline(rows) {
+    for (const m of MAPS.list.filter(x => x.custom && (x.remote || x.guest))) unregister(m.id);
+    for (const m of MAPS.list.filter(x => x.custom)) m.online = null;
+    for (const r of Array.isArray(rows) ? rows : []) {
+      if (!r || typeof r.id !== 'string' || !/^u[a-z0-9]{4,12}$/.test(r.id)) continue;
+      const info = { rev: r.rev, author: String(r.author || '?'), authorMs: r.author_ms, drivers: Number(r.drivers) || 0 };
+      const mine = MAPS.list.find(m => m.custom && m.own && m.id === r.id);
+      if (mine) { mine.online = info; continue; }
+      const d = register({ id: r.id, name: r.name, steps: r.steps });
+      if (d) { d.remote = true; d.online = info; }
+    }
+  }
+  /** Strecke steht in dieser Fassung online (Bestenliste und Geister gelten). */
+  const live = d => !!(d && d.custom && d.online && d.online.rev === d.rev);
 
   // ---------- Teilen per Code ----------
   function encode(t) {
@@ -142,7 +164,7 @@ const Custom = (() => {
     } catch (_) { return null; }
   }
 
-  return { SPEC, ORDER, MAX_STEPS, clean, cleanStep, newId, defaultSteps, build, all, get, save, remove, register, unregister, sync, encode, decode, rev };
+  return { SPEC, ORDER, MAX_STEPS, clean, cleanStep, newId, defaultSteps, build, all, get, save, remove, register, unregister, sync, syncOnline, live, encode, decode, rev };
 })();
 
 if (typeof module !== 'undefined') module.exports = Custom;
