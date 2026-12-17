@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 41; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 42; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -1261,6 +1261,16 @@
     history.replaceState(null, '', location.pathname);
     showSetup(); updateBest();
     startGame();
+    // Vollbild braucht ein Antippen (der Start kam ohne): auf Touch-Geräten schaltet die erste Berührung im Spiel es ein
+    if (isTouch) {
+      const fsOnTouch = () => {
+        document.removeEventListener('touchend', fsOnTouch, true);
+        document.removeEventListener('pointerup', fsOnTouch, true);
+        if (!demo && !fsEl()) goFullscreen();
+      };
+      document.addEventListener('touchend', fsOnTouch, true);
+      document.addEventListener('pointerup', fsOnTouch, true);
+    }
   }
 
   const invite = new URLSearchParams(location.search).get('raum');
