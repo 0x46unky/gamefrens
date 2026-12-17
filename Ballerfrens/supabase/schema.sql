@@ -30,29 +30,16 @@ create table if not exists public.baller_scores (
 -- v14: Gerät nachgerüstet (alte Einträge ohne Gerät wurden vorher gelöscht)
 alter table public.baller_scores add column if not exists device text not null default 'pc' check (device in ('pc', 'mobile'));
 alter table public.baller_scores alter column device drop default;
--- v18: fünf neue Rennstrecken, v32: zehn weitere (fünf leichte, fünf sehr schwere) – Prüfung der Karte erneuern
-alter table public.baller_scores drop constraint if exists baller_scores_map_check;
-alter table public.baller_scores add constraint baller_scores_map_check check (map in ('park', 'crater', 'pillars', 'islands',
-  'skypath', 'tower', 'zigzag', 'waves', 'clockwork', 'summit', 'downhill', 'tightrope', 'springs', 'serpent',
-  'meadow', 'avenue', 'arches', 'hills', 'loop', 'needle', 'gears', 'ladder', 'chasm', 'gauntlet'));
--- v36: fünf Extrem-Strecken (nur solo) – Prüfung der Karte erneuern
-alter table public.baller_scores drop constraint if exists baller_scores_map_check;
-alter table public.baller_scores add constraint baller_scores_map_check check (map in ('park', 'crater', 'pillars', 'islands',
-  'skypath', 'tower', 'zigzag', 'waves', 'clockwork', 'summit', 'downhill', 'tightrope', 'springs', 'serpent',
-  'meadow', 'avenue', 'arches', 'hills', 'loop', 'needle', 'gears', 'ladder', 'chasm', 'gauntlet',
-  'skijump', 'ridge', 'bunny', 'nosedive', 'stairs'));
--- v47: eigene Strecken online (ID wie im Editor: u + 4–12 Zeichen) mit Fassung 1000–9999
+-- Prüfung der Karte: immer nur die aktuelle Liste (das Skript wird bei jedem Update ganz ausgeführt – ältere Listen
+-- würden an inzwischen eingetragenen Ergebnissen neuer Strecken scheitern). Neue Strecke: hier und in baller_min_ms
+-- eintragen, ihre Namen in baller_track_upload.
+-- v18/v32/v36: Rennstrecken, v47: eigene Strecken (u + 4–12 Zeichen), v48: vier Strecken mit Editor-Bausteinen,
+-- v49: dreißigste Strecke (Bergwerk)
 alter table public.baller_scores drop constraint if exists baller_scores_map_check;
 alter table public.baller_scores add constraint baller_scores_map_check check (map in ('park', 'crater', 'pillars', 'islands',
   'skypath', 'tower', 'zigzag', 'waves', 'clockwork', 'summit', 'downhill', 'tightrope', 'springs', 'serpent',
   'meadow', 'avenue', 'arches', 'hills', 'loop', 'needle', 'gears', 'ladder', 'chasm', 'gauntlet',
-  'skijump', 'ridge', 'bunny', 'nosedive', 'stairs') or map ~ '^u[a-z0-9]{4,12}$');
--- v48: vier Strecken mit den Editor-Bausteinen (Rutschpartie, Kanalfahrt, Korkenzieher, Fallschacht)
-alter table public.baller_scores drop constraint if exists baller_scores_map_check;
-alter table public.baller_scores add constraint baller_scores_map_check check (map in ('park', 'crater', 'pillars', 'islands',
-  'skypath', 'tower', 'zigzag', 'waves', 'clockwork', 'summit', 'downhill', 'tightrope', 'springs', 'serpent',
-  'meadow', 'avenue', 'arches', 'hills', 'loop', 'needle', 'gears', 'ladder', 'chasm', 'gauntlet',
-  'skijump', 'ridge', 'bunny', 'nosedive', 'stairs', 'slide', 'canal', 'corkscrew', 'shaft') or map ~ '^u[a-z0-9]{4,12}$');
+  'skijump', 'ridge', 'bunny', 'nosedive', 'stairs', 'slide', 'canal', 'corkscrew', 'shaft', 'mine') or map ~ '^u[a-z0-9]{4,12}$');
 alter table public.baller_scores drop constraint if exists baller_scores_rev_check;
 alter table public.baller_scores add constraint baller_scores_rev_check check (rev between 1 and 9999);
 create index if not exists baller_scores_board  on public.baller_scores (kind, map, rev, bots, skill, value);
@@ -127,6 +114,7 @@ as $$
       when 'skijump' then 18000 when 'ridge' then 15000 when 'bunny' then 22000
       when 'nosedive' then 15000 when 'stairs' then 18000
       when 'slide' then 6500 when 'canal' then 7500 when 'corkscrew' then 5500 when 'shaft' then 15000
+      when 'mine' then 8000
     end
   end;
 $$;
@@ -339,7 +327,8 @@ begin
     'serpentine', 'kanalfahrt', 'canal run', 'nadelöhr', 'needle’s eye', 'zahnrad', 'gearworks', 'himmelsleiter',
     'sky ladder', 'abgrund', 'chasm', 'feuerprobe', 'gauntlet', 'korkenzieher', 'corkscrew', 'schanzenflug',
     'ski jump', 'gratwanderung', 'ridge walk', 'hasensprung', 'bunny hop', 'sturzflug', 'nosedive', 'wolkenstiege',
-    'cloud stairs', 'fallschacht', 'drop shaft', 'testgelände', 'test ground')
+    'cloud stairs', 'fallschacht', 'drop shaft', 'testgelände', 'test ground',
+    'bergwerk', 'mine run')
      or exists (select 1 from public.baller_tracks where lower(name) = lower(nm) and id <> p_id) then
     raise exception 'name_taken' using errcode = 'P0001';
   end if;

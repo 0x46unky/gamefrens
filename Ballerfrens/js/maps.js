@@ -1163,6 +1163,24 @@ const MAPS = (() => {
       .tube(10, 4, 0, 1, -90).plat(4).gap(2.2).sticky(5, 4, -1).plat(4).gate()
       .ramp(8, 2).finish());
 
+  // ---------- Rennen: Bergwerk ----------
+  // Durch Stollen bergauf und bergab: Treppen und Aufzüge, Röhren als Tunnel (eine mit Kurve), Schienenbalken mit
+  // Schiebeplatte, Pfosten-Slalom, Lore (Fähre), Klebefläche nach der Abfahrt und eine Halfpipe zum Schluss.
+  const mine = track('mine', { de: 'Bergwerk', en: 'Mine Run' },
+    course(0, 4, 0, 'N', [C.tower, C.stone, C.west, C.east])
+      .start()
+      .plat(5).steps(3, 0.9, 2.5).plat(5).gate()
+      .tube(12, 4, 10, 1).plat(5).gate()
+      .lift(4, 3.5, 6).plat(5)
+      .turn('links', 6)
+      .beam(10, 1.6).slider(6).plat(5).gate()
+      .tube(10, 4, -10, 1, 90).plat(5).gate()
+      .posts(14, 3).ferry(12, 3, 3.5, 6).plat(5).gate()
+      .ramp(8, -2).sticky(5, 4).plat(4).hurdles(12, 2).gate()
+      .turn('links', 6)
+      .halfpipe(12, 6, 2).plat(4).lift(-3, 3.5, 6, 0.5).plat(5)
+      .ramp(8, 2).finish());
+
   // ---------- Sehr schwer: Korkenzieher ----------
   // Wendelröhren hinab, schmale steile Schrägbalken, Klebeflächen als winzige Landeplätze und eine steile Halfpipe.
   const corkscrew = leveled('hard', track('corkscrew', { de: 'Korkenzieher', en: 'Corkscrew' },
@@ -1224,7 +1242,7 @@ const MAPS = (() => {
   })();
 
   const list = [park, crater, pillars, islands, meadow, avenue, arches, hills, loop, slide, skypath, tower, zigzag, waves, clockwork,
-    summit, downhill, tightrope, springs, serpent, canal, needle, gears, ladder, chasm, gauntlet, corkscrew, skijump, ridge, bunny, nosedive, stairs, shaft, testground];
+    summit, downhill, tightrope, springs, serpent, canal, mine, needle, gears, ladder, chasm, gauntlet, corkscrew, skijump, ridge, bunny, nosedive, stairs, shaft, testground];
   for (const m of list) fitRamps(m.boxes);
   return { list, course, fit: fitRamps, byId: id => list.find(m => m.id === id) || park, // solo = false: ohne Extrem-Strecken (die gibt es nur allein)
     // eingebaute Karten einer Spielart; eigene Strecken (js/custom.js) stehen im Streckenpool (Spielart „Eigenbau“)

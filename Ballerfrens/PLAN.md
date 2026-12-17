@@ -167,7 +167,7 @@ beliebiger Lage über `segBox` (Gieren/Nicken aus der Richtung, Rollen aus der g
     - ⬜ später: Strecken bewerten/melden, Suche im Pool, mehr als 150 Strecken laden
 8s. ✅ v48: offizielle Strecken im Editor ladbar (`def.rec` = Aufzeichnung des Baukastens → `Custom.fromCourse`), eindeutige
     Namen (Editor und Server), vier neue Strecken mit Röhre/Halfpipe/Klebefläche/Neigung (Rutschpartie, Kanalfahrt,
-    Korkenzieher, Fallschacht). Veränderte Kopien können offizielle Strecken ersetzen – dann die Bausteine zurück in maps.js
+    Korkenzieher, Fallschacht); v49: Bergwerk als 30. Strecke. Veränderte Kopien können offizielle Strecken ersetzen – dann die Bausteine zurück in maps.js
     übertragen (Start-/Zielgröße von Hand) und die Fassung (`rev`) der Strecke erhöhen
 8l. ✅ Mehrspieler-Vorhersage mit Joystick-Richtung und Laufzeit (v25): Gastgeber sieht Mitspieler im Mittel 0,24 m statt 0,92 m daneben
 8g. ⬜ Uhr der beweglichen Plattformen im Mehrspieler an den Gastgeber angleichen (heute um die Netzverzögerung versetzt)
