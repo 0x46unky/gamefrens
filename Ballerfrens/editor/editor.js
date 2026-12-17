@@ -17,7 +17,7 @@
       copied: 'Kopiert.', copyFail: 'Kopieren nicht möglich – bitte den Text markieren und kopieren.', copyCode: 'Code kopieren',
       importTitle: 'Code laden', importHint: 'Code einer geteilten Strecke einfügen (beginnt mit BF1.).', importGo: 'Laden',
       badCode: 'Das ist kein gültiger Strecken-Code.', imported: 'Strecke „{name}“ geladen.', untitled: 'Ohne Namen',
-      upHint: 'Höher als 1,2 m springt kein Ball', gateNote: 'Tor über der letzten Fläche', apply: '✓ Übernehmen', discard: '↺ Verwerfen',
+      upHint: 'Höher als 1,2 m springt kein Ball', gateNote: 'Tor über der letzten Fläche', apply: '✓ Übernehmen', discard: '↺ Verwerfen', tiltShort: 'Neigung', tiltHint: 'Neigung: Pfeil zeigt zur tieferen Seite (in Fahrtrichtung)', stickyHint: 'Bremst stark (≈ 3 m/s), Landung ohne Rutschen', tubeHint: 'Rundum geschlossen, Dach im Spiel halbdurchsichtig',
     },
     en: {
       toGame: '‹ To the game', title: 'Track editor', new: 'New', copy: 'Copy', del: 'Delete', name: 'Name', undo: 'Undo',
@@ -30,11 +30,13 @@
       copied: 'Copied.', copyFail: 'Copying failed – please select the text and copy it.', copyCode: 'Copy code',
       importTitle: 'Load code', importHint: 'Paste the code of a shared track (starts with BF1.).', importGo: 'Load',
       badCode: 'That is not a valid track code.', imported: 'Track “{name}” loaded.', untitled: 'Untitled',
-      upHint: 'No ball jumps higher than 1.2 m', gateNote: 'gate above the last surface', apply: '✓ Apply', discard: '↺ Discard',
+      upHint: 'No ball jumps higher than 1.2 m', gateNote: 'gate above the last surface', apply: '✓ Apply', discard: '↺ Discard', tiltShort: 'tilt', tiltHint: 'Tilt: the arrow points to the lower side (in driving direction)', stickyHint: 'Brakes hard (≈ 3 m/s), landing without sliding', tubeHint: 'Closed all round, roof see-through in the game',
     },
   };
   const t = (k, v = {}) => (TX[lang][k] || TX.en[k] || k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
   const num = v => (lang === 'de' ? String(v).replace('.', ',') : String(v));
+  /** Seitliche Neigung: Pfeil zeigt zur tieferen Seite. */
+  const fmtDeg = v => (v ? `${v > 0 ? '↘' : '↙'} ${Math.abs(v)}°` : '0°');
 
   // ---------- Zustand ----------
   let track = null;          // { id, name, steps }
@@ -148,7 +150,8 @@
     if (s[0] === 'gate') return t('gateNote');
     return sp.p.map((q, i) => {
       const v = s[i + 1];
-      if (q[0] === 'dy' && v === 0 && s[0] === 'plat') return null;
+      if (q[0] === 'dy' && v === 0 && (s[0] === 'plat' || s[0] === 'sticky')) return null;
+      if (q[7] === 'deg') return v ? `${t('tiltShort')} ${fmtDeg(v)}` : null;
       if (q[7] === 'lr') return v < 0 ? t('left') : t('right');
       const sign = q[0] === 'dy' || q[0] === 'side' ? (v > 0 ? '+' : '') : '';
       return `${sign}${num(v)}${q[7] ? ' ' + q[7] : ''}`;
@@ -239,7 +242,7 @@
         const r = document.createElement('input');
         r.type = 'range'; r.min = q[3]; r.max = q[4]; r.step = q[5]; r.value = s[k + 1];
         const out = document.createElement('output');
-        const show = () => { out.textContent = `${num(track.steps[i][k + 1])}${q[7] ? ' ' + q[7] : ''}`; };
+        const show = () => { const v = track.steps[i][k + 1]; out.textContent = q[7] === 'deg' ? fmtDeg(v) : `${num(v)}${q[7] ? ' ' + q[7] : ''}`; };
         show();
         r.addEventListener('input', () => {
           track.steps[i][k + 1] = Math.round(Number(r.value) * 100) / 100;
@@ -252,11 +255,16 @@
       }
       box.appendChild(row);
     });
-    if (s[0] === 'plat' || s[0] === 'pad') {
+    const hints = [];
+    if (s[0] === 'plat' || s[0] === 'pad') hints.push(t('upHint'));
+    if (specOf(s).p.some(q => q[7] === 'deg')) hints.push(t('tiltHint'));
+    if (s[0] === 'sticky') hints.push(t('stickyHint'));
+    if (s[0] === 'tube') hints.push(t('tubeHint'));
+    for (const h of hints) {
       const hint = document.createElement('p');
       hint.className = 'muted small';
       hint.style.margin = '0';
-      hint.textContent = t('upHint');
+      hint.textContent = h;
       box.appendChild(hint);
     }
     const ins = document.createElement('div');

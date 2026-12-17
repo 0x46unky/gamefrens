@@ -8,10 +8,10 @@ const Custom = (() => {
   // Bausteine: Name, Symbol, Werte [Schlüssel, de, en, min, max, Schritt, Standard, Einheit] in der Reihenfolge des Baukastens
   const L = 'Länge', W = 'Breite';
   const SPEC = {
-    plat: { de: 'Fläche', en: 'Platform', icon: '▭', p: [['len', L, 'Length', 2, 40, 1, 6, 'm'], ['w', W, 'Width', 1, 12, 0.5, 4, 'm'], ['dy', 'Höhe ±', 'Height ±', -4, 2, 0.1, 0, 'm']] },
+    plat: { de: 'Fläche', en: 'Platform', icon: '▭', p: [['len', L, 'Length', 2, 40, 1, 6, 'm'], ['w', W, 'Width', 1, 12, 0.5, 4, 'm'], ['dy', 'Höhe ±', 'Height ±', -4, 2, 0.1, 0, 'm'], ['tilt', 'Neigung', 'Tilt', -30, 30, 5, 0, 'deg']] },
     gap: { de: 'Lücke', en: 'Gap', icon: '⋯', p: [['d', 'Weite', 'Distance', 0.5, 20, 0.5, 2, 'm']] },
-    beam: { de: 'Balken', en: 'Beam', icon: '━', p: [['len', L, 'Length', 2, 30, 1, 8, 'm'], ['w', W, 'Width', 0.6, 3, 0.1, 1.3, 'm']] },
-    ramp: { de: 'Rampe', en: 'Ramp', icon: '◢', p: [['len', L, 'Length', 3, 30, 1, 8, 'm'], ['dy', 'Höhe ±', 'Height ±', -10, 8, 0.5, 2, 'm'], ['w', W, 'Width', 1, 10, 0.5, 3, 'm']] },
+    beam: { de: 'Balken', en: 'Beam', icon: '━', p: [['len', L, 'Length', 2, 30, 1, 8, 'm'], ['w', W, 'Width', 0.6, 3, 0.1, 1.3, 'm'], ['tilt', 'Neigung', 'Tilt', -30, 30, 5, 0, 'deg']] },
+    ramp: { de: 'Rampe', en: 'Ramp', icon: '◢', p: [['len', L, 'Length', 3, 30, 1, 8, 'm'], ['dy', 'Höhe ±', 'Height ±', -10, 8, 0.5, 2, 'm'], ['w', W, 'Width', 1, 10, 0.5, 3, 'm'], ['tilt', 'Neigung', 'Tilt', -30, 30, 5, 0, 'deg']] },
     turn: { de: 'Kurve', en: 'Turn', icon: '↱', p: [['side', 'Richtung', 'Direction', -1, 1, 2, 1, 'lr'], ['size', 'Größe', 'Size', 3, 12, 0.5, 6, 'm']] },
     stones: { de: 'Trittsteine', en: 'Stepping stones', icon: '⁘', p: [['n', 'Anzahl', 'Count', 1, 8, 1, 3, ''], ['gap', 'Abstand', 'Spacing', 0.5, 4, 0.1, 1.4, 'm'], ['dy', 'Höhe je Stein', 'Height each', -1, 1, 0.1, 0, 'm'], ['size', 'Größe', 'Size', 1, 4, 0.1, 2.4, 'm'], ['zig', 'Versatz', 'Zigzag', 0, 2, 0.1, 1, 'm']] },
     steps: { de: 'Treppe', en: 'Stairs', icon: '▟', p: [['n', 'Stufen', 'Steps', 1, 6, 1, 3, ''], ['dy', 'Stufenhöhe', 'Step height', 0.3, 1.2, 0.1, 0.9, 'm'], ['len', 'Stufenlänge', 'Step length', 1.5, 5, 0.5, 2.5, 'm'], ['w', W, 'Width', 2, 10, 0.5, 4, 'm']] },
@@ -24,8 +24,11 @@ const Custom = (() => {
     diag: { de: 'Schräger Balken', en: 'Diagonal beam', icon: '⟋', p: [['len', L, 'Length', 4, 16, 0.5, 8, 'm'], ['side', 'Versatz', 'Offset', -4, 4, 0.5, 2, 'm'], ['w', W, 'Width', 0.6, 3, 0.1, 1.2, 'm']] },
     shift: { de: 'Versetzen', en: 'Shift', icon: '⇥', p: [['side', 'Seitlich', 'Sideways', -4, 4, 0.1, 1.6, 'm']] },
     gate: { de: 'Tor', en: 'Gate', icon: '◯', p: [] },
+    tube: { de: 'Röhre', en: 'Tube', icon: '◎', p: [['len', L, 'Length', 4, 30, 1, 10, 'm'], ['d', 'Durchmesser', 'Diameter', 2.5, 6, 0.5, 3.5, 'm'], ['dy', 'Höhe ±', 'Height ±', -6, 6, 0.5, 0, 'm']] },
+    halfpipe: { de: 'Halfpipe', en: 'Half-pipe', icon: '◡', p: [['len', L, 'Length', 4, 30, 1, 12, 'm'], ['d', W, 'Width', 3, 12, 0.5, 6, 'm'], ['dy', 'Höhe ±', 'Height ±', -6, 6, 0.5, 0, 'm']] },
+    sticky: { de: 'Klebefläche', en: 'Sticky pad', icon: '▩', p: [['len', L, 'Length', 2, 20, 1, 6, 'm'], ['w', W, 'Width', 1, 12, 0.5, 4, 'm'], ['dy', 'Höhe ±', 'Height ±', -4, 2, 0.1, 0, 'm']] },
   };
-  const ORDER = ['plat', 'gap', 'beam', 'ramp', 'turn', 'gate', 'stones', 'steps', 'hurdles', 'posts', 'pad', 'ferry', 'lift', 'slider', 'diag', 'shift'];
+  const ORDER = ['plat', 'gap', 'beam', 'ramp', 'turn', 'gate', 'tube', 'halfpipe', 'sticky', 'stones', 'steps', 'hurdles', 'posts', 'pad', 'ferry', 'lift', 'slider', 'diag', 'shift'];
 
   const snap = (v, mn, mx, st) => {
     const x = Math.min(mx, Math.max(mn, Number(v)));
@@ -66,6 +69,7 @@ const Custom = (() => {
     for (const s of t.steps) {
       const from = c.boxes.length, a = s.slice(1);
       if (s[0] === 'turn') c.turn(a[0] < 0 ? 'links' : 'rechts', a[1]);
+      else if (s[0] === 'plat') c.plat(a[0], a[1], a[2], undefined, a[3]);
       else if (s[0] === 'gate') c.gate();
       else c[s[0]](...a);
       spans.push([from, c.boxes.length]);

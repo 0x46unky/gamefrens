@@ -5,7 +5,7 @@ const Render = (() => {
   let gl = null, hud = null, hctx = null;
   let W = 1, H = 1, DPR = 1;
   let P = {};                 // Programme
-  let world = null, movers = [], sphere = null, torus = null, quad = null, floor = null, skyQuad = null;
+  let world = null, glass = null, movers = [], sphere = null, torus = null, quad = null, floor = null, skyQuad = null;
   let map = null;
   let viewProj = M4.identity(), camEye = [0, 0, 0];
   const particles = [];
@@ -32,7 +32,7 @@ const Render = (() => {
   const WORLD_FS = `
     precision mediump float;
     varying vec3 v_wp; varying vec3 v_lp; varying vec3 v_n; varying vec4 v_col; varying vec4 v_edge;
-    uniform vec3 u_light; uniform float u_time;
+    uniform vec3 u_light; uniform float u_time; uniform float u_alpha;
     ${FOG}
     void main() {
       vec3 n = normalize(v_n);
@@ -51,7 +51,7 @@ const Render = (() => {
       c = mix(c, v_col.rgb * 0.55 + vec3(0.5), e * 0.75);
       // Sprungfelder pulsieren
       c += v_col.a * (0.25 + 0.2 * sin(u_time * 6.0)) * vec3(1.0, 0.9, 0.5);
-      gl_FragColor = vec4(fogMix(c, v_wp), 1.0);
+      gl_FragColor = vec4(fogMix(c, v_wp), u_alpha);
     }`;
   const BALL_VS = `
     attribute vec3 a_pos; attribute vec3 a_nrm;
@@ -212,7 +212,10 @@ const Render = (() => {
 
   function setMap(m) {
     map = m;
-    world = buildWorld(m.boxes.filter(b => !b.move));
+    world = buildWorld(m.boxes.filter(b => !b.move && !b.glass));
+    // Röhrendächer: halbdurchsichtig, zuletzt gezeichnet (die Kamera schaut von oben hinein)
+    const gl2 = m.boxes.filter(b => !b.move && b.glass);
+    glass = gl2.length ? buildWorld(gl2) : null;
     movers = m.boxes.filter(b => b.move).map(b => ({ box: b, mesh: buildWorld([b]) }));
   }
 
@@ -413,6 +416,7 @@ const Render = (() => {
     // Karte
     common(P.world, time);
     gl.uniform3f(P.world.u.u_off, 0, 0, 0);
+    gl.uniform1f(P.world.u.u_alpha, 1);
     GL.bind(gl, P.world, world); GL.draw(gl, world);
     for (const mv of movers) {
       const b = mv.box;
@@ -520,6 +524,17 @@ const Render = (() => {
         drawBall(P.ball, gb, v, time, gh.done ? 0.18 : 0.38);
         gl.depthMask(true);
       }
+      gl.disable(gl.BLEND);
+    }
+    if (glass) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.depthMask(false);
+      common(P.world, time);
+      gl.uniform3f(P.world.u.u_off, 0, 0, 0);
+      gl.uniform1f(P.world.u.u_alpha, 0.22);
+      GL.bind(gl, P.world, glass); GL.draw(gl, glass);
+      gl.depthMask(true);
       gl.disable(gl.BLEND);
     }
 

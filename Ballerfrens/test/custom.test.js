@@ -12,7 +12,7 @@ const assert = (c, msg) => { if (!c) { console.error('FEHLER:', msg); process.ex
 const c = Custom.clean({ id: 'böse', name: '  Sehr   langer Name der viel zu lang ist  ', steps: [['plat', 999, -5, 99], ['quatsch', 1], ['gate'], ['ramp'], 'x'] });
 assert(/^u[a-z0-9]+$/.test(c.id), 'neue ID statt ungültiger');
 assert(c.name.length <= 24 && !c.name.includes('  '), 'Name gekürzt');
-assert(JSON.stringify(c.steps) === JSON.stringify([['plat', 40, 1, 2], ['gate'], ['ramp', 8, 2, 3]]), 'Werte begrenzt: ' + JSON.stringify(c.steps));
+assert(JSON.stringify(c.steps) === JSON.stringify([['plat', 40, 1, 2, 0], ['gate'], ['ramp', 8, 2, 3, 0]]), 'Werte begrenzt: ' + JSON.stringify(c.steps));
 
 // Jeder Baustein einzeln und alle zusammen lassen sich bauen; Start nicht im Quader
 for (const k of Custom.ORDER) {
@@ -66,3 +66,34 @@ while (g.phase !== 'over') Engine.tick(g, {});
 const done = g.balls.filter(b => b.finish != null).length;
 console.log('Beispielstrecke: Computer-Bälle im Ziel', done, 'von 3');
 assert(done >= 2, 'Computer-Bälle auf der Beispielstrecke');
+
+// Neue Teile (v39): Röhre hält den Ball (auch quer gelenkt und springend), Halfpipe lässt ihn hochrollen,
+// Klebefläche bremst auf ≈ 3 m/s, geneigte Fläche lässt ihn zur tiefen Seite rollen
+function roll(steps, inp, secs, at) {
+  const d = Custom.register({ id: 'uteile01', name: 'Teile', steps });
+  const g2 = Engine.create({ mapId: d.id, players: [{ id: 'me', name: 'x' }], seed: 1 });
+  g2.phase = 'play';
+  const b = g2.balls[0]; b.p = at.slice(); b.v = [0, 0, 0];
+  let maxY = -99, minY = 99, vSticky = 0, maxX = 0, onSticky = 0;
+  for (let i = 0; i < secs * 120; i++) {
+    Engine.tick(g2, { me: inp(b, i) });
+    const gb = b.groundBox != null ? g2.map.boxes[b.groundBox] : null;
+    onSticky = gb && gb.sticky ? onSticky + 1 : 0;
+    if (onSticky > 60) vSticky = Math.max(vSticky, Math.hypot(b.v[0], b.v[2]));   // nach 0,5 s darauf
+    maxY = Math.max(maxY, b.p[1]); minY = Math.min(minY, b.p[1]); maxX = Math.max(maxX, b.p[0]);
+  }
+  Custom.unregister(d.id);
+  return { b, maxY, minY, vSticky, maxX };
+}
+const tube = roll([['tube', 30, 3.5, 0], ['plat', 6]], (b, i) => ({ mx: i % 240 < 120 ? 1 : -1, mz: -0.25, jump: i % 25 === 0 }), 5, [0, 10.6, -9]);
+console.log('Röhre: Höhe', (tube.minY - 10).toFixed(2), 'bis', (tube.maxY - 10).toFixed(2), 'm, Stürze', tube.b.falls);
+assert(tube.b.falls === 0 && tube.maxY - 10 < 3.5 && tube.minY - 10 > 0.3, 'Röhre hält den Ball');
+const hp = roll([['halfpipe', 30, 6, 0], ['plat', 6]], (b, i) => ({ mx: Math.sign(Math.sin(i / 70)), mz: -0.25 }), 5, [0, 10.6, -9]);
+console.log('Halfpipe: hoch bis', (hp.maxY - 10.5).toFixed(2), 'm, Stürze', hp.b.falls);
+assert(hp.b.falls === 0 && hp.maxY - 10.5 > 1, 'Halfpipe: an den Seiten hoch');
+const st = roll([['plat', 20], ['sticky', 10], ['plat', 10]], () => ({ mx: 0, mz: -1 }), 6, [0, 10.6, -2]);
+console.log('Klebefläche: höchstens', st.vSticky.toFixed(1), 'm/s');
+assert(st.vSticky > 0 && st.vSticky < 3.5, 'Klebefläche bremst');
+const tl = roll([['plat', 20, 8, 0, 20], ['plat', 4]], () => ({ mx: 0, mz: 0 }), 3, [0, 11.2, -12]);
+console.log('Neigung 20° rechts: nach 3 s', tl.maxX.toFixed(2), 'm nach rechts');
+assert(tl.maxX > 1, 'geneigte Fläche: rollt zur tiefen Seite');

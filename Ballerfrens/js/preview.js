@@ -3,9 +3,17 @@
 const Preview = (() => {
   const SKY_TOP = '#1d1233', SKY_BOTTOM = '#3a2760';
 
-  function rotation(yaw, pitch) {
+  /** Drehung eines Quaders: Gieren (yaw), Nicken (pitch), dann Rollen um die eigene Längsachse (roll, seitliche Neigung). */
+  function rotation(yaw, pitch, roll = 0) {
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-    return [cy, -sy * sp, sy * cp, 0, cp, sp, -sy, -cy * sp, cy * cp];
+    const R = [cy, -sy * sp, sy * cp, 0, cp, sp, -sy, -cy * sp, cy * cp];
+    if (!roll) return R;
+    const cr = Math.cos(roll), sr = Math.sin(roll);
+    for (let k = 0; k < 3; k++) {
+      const x = R[k * 3], y = R[k * 3 + 1];
+      R[k * 3] = cr * x + sr * y; R[k * 3 + 1] = -sr * x + cr * y;
+    }
+    return R;
   }
   const mul = (R, v) => [R[0] * v[0] + R[1] * v[1] + R[2] * v[2], R[3] * v[0] + R[4] * v[1] + R[5] * v[2], R[6] * v[0] + R[7] * v[1] + R[8] * v[2]];
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -25,7 +33,7 @@ const Preview = (() => {
 
   /** Ecken eines Quaders (mit Versatz für bewegliche Plattformen). */
   function corners(b, off) {
-    const R = rotation(b.yaw || 0, b.pitch || 0);
+    const R = rotation(b.yaw || 0, b.pitch || 0, b.roll || 0);
     const out = {};
     for (const [ax, sg] of FACES) {
       const n = [0, 0, 0]; n[ax] = sg;
@@ -94,7 +102,9 @@ const Preview = (() => {
         if (dot(f.n, cam.f) >= -0.01) continue;      // abgewandt
         const depth = f.pts.reduce((s, p) => s + dot(p, cam.f), 0) / 4;
         const shade = 0.5 + 0.5 * Math.max(0, dot(f.n, light)) + 0.08 * f.n[1];
-        polys.push({ depth, pts: f.pts.map(S), fill: rgb(col, shade, (b.pad ? 40 : 0) + (lit ? 55 : 0)), edge: lit ? '#ffd56b' : rgb(col, 0.55, 115), lit });
+        const fill = rgb(col, shade, (b.pad ? 40 : 0) + (lit ? 55 : 0));
+        polys.push({ depth, pts: f.pts.map(S), fill: b.glass ? fill.replace('rgb(', 'rgba(').replace(')', ',0.22)') : fill,
+          edge: lit ? '#ffd56b' : b.glass ? 'rgba(220,235,255,0.35)' : rgb(col, 0.55, 115), lit });
       }
       if (b.move) {
         // Weg der beweglichen Plattform

@@ -14,6 +14,7 @@ const Engine = (() => {
     startBoost: 0.8, startBoostSpeed: 5,
     bot: { accelGround: 26, accelAir: 9, dragGround: 3, dragGroundIdle: 5, startBoost: 0, startBoostSpeed: 5 },
     jumpSpeed: 9, padSpeed: 18,
+    stickyDrag: 16,               // Klebefläche (Strecken-Editor): Antrieb 48 / 16 ≈ 3 m/s
     coyote: 0.12, jumpBuffer: 0.14,
     turnRate: 12,                 // Blickrichtung rad/s
     fireCooldown: 0.32, shotSpeed: 30, shotGravity: 6, shotLife: 1.4, shotRadius: 0.16,
@@ -52,19 +53,28 @@ const Engine = (() => {
 
   // ---------- Karte ----------
   /** Drehmatrix (zeilenweise) aus Gieren um y und Kippen um die lokale x-Achse (+z-Ende nach oben). */
-  function rotation(yaw, pitch) {
+  /** Drehung eines Quaders: Gieren (yaw), Nicken (pitch), dann Rollen um die eigene Längsachse (roll, seitliche Neigung). */
+  function rotation(yaw, pitch, roll = 0) {
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-    return [cy, -sy * sp, sy * cp, 0, cp, sp, -sy, -cy * sp, cy * cp];
+    const R = [cy, -sy * sp, sy * cp, 0, cp, sp, -sy, -cy * sp, cy * cp];
+    if (!roll) return R;
+    const cr = Math.cos(roll), sr = Math.sin(roll);
+    for (let k = 0; k < 3; k++) {
+      const x = R[k * 3], y = R[k * 3 + 1];
+      R[k * 3] = cr * x + sr * y; R[k * 3 + 1] = -sr * x + cr * y;
+    }
+    return R;
   }
   const mul = (R, x, y, z) => [R[0] * x + R[1] * y + R[2] * z, R[3] * x + R[4] * y + R[5] * z, R[6] * x + R[7] * y + R[8] * z];
   const mulT = (R, x, y, z) => [R[0] * x + R[3] * y + R[6] * z, R[1] * x + R[4] * y + R[7] * z, R[2] * x + R[5] * y + R[8] * z];
 
   function buildMap(def) {
     const boxes = def.boxes.map((b, i) => {
-      const R = rotation(b.yaw || 0, b.pitch || 0);
+      const R = rotation(b.yaw || 0, b.pitch || 0, b.roll || 0);
       const ext = [0, 1, 2].map(k => Math.abs(R[k * 3]) * b.h[0] + Math.abs(R[k * 3 + 1]) * b.h[1] + Math.abs(R[k * 3 + 2]) * b.h[2]);
       return {
         i, c: b.c.slice(), c0: b.c.slice(), h: b.h, R, col: b.col, pad: !!b.pad, ext,
+        sticky: !!b.sticky, glass: !!b.glass,      // Klebefläche; Röhrendach (halbdurchsichtig gezeichnet)
         min: b.c.map((v, k) => v - ext[k]), max: b.c.map((v, k) => v + ext[k]),
         up: mul(R, 0, 1, 0),
         // bewegliche Plattform: pendelt um c0 ± axis, Periode in s, Phase 0–1
@@ -546,11 +556,15 @@ const Engine = (() => {
     // Gegensteuern: entgegen der Fahrt greift der Ball deutlich stärker (Bremsen/Wenden bei hohem Tempo)
     const counter = sp > 1.5 ? 1 + R.counterGrip * clamp((0.6 - along) / 1.6, 0, 1) * Math.min(1, sp / 6) : 1;
     const P = b.bot ? R.bot : R;
-    const boost = b.ground ? 1 + P.startBoost * Math.max(0, 1 - sp / P.startBoostSpeed) : 1;
+    // auf einer Klebefläche: kaum Tempo (≈ 3 m/s), kein Anfahrschub, kein Schwung
+    const gb0 = b.ground && b.groundBox != null ? g.map.boxes[b.groundBox] : null;
+    const sticky = !!(gb0 && gb0.sticky);
+    if (sticky) b.charge = 0;
+    const boost = b.ground && !sticky ? 1 + P.startBoost * Math.max(0, 1 - sp / P.startBoostSpeed) : 1;
     const acc = (b.ground ? P.accelGround * boost : P.accelAir) * ctrl * counter;
     b.v[0] += mx * acc * dt;
     b.v[2] += mz * acc * dt;
-    const drag = b.ground ? (m > 0.1 ? P.dragGround * (1 - R.chargeDrag * b.charge) : P.dragGroundIdle) : R.dragAir;
+    const drag = sticky ? R.stickyDrag : b.ground ? (m > 0.1 ? P.dragGround * (1 - R.chargeDrag * b.charge) : P.dragGroundIdle) : R.dragAir;
     const f = Math.exp(-drag * dt);
     b.v[0] *= f; b.v[2] *= f;
     b.v[1] -= R.gravity * dt;
@@ -596,12 +610,16 @@ const Engine = (() => {
           continue;
         }
         if (vn < 0) {
-          const bounce = vn < -11 ? 0.3 : 0;      // nur harte Aufpraller federn
+          const bounce = vn < -11 && !box.sticky ? 0.3 : 0;      // nur harte Aufpraller federn (Klebefläche nie)
           b.v[0] -= n[0] * vn * (1 + bounce); b.v[1] -= n[1] * vn * (1 + bounce); b.v[2] -= n[2] * vn * (1 + bounce);
           if (say && !wasGround && n[1] > 0.55 && vn < -4) say( { t: 'land', id: b.id, s: -vn });
           if (say && n[1] < 0.55 && vn < -5) say( { t: 'bump', id: b.id, s: -vn });
         }
-        if (n[1] > 0.55) { b.ground = true; b.gn = n; b.groundBox = box.i; }
+        if (n[1] > 0.55) {
+          // Landung auf einer Klebefläche: bleibt sofort stehen
+          if (box.sticky && !wasGround) { b.v[0] *= 0.1; b.v[2] *= 0.1; }
+          b.ground = true; b.gn = n; b.groundBox = box.i;
+        }
       }
     }
     if (b.ground) b.coyote = R.coyote; else b.coyote -= dt;

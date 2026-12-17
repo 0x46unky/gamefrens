@@ -95,6 +95,11 @@ Gespeichert in `localStorage['baller.custom']`; `Custom.sync()` trägt sie beim 
 ein (`level: 'custom'`). Fassung `rev` = Prüfsumme der Bausteine (Bestzeit und Geist je Fassung). Nicht online (`offline()`
 in app.js wie das Testgelände). Teilen: `BF1.` + Base64url von `{ n, s }`, Link `editor/?code=…`. Probefahrt: `?track=<id>`.
 Mehrspieler: das Start-Paket enthält `track` (die Bausteine), die anderen bauen sie mit `Custom.register` nach.
+Quader haben neben `yaw`/`pitch` ein optionales `roll` (Rollen um die eigene Längsachse; Engine, Render, Vorschau, `ramp(…, roll)`).
+Röhre/Halfpipe (`pipe` im Baukasten): Segmente um die Achse, Innenseite zeigt zur Achse; nur der Boden schließt per
+`fitRamps` an; Röhrendach `glass: true` (Render: eigener Durchgang mit Alpha 0,22, ohne Tiefe schreiben). Klebefläche
+`sticky: true`: Rollwiderstand `RULES.stickyDrag` 16, Landung behält 10 % des Tempos, kein Federn, kein Schwung.
+Röhreneingang: Stirnseiten der Wandsegmente sind gerade – wer seitlich versetzt anrollt, stößt dagegen (mittig einfahren).
 
 ## Mehrspieler-Ablauf
 1. Raum anlegen → 4-stelliger Code + Link (`?raum=ABCD`); Gastgeber = älteste Sitzung. Mehr als 8 schauen zu.
@@ -146,8 +151,10 @@ Mehrspieler: das Start-Paket enthält `track` (die Bausteine), die anderen bauen
 8m. ✅ Rampenübergänge ohne Kanten (v30): `fitRamps`, Baukasten-Rampen genau von Kante zu Kante, Test auf Kanten
 8n. ✅ Fünf Extrem-Strecken (v36), nur solo; Testpilot prüft schaffbar mit Anlauf/Hüpfen, nicht schaffbar ohne
 8o. ✅ Strecken-Editor Stufe 1 und 3 (v37): Bausteinliste mit Vorschau, Probefahrt, Speichern im Browser, Teilen per Code/Link, Mehrspieler
-8p. ⬜ Editor Stufe 2: Prüfen (Überschneidungen, zu weite/hohe Lücken, Testpilot „schaffbar?“)
-8q. ⬜ Editor Stufe 4: eigene Strecken online (hochladen, durchsuchen, Bestenliste und Geister je Strecke)
+8p. ⬜ (zurückgestellt) Editor Stufe 2: automatisches Prüfen – Ersteller prüfen ihre Strecken selbst
+8r. ✅ Editor-Bausteine Röhre, Halfpipe, Klebefläche; seitliche Neigung für Fläche, Balken, Rampe (v39)
+8q. ⬜ Editor Stufe 4: eigene Strecken online (hochladen, durchsuchen, Bestenliste und Geister je Strecke) – hochladen nur,
+    wenn der Ersteller die Strecke (diese Fassung) selbst ins Ziel gefahren hat
 8l. ✅ Mehrspieler-Vorhersage mit Joystick-Richtung und Laufzeit (v25): Gastgeber sieht Mitspieler im Mittel 0,24 m statt 0,92 m daneben
 8g. ⬜ Uhr der beweglichen Plattformen im Mehrspieler an den Gastgeber angleichen (heute um die Netzverzögerung versetzt)
 9. ⬜ Spielwerte nach echten Runden abstimmen

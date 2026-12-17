@@ -4,6 +4,7 @@ const MAPS = (() => {
   const C = {
     center: '#8f80c4', north: '#5fb3a6', east: '#c48fb8', south: '#d0a865', west: '#7d9fd6',
     tower: '#a9bd6a', ramp: '#a99bd8', stone: '#e08a7a', wall: '#6b5b9e', pad: '#ffd84a', mover: '#ff9e5e',
+    sticky: '#8fdc4a', tube: '#6fb6d9', glass: '#cfe6ff',
   };
 
   /** Flache Plattform: Mitte (cx, cz), Oberkante top, halbe Breite hx/hz. */
@@ -18,19 +19,22 @@ const MAPS = (() => {
    * Rampe: Oberseite läuft von a nach b (je [x, y, z]), Breite w. ea/eb: Überstand hinter a bzw. hinter b (entlang
    * der Schräge). Wo eine Rampe an eine Plattform stößt, setzt fitRamps die Enden genau auf die Kante.
    */
-  function ramp(a, b, w, col, thick = 0.6, ea = 0.3, eb = 0.3) {
+  function ramp(a, b, w, col, thick = 0.6, ea = 0.3, eb = 0.3, roll = 0) {
     const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
     const flat = Math.hypot(dx, dz);
     const yaw = Math.atan2(dx, dz), pitch = Math.atan2(dy, flat);
     const len = Math.hypot(flat, dy);
     // Oberseite durch a–b: Mitte um halbe Dicke entlang der gekippten Normale absenken, um den Überstand verschieben
     const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch);
-    const n = [-sy * sp, cp, -cy * sp], u = [sy * cp, sp, cy * cp];
+    let n = [-sy * sp, cp, -cy * sp];
+    const u = [sy * cp, sp, cy * cp];
+    // seitliche Neigung: Oberseite dreht um die Linie a–b
+    if (roll) { const cr = Math.cos(roll), sr = Math.sin(roll), x = [cy, 0, -sy]; n = n.map((v, k) => -sr * x[k] + cr * v); }
     const t = thick / 2, sh = (eb - ea) / 2;
     return {
       c: [0, 1, 2].map(k => (a[k] + b[k]) / 2 - n[k] * t + u[k] * sh),
-      h: [w / 2, t, len / 2 + (ea + eb) / 2], yaw, pitch, col,
-      rp: { a: a.slice(), b: b.slice(), w, thick },
+      h: [w / 2, t, len / 2 + (ea + eb) / 2], yaw, pitch, roll, col,
+      rp: { a: a.slice(), b: b.slice(), w, thick, roll },
     };
   }
 
@@ -41,7 +45,7 @@ const MAPS = (() => {
    * flache Anschlussplatte auf Plattformhöhe füllt den Keil bis zur Kante. Freie Enden behalten 0,3 m Überstand.
    */
   function fitRamps(boxes) {
-    const flats = boxes.filter(b => !b.pitch && !b.rp && !b.move && !b.pad);
+    const flats = boxes.filter(b => !b.pitch && !b.roll && !b.rp && !b.move && !b.pad && !b.glass);
     const inside = (b, x, z) => {
       const dx = x - b.c[0], dz = z - b.c[2], s = Math.sin(b.yaw || 0), c = Math.cos(b.yaw || 0);
       return Math.abs(c * dx - s * dz) <= b.h[0] + 1e-6 && Math.abs(s * dx + c * dz) <= b.h[2] + 1e-6;
@@ -87,13 +91,13 @@ const MAPS = (() => {
     };
     boxes.forEach((b, i) => {
       if (!b.rp) return;
-      const { a, b: z, w, thick } = b.rp;
+      const { a, b: z, w, thick, roll } = b.rp;
       const pa = attach(a, z, w), pb = attach(z, a, w);
       const na = pa || a, nb = pb || z;
       const lowA = na[1] < nb[1] - 1e-6, lowB = nb[1] < na[1] - 1e-6;
       // angeschlossen: oben kein Überstand, unten unter der Plattform verschwinden lassen
       const ext = (fit, low) => (fit ? (low ? 0.4 : 0) : 0.3);
-      boxes[i] = { ...ramp(na, nb, w, b.col, thick, ext(pa, lowA), ext(pb, lowB)), fitted: [!!pa, !!pb] };
+      boxes[i] = { ...b, ...ramp(na, nb, w, b.col, thick, ext(pa, lowA), ext(pb, lowB), roll), fitted: [!!pa, !!pb] };
     });
     boxes.push(...landings);
     return boxes;
@@ -204,6 +208,37 @@ const MAPS = (() => {
     };
     const mark = () => c.line.push([c.pos[0], c.y, c.pos[1], c.hopOn]);
     const advance = d => { c.pos = at(d); mark(); };
+    /** Fläche mit seitlicher Neigung (Grad, + = rechts tiefer): dreht um die Mittellinie der Oberseite. */
+    const tilted = (cx, cz, top, len, w, colr, thick, tilt) => {
+      const y = yaw(), r = tilt * Math.PI / 180, cr = Math.cos(r), sr = Math.sin(r);
+      const up = [-sr * Math.cos(y), cr, sr * Math.sin(y)];
+      return { c: [cx - up[0] * thick / 2, top - up[1] * thick / 2, cz - up[2] * thick / 2], h: [w / 2, thick / 2, len / 2], yaw: y, pitch: 0, roll: r, col: colr };
+    };
+    /**
+     * Rohr aus Segmenten um die Achse (Boden auf Fahrthöhe, Innenradius d/2): n Segmente rundum, gebaut werden die von
+     * Winkel k0 bis k1 (0 = Boden); glass(k) = halbdurchsichtig (Dach). Steigung dy über die Länge.
+     */
+    const pipe = (len, d, dy, n, k0, k1, glass) => {
+      const r = d / 2, [ax, az] = at(0), [bx, bz] = at(len);
+      const A = [ax, c.y + r, az], B = [bx, c.y + dy + r, bz];
+      const y = Math.atan2(bx - ax, bz - az), p = Math.atan2(dy, len);
+      const sy = Math.sin(y), cy = Math.cos(y), sp = Math.sin(p), cp = Math.cos(p);
+      const n0 = [-sy * sp, cp, -cy * sp], x = [cy, 0, -sy];
+      const wid = 2 * r * Math.tan(Math.PI / n) + 0.12;
+      for (let k = k0; k <= k1; k++) {
+        const a = k * 2 * Math.PI / n, ca = Math.cos(a), sa = Math.sin(a);
+        const nk = n0.map((v, i) => -sa * x[i] + ca * v);           // Innenseite dieses Segments zeigt zur Achse
+        const g = glass && glass(k);
+        const box = ramp(A.map((v, i) => v - nk[i] * r), B.map((v, i) => v - nk[i] * r), wid, g ? C.glass : C.tube, 0.3, 0, 0, a);
+        if (k !== 0) delete box.rp;                                  // nur der Boden schließt an Plattformen an
+        if (g) box.glass = true;
+        c.boxes.push(box);
+      }
+      c.y += dy;
+      c.last = { x: (ax + bx) / 2, z: (az + bz) / 2, top: c.y };
+      advance(len);
+      return c;
+    };
     Object.assign(c, {
       /** Startfläche mit Startaufstellung (8 Plätze in zwei Reihen). */
       start(len = 7, w = 6) {
@@ -219,17 +254,17 @@ const MAPS = (() => {
         return c;
       },
       gap(d) { advance(d); return c; },
-      /** Feste Fläche (len lang, w breit), optional dy höher als bisher. */
-      plat(len = 6, w = 4, dy = 0, colr) {
+      /** Feste Fläche (len lang, w breit), optional dy höher als bisher; tilt: seitliche Neigung in Grad (+ = rechts tiefer). */
+      plat(len = 6, w = 4, dy = 0, colr, tilt = 0, extra) {
         c.y += dy;
         const [cx, cz] = at(len / 2);
-        c.boxes.push(slab(cx, cz, c.y, len, w, colr || col(), 1.2));
+        c.boxes.push({ ...(tilt ? tilted(cx, cz, c.y, len, w, colr || col(), 1.2, tilt) : slab(cx, cz, c.y, len, w, colr || col(), 1.2)), ...extra });
         c.last = { x: cx, z: cz, top: c.y };
         advance(len);
         return c;
       },
       /** Schmaler Balken. */
-      beam(len = 8, w = 1.3) { return c.plat(len, w, 0, C.stone); },
+      beam(len = 8, w = 1.3, tilt = 0) { return c.plat(len, w, 0, C.stone, tilt); },
       /** Fläche mit niedrigen Mauern quer (drüberhüpfen). */
       hurdles(len = 14, n = 3, w = 4) {
         const start = c.pos.slice();
@@ -243,9 +278,9 @@ const MAPS = (() => {
         return c;
       },
       /** Rampe um dy hinauf/hinab. */
-      ramp(len = 8, dy = 2, w = 3) {
+      ramp(len = 8, dy = 2, w = 3, tilt = 0) {
         const [ax, az] = at(0), [bx, bz] = at(len);
-        c.boxes.push(ramp([ax, c.y, az], [bx, c.y + dy, bz], w, C.ramp));
+        c.boxes.push(ramp([ax, c.y, az], [bx, c.y + dy, bz], w, C.ramp, 0.6, 0.3, 0.3, tilt * Math.PI / 180));
         c.y += dy;
         advance(len);
         return c;
@@ -309,6 +344,12 @@ const MAPS = (() => {
         advance(gap);
         return c;
       },
+      /** Röhre: rundum geschlossen (8 Segmente), oben halbdurchsichtig; d = Innendurchmesser, dy = Steigung. */
+      tube(len = 10, d = 3.5, dy = 0) { return pipe(len, d, dy, 8, 0, 7, k => k >= 3 && k <= 5); },
+      /** Halfpipe: oben offene Rinne (halber 12-Eck-Querschnitt), d = Breite oben. */
+      halfpipe(len = 12, d = 6, dy = 0) { return pipe(len, d, dy, 12, -3, 3, null); },
+      /** Klebefläche: bremst stark, Landung ohne Rutschen. */
+      sticky(len = 6, w = 4, dy = 0) { return c.plat(len, w, dy, C.sticky, 0, { sticky: true }); },
       /** Seitlich versetzen (positiv = rechts): die nächste Fläche beginnt daneben. */
       shift(side) { c.pos = at(0, side); mark(); return c; },
       /** Sprungkette: Inseln (len lang, w breit) hinter den Lücken gaps, je dy höher – Tempo durch Hüpfen aufbauen. */
