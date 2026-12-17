@@ -65,7 +65,8 @@ for (const def of MAPS.list) {
   const badSpawn = def.spawns.filter(sp => m.boxes.some(b => Engine.sphereBox(sp[0], sp[1], sp[2], 0.45, b))).length;
   let line = `${def.id}: ${m.nav.nodes.length} Punkte, unerreichbar ${unr}, Startpunkte im Quader ${badSpawn}`;
   assert(badSpawn === 0, def.id + ': Startpunkt im Quader');
-  if (def.mode === 'race') {
+  // Extrem-Strecken: nur solo, Computer-Bälle müssen sie nicht schaffen (eigener Test: test/extreme.test.js)
+  if (def.mode === 'race' && !def.extreme) {
     // jedes Tor muss vom Start über das Wegenetz erreichbar sein
     // (Testgelände ohne Wegenetz: Computer-Bälle rollen direkt aufs Tor zu)
     if (!def.noNav) for (const gt of def.gates) assert(Engine.findPath(m.nav, st, Engine.nearestNode(m.nav, gt.spawn, 1)), `${def.id}: Tor nicht erreichbar`);

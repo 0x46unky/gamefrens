@@ -234,6 +234,8 @@ button.secondary { background: var(--key); color: var(--text); }
 
 /* ---------- Modus ---------- */
 body:not(.race) .race-only, body.race .battle-only { display: none !important; }
+body.extreme .no-extreme, body:not(.extreme) .extreme-only { display: none !important; }
+.extreme-only { color: #ff8f6b; margin: 0; }
 #chips-map button, #chips-mpmap button { white-space: nowrap; }
 .chips { flex-wrap: wrap; justify-content: center; }
 
@@ -260,6 +262,7 @@ body:not(.race) .race-only, body.race .battle-only { display: none !important; }
 .mc-num { color: var(--muted); font-weight: 800; font-style: italic; }
 .mc-name { font-size: 1.25rem; font-weight: 900; font-style: italic; letter-spacing: .06em; }
 .map-card.focus .mc-name { color: var(--accent); }
+.map-card.extreme.focus .mc-view { border-color: #ff8f6b; box-shadow: 0 0 18px rgba(255, 143, 107, .4); }
 .mc-pick { margin-left: auto; font-size: .7rem; color: var(--teal); text-transform: uppercase; letter-spacing: .08em; }
 .mc-view { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border: 2px dashed var(--border);
   border-radius: 10px; overflow: hidden; background: #150d26; }
@@ -274,6 +277,7 @@ body:not(.race) .race-only, body.race .battle-only { display: none !important; }
 .mc-info span { border: 1px solid var(--border); border-radius: 999px; padding: .05rem .5rem; }
 .mc-info .mc-lvl-easy { border-color: var(--accent); color: var(--accent); }
 .mc-info .mc-lvl-hard { border-color: var(--pink); color: var(--pink); font-weight: 700; }
+.mc-info .mc-lvl-extreme { border-color: #ff8f6b; background: #ff8f6b; color: #1a0f2e; font-weight: 800; }
 .mc-info .mc-best { border: 0; margin-left: auto; color: var(--teal); font-variant-numeric: tabular-nums; }
 /* Querformat am Handy: Karten nebeneinander wischen */
 @media (orientation: landscape) and (max-height: 600px) {

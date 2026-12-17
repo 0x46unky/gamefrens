@@ -18,7 +18,8 @@ create table if not exists public.baller_scores (
   kind       text not null check (kind in ('race', 'battle')),
   map        text not null check (map in ('park', 'crater', 'pillars', 'islands', 'skypath', 'tower', 'zigzag', 'waves', 'clockwork',
                                     'summit', 'downhill', 'tightrope', 'springs', 'serpent',
-                                    'meadow', 'avenue', 'arches', 'hills', 'loop', 'needle', 'gears', 'ladder', 'chasm', 'gauntlet')),
+                                    'meadow', 'avenue', 'arches', 'hills', 'loop', 'needle', 'gears', 'ladder', 'chasm', 'gauntlet',
+                                    'skijump', 'ridge', 'bunny', 'nosedive', 'stairs')),
   rev        smallint not null default 1 check (rev between 1 and 99),
   bots       smallint not null check (bots between 0 and 5),
   skill      text not null check (skill in ('easy', 'normal', 'hard')),
@@ -34,6 +35,12 @@ alter table public.baller_scores drop constraint if exists baller_scores_map_che
 alter table public.baller_scores add constraint baller_scores_map_check check (map in ('park', 'crater', 'pillars', 'islands',
   'skypath', 'tower', 'zigzag', 'waves', 'clockwork', 'summit', 'downhill', 'tightrope', 'springs', 'serpent',
   'meadow', 'avenue', 'arches', 'hills', 'loop', 'needle', 'gears', 'ladder', 'chasm', 'gauntlet'));
+-- v36: fünf Extrem-Strecken (nur solo) – Prüfung der Karte erneuern
+alter table public.baller_scores drop constraint if exists baller_scores_map_check;
+alter table public.baller_scores add constraint baller_scores_map_check check (map in ('park', 'crater', 'pillars', 'islands',
+  'skypath', 'tower', 'zigzag', 'waves', 'clockwork', 'summit', 'downhill', 'tightrope', 'springs', 'serpent',
+  'meadow', 'avenue', 'arches', 'hills', 'loop', 'needle', 'gears', 'ladder', 'chasm', 'gauntlet',
+  'skijump', 'ridge', 'bunny', 'nosedive', 'stairs'));
 create index if not exists baller_scores_board  on public.baller_scores (kind, map, rev, bots, skill, value);
 
 -- Geister: beste Fahrt je Spieler, Strecke (mit Fassung) und Gerät, als JSON im Format von js/ghost.js (v1):
@@ -87,6 +94,8 @@ declare
     when 'springs' then 9000 when 'serpent' then 12000
     when 'meadow' then 5000 when 'avenue' then 6000 when 'arches' then 6000 when 'hills' then 7000 when 'loop' then 5500
     when 'needle' then 6500 when 'gears' then 5500 when 'ladder' then 5000 when 'chasm' then 6000 when 'gauntlet' then 8500
+    when 'skijump' then 18000 when 'ridge' then 15000 when 'bunny' then 22000
+    when 'nosedive' then 15000 when 'stairs' then 18000
   end;
 begin
   if not exists (select 1 from public.players where id = p_player) then
@@ -168,6 +177,8 @@ declare
     when 'springs' then 9000 when 'serpent' then 12000
     when 'meadow' then 5000 when 'avenue' then 6000 when 'arches' then 6000 when 'hills' then 7000 when 'loop' then 5500
     when 'needle' then 6500 when 'gears' then 5500 when 'ladder' then 5000 when 'chasm' then 6000 when 'gauntlet' then 8500
+    when 'skijump' then 18000 when 'ridge' then 15000 when 'bunny' then 22000
+    when 'nosedive' then 15000 when 'stairs' then 18000
   end;
   t numeric; ms int; n int; g jsonb; prev numeric := 0; x jsonb;
 begin

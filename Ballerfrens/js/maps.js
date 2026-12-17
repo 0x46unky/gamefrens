@@ -191,7 +191,8 @@ const MAPS = (() => {
   // gebauten Stücks (auf seiner Oberkante y). Richtungen: N = −z, O = +x, S = +z, W = −x.
   const DIRS = { N: [0, -1], O: [1, 0], S: [0, 1], W: [-1, 0] };
   function course(x, y, z, dir, palette = [C.north, C.east, C.south, C.west]) {
-    const c = { boxes: [], gates: [], spawns: [], pos: [x, z], y, dir: DIRS[dir], last: null, n: 0 };
+    // line: Fahrlinie (Mittelpunkte [x, y, z, hüpfen]) für den Testpiloten der Extrem-Strecken; hop: dort Dauerhüpfen
+    const c = { boxes: [], gates: [], spawns: [], pos: [x, z], y, dir: DIRS[dir], last: null, n: 0, line: [[x, y, z, 0]], hopOn: 0 };
     const right = () => [-c.dir[1], c.dir[0]];
     const yaw = () => Math.atan2(c.dir[0], c.dir[1]);
     const col = () => palette[c.n++ % palette.length];
@@ -201,7 +202,8 @@ const MAPS = (() => {
       const along = c.dir[0] !== 0;
       return plat(cx, top, cz, along ? len / 2 : w / 2, along ? w / 2 : len / 2, colr, thick);
     };
-    const advance = d => { c.pos = at(d); };
+    const mark = () => c.line.push([c.pos[0], c.y, c.pos[1], c.hopOn]);
+    const advance = d => { c.pos = at(d); mark(); };
     Object.assign(c, {
       /** Startfläche mit Startaufstellung (8 Plätze in zwei Reihen). */
       start(len = 7, w = 6) {
@@ -251,12 +253,13 @@ const MAPS = (() => {
       /** Trittsteine mit Lücke gap, Höhenschritt dy, seitlich versetzt (zig). */
       stones(n = 3, gap = 1.4, dy = 0, size = 2.4, zig = 1.0) {
         for (let i = 0; i < n; i++) {
-          advance(gap);
+          c.pos = at(gap);
           c.y += dy;
           const [cx, cz] = at(size / 2, (i % 2 ? 1 : -1) * zig);
           c.boxes.push(slab(cx, cz, c.y, size, size, C.stone, 0.8));
           c.last = { x: cx, z: cz, top: c.y };
-          advance(size);
+          c.line.push([cx, c.y, cz, c.hopOn]);
+          c.pos = at(size);
         }
         return c;
       },
@@ -267,7 +270,9 @@ const MAPS = (() => {
         c.last = { x: cx, z: cz, top: c.y };
         const r = right();
         c.dir = side === 'rechts' ? r : [-r[0], -r[1]];
+        c.line.push([cx, c.y, cz, c.hopOn]);
         c.pos = [cx + c.dir[0] * size / 2, cz + c.dir[1] * size / 2];
+        mark();
         return c;
       },
       /** Tor über der zuletzt gebauten Fläche. */
@@ -305,7 +310,25 @@ const MAPS = (() => {
         return c;
       },
       /** Seitlich versetzen (positiv = rechts): die nächste Fläche beginnt daneben. */
-      shift(side) { c.pos = at(0, side); return c; },
+      shift(side) { c.pos = at(0, side); mark(); return c; },
+      /** Sprungkette: Inseln (len lang, w breit) hinter den Lücken gaps, je dy höher – Tempo durch Hüpfen aufbauen. */
+      hops(gaps, len = 4, w = 3, dy = 0) {
+        for (const d of gaps) { advance(d); c.plat(len, w, dy, C.stone); }
+        return c;
+      },
+      /** Schräger Balken: endet side Meter seitlich versetzt (positiv = rechts), Breite w. */
+      diag(len, side, w = 1.2) {
+        const a = at(0), b = at(len, side);
+        const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
+        const top = c.y, thick = 0.8;
+        // 0,3 m in die Nachbarflächen hinein, damit kein Spalt an den Ecken bleibt
+        c.boxes.push({ c: [(a[0] + b[0]) / 2, top - thick / 2, (a[1] + b[1]) / 2], h: [w / 2, thick / 2, l / 2 + 0.3], yaw: Math.atan2(dx, dz), pitch: 0, col: C.stone });
+        c.last = { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, top };
+        c.pos = b; mark();
+        return c;
+      },
+      /** Ab hier Dauerhüpfen (Testpilot) an bzw. aus. */
+      hop(on = 1) { c.hopOn = on ? 1 : 0; c.line[c.line.length - 1][3] = c.hopOn; return c; },
       /** Treppe: n Stufen, je len lang und dy höher (dy bis etwa 1,1 m, sonst nur mit Anlauf). */
       steps(n = 4, dy = 0.9, len = 2.5, w = 4) {
         for (let i = 0; i < n; i++) c.plat(len, w, dy, i % 2 ? C.east : C.north);
@@ -850,6 +873,95 @@ const MAPS = (() => {
       .hurdles(8, 2, 2.6).ramp(8, -3, 2.4).gap(2.8).plat(4, 3, -1).lift(4, 3, 4.5).plat(4, 3).gate(2)
       .ferry(12, 2.4, 2.4, 4.5, 0.4).beam(8, 1.1).gap(1.4).shift(-1.6).beam(6, 1.1).gap(1.6).finish(5, 5)));
 
+  // ========== Extrem-Strecken (nur solo, ohne Computer-Bälle) ==========
+  // Schmale Balken und Sprünge, die nur mit Anlauf (voller Schwung ≈ 14 m/s) oder mit Tempo aus Dauerhüpfen
+  // (in der Luft beschleunigt der Ball weiter, 20 m/s und mehr) zu schaffen sind. Richtwerte auf gleicher Höhe:
+  // ohne Schwung ≈ 10 m Lücke, voller Schwung ≈ 14 m, gehüpft 16–20 m. Kein Wegenetz (keine Computer-Bälle).
+  // line: Fahrlinie für den Testpiloten (test/extreme.test.js).
+  const extreme = (id, name, c) => ({ ...track(id, name, c), level: 'extreme', extreme: true, noNav: true, line: c.line });
+
+  // ---------- Extrem: Schanzenflug ----------
+  // Steile Abfahrten, weite Flüge auf tiefer liegende Landeflächen, dazwischen schmale Balken.
+  const skijump = extreme('skijump', { de: 'Schanzenflug', en: 'Ski jump' },
+    course(0, 90, 0, 'N', [C.west, C.north, C.east, C.south])
+      .start()
+      .plat(3).ramp(24, -10, 3).plat(3, 3).gap(17).plat(14, 5, -3).gate()
+      .ramp(24, -10, 3).plat(3, 3).gap(19).plat(14, 5, -4).gate()
+      .beam(14, 1.2).ramp(20, -8, 1.2).plat(3, 1.2).gap(18).plat(14, 5, -3).gate()
+      .turn('links', 6)
+      .ramp(24, -10, 2.5).plat(3, 2.5).gap(19).plat(14, 5, -4).gate()
+      .beam(8, 1).diag(8, 2, 1).diag(8, -2, 1).plat(3, 3)
+      .ramp(24, -10, 2).plat(3, 2).gap(19).plat(14, 5, -4).gate()
+      .turn('rechts', 6)
+      .ramp(20, -8, 1.4).plat(3, 1.4).gap(17).plat(14, 5, -3).gate()
+      .stones(3, 2.5, -0.5, 2, 0.8).gap(2).plat(4, 3)
+      .ramp(24, -10, 3).plat(3, 3).gap(21).plat(6, 7, -5).finish());
+
+  // ---------- Extrem: Gratwanderung ----------
+  // Fast nur schmale Teile: Balken unter 1 m, schräge Stege, winzige Steine, enge Rampen und Hürden.
+  const ridge = extreme('ridge', { de: 'Gratwanderung', en: 'Ridge Walk' },
+    course(0, 10, 0, 'N', [C.east, C.west, C.north, C.south])
+      .start()
+      .plat(4).beam(14, 1).gap(2).beam(8, 0.9).plat(4, 3).gate()
+      .diag(10, 3, 1).diag(10, -3, 1).plat(4, 3).gate()
+      .stones(5, 1.6, 0, 1.4, 0.8).gap(1.6).plat(4, 3).ramp(10, 3, 1.2).plat(3, 3).gate()
+      .beam(10, 0.8).gap(3).beam(10, 0.8).gap(3).plat(4, 3)
+      .turn('rechts', 4)
+      .hurdles(12, 3, 1.4).ramp(10, -4, 1.2).plat(3, 3).gap(12).plat(6, 3, -1).gate()
+      .diag(8, -2.5, 0.9).diag(8, 2.5, 0.9).diag(8, -2.5, 0.9).plat(3, 3)
+      .stones(4, 2, 0.5, 1.4, 0.9).gap(2).finish());
+
+  // ---------- Extrem: Hasensprung ----------
+  // Tempo nur durch Hüpfen: lange Anlaufbahnen, dann Lücken, die mit vollem Schwung allein nicht reichen.
+  const bunny = extreme('bunny', { de: 'Hasensprung', en: 'Bunny hop' },
+    course(0, 5, 0, 'N', [C.north, C.south, C.west, C.east])
+      .start()
+      .hop().plat(45, 5).gap(16).hop(0).plat(16, 5).gate()
+      .hop().plat(40, 4).gap(17).hop(0).plat(16, 4).gate()
+      .turn('rechts', 6)
+      .hop().plat(45, 3).gap(17).hop(0).plat(16, 3).gate()
+      .beam(10, 1.2).hop().plat(40, 4).gap(14).hop(0).plat(16, 4, 1.2).gate()
+      .turn('links', 6)
+      .hop().plat(45, 3).gap(18).hop(0).plat(20, 4).gate()
+      .beam(12, 1.2).plat(4, 4)
+      .hop().plat(45, 4).gap(19).hop(0).plat(26, 5).gate()
+      .turn('rechts', 6)
+      .hop().plat(50, 4).gap(17).hop(0).finish(16, 7));
+
+  // ---------- Extrem: Sturzflug ----------
+  // Steil bergab auf schmalen Rampen, unten Lücken, die nur mit dem Schwung der Abfahrt reichen.
+  const nosedive = extreme('nosedive', { de: 'Sturzflug', en: 'Nosedive' },
+    course(0, 80, 0, 'N', [C.south, C.east, C.north, C.west])
+      .start()
+      .ramp(20, -9, 1.8).plat(3, 1.8).gap(15).plat(10, 4, -2).gate()
+      .ramp(20, -9, 1.5).beam(4, 1.2).gap(15).plat(10, 4, -2).gate()
+      .turn('rechts', 5)
+      .ramp(22, -10, 1.4).plat(2, 1.4).gap(17).plat(10, 4, -3).gate()
+      .beam(10, 1.2).ramp(14, -6, 1.2).beam(6, 1).gap(11).plat(8, 4, 1).gate()
+      .turn('links', 5)
+      .ramp(24, -10, 1.6).plat(3, 1.6).gap(18).plat(14, 5, -3).gate()
+      .beam(12, 1).diag(8, 2.5, 1).diag(8, -2.5, 1).plat(4, 3)
+      .turn('rechts', 5)
+      .ramp(20, -9, 1.2).beam(4, 1).gap(15).plat(12, 4, -2).gate()
+      .ramp(26, -11, 1.4).plat(3, 1.4).gap(19).plat(6, 7, -3).finish());
+
+  // ---------- Extrem: Wolkenstiege ----------
+  // Bergauf: Sprünge auf höhere Plattformen, nur mit Anlauf; dazwischen schmale Balken in der Höhe.
+  const stairs = extreme('stairs', { de: 'Wolkenstiege', en: 'Cloud Stairs' },
+    course(0, 0, 0, 'N', [C.tower, C.north, C.east, C.west])
+      .start()
+      .plat(28, 4).gap(10.5).plat(8, 4, 1.2).gate()
+      .beam(10, 1).plat(28, 3).gap(10.5).plat(8, 3, 1.2).gate()
+      .turn('rechts', 5)
+      .plat(30, 3).gap(10.5).plat(5, 3, 1.2).gap(8.5).plat(8, 3, 1.2).gate()
+      .diag(8, 2, 1).diag(8, -2, 1).plat(28, 3).gap(10.5).plat(6, 3, 1.2).gate()
+      .turn('links', 5)
+      .hop().plat(40, 4).gap(14).hop(0).plat(16, 4, 1.2).gate()
+      .beam(10, 0.9).plat(28, 3).gap(10.5).plat(8, 4, 1.2).gate()
+      .turn('rechts', 5)
+      .hop().plat(40, 3).gap(13.5).hop(0).plat(18, 4, 1.2).gate()
+      .diag(8, -2, 1).diag(8, 2, 1).plat(28, 3).gap(10.5).plat(5, 4, 1.2).finish());
+
   // ---------- Testgelände ----------
   // Zum Ausprobieren der Steuerung: eine 120 × 120 m große Fläche mit viel Platz und vereinzelten Blöcken zum
   // Draufspringen (verschiedene Höhen), Treppe, Rampe, Balken, Hürden, Sprungfeld. Vier Tore als Runde für Zeiten.
@@ -884,9 +996,10 @@ const MAPS = (() => {
   })();
 
   const list = [park, crater, pillars, islands, meadow, avenue, arches, hills, loop, skypath, tower, zigzag, waves, clockwork,
-    summit, downhill, tightrope, springs, serpent, needle, gears, ladder, chasm, gauntlet, testground];
+    summit, downhill, tightrope, springs, serpent, needle, gears, ladder, chasm, gauntlet, skijump, ridge, bunny, nosedive, stairs, testground];
   for (const m of list) fitRamps(m.boxes);
-  return { list, course, byId: id => list.find(m => m.id === id) || park, forMode: mode => list.filter(m => m.mode === mode) };
+  return { list, course, byId: id => list.find(m => m.id === id) || park, // solo = false: ohne Extrem-Strecken (die gibt es nur allein)
+    forMode: (mode, solo = true) => list.filter(m => m.mode === mode && (solo || !m.extreme)) };
 })();
 
 if (typeof module !== 'undefined') module.exports = MAPS;

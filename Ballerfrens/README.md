@@ -8,7 +8,7 @@ WebGL, ohne Bibliotheken. Deutsch/Englisch.
 
 ## Lokal starten
 Im Gamefrens-Ordner (eine Ebene höher): `python -m http.server 8000` und http://localhost:8000/Ballerfrens/ öffnen.
-Tests: `node test/engine.test.js` (Spiellogik), `node test/net.test.js` (Mehrspieler mit Verzögerung), `node test/ghost.test.js` (Geist).
+Tests: `node test/engine.test.js` (Spiellogik), `node test/net.test.js` (Mehrspieler mit Verzögerung), `node test/ghost.test.js` (Geist), `node test/extreme.test.js` (Extrem-Strecken).
 
 ## Steuerung
 - **Handy:** Menü, Lobby und Einstellungen gehen hochkant; gespielt wird quer. Beim Start schaltet das Spiel auf
@@ -40,7 +40,7 @@ und im Pausenmenü; 🔊 oben schaltet alles stumm.
 - **Karten:** Rennen – zum Einstieg fünf breite, leichte Strecken (Sonnenwiese, Wolkenallee, Brückenbogen, Hügelland,
   Rundkurs), dann Himmelspfad, Turmlauf, Zickzack, Wellenbahn,
   Uhrwerk, Gipfelsturm, Talfahrt, Seiltanz, Federweg, Schlangenpfad, zum Schluss fünf sehr schwere (Nadelöhr, Zahnrad,
-  Himmelsleiter, Abgrund, Feuerprobe) und das **Testgelände** (große Freifläche zum Ausprobieren der Steuerung, nicht in der Bestenliste); Arena – Wolkenpark, Kraterring, Säulenwald, Inselreich. Orange Plattformen bewegen sich (Fähren, Aufzüge, Schiebeplatten) – wer draufsteht, fährt mit.
+  Himmelsleiter, Abgrund, Feuerprobe), **Extrem** (nur solo, ohne Gegner) – Schanzenflug, Gratwanderung, Hasensprung, Sturzflug, Wolkenstiege: schmale Balken und Lücken, die nur mit Anlauf oder mit Tempo aus mehreren Sprüngen hintereinander reichen; und das **Testgelände** (große Freifläche zum Ausprobieren der Steuerung, nicht in der Bestenliste); Arena – Wolkenpark, Kraterring, Säulenwald, Inselreich. Orange Plattformen bewegen sich (Fähren, Aufzüge, Schiebeplatten) – wer draufsteht, fährt mit.
   Die Karte wählt man in einer eigenen Ansicht mit Vorschau (im Menü bzw. in der Lobby auf den Kartennamen tippen).
 - **Mehrspieler:** 2–8 Spieler, 3 Minuten; der Gastgeber kann mit Computer-Bällen auffüllen. Wer im Rennen im Ziel ist,
   schaut den anderen zu (◀ ▶ bzw. Pfeiltasten wechseln den Ball).

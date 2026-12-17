@@ -73,6 +73,19 @@ Freie Enden behalten 0,3 m Überstand. `engine.test.js` tastet alle Rampenenden 
 | Himmelsleiter | Rennen, sehr schwer | ≈ 110 m steil hinauf: 1 m hohe kurze Stufen, steigende Steine, zwei Sprungfelder auf kleine Absätze (5 Tore) |
 | Abgrund | Rennen, sehr schwer | ≈ 130 m weite Lücken (bis 3,2 m), nur mit Schwung: Rampen hinab, kleine Landeflächen (5 Tore) |
 | Feuerprobe | Rennen, sehr schwer | ≈ 180 m alles auf einmal: Balken, Pfosten, Fähre, Steine, Sprungfeld, Schiebeplatte, weite Lücke, Aufzug (6 Tore) |
+| Schanzenflug | Extrem | ≈ 470 m, 94 m bergab: lange Steilrampen, Flüge 17–21 m auf tiefere Landeflächen, schmale Balken und Rampen (7 Tore) |
+| Gratwanderung | Extrem | ≈ 200 m fast nur schmal: Balken 0,8–1 m, schräge Stege, Steine 1,4 m, enge Rampe und Hürden (5 Tore) |
+| Hasensprung | Extrem | ≈ 560 m flach: 40–50 m Anlaufbahnen, Lücken 14–19 m – nur mit Tempo aus Dauerhüpfen (7 Tore) |
+| Sturzflug | Extrem | ≈ 380 m, 78 m bergab auf Rampen 1,2–1,8 m breit, unten Lücken 11–19 m (7 Tore) |
+| Wolkenstiege | Extrem | ≈ 490 m bergauf: Sprünge 1,2 m höher über 10,5 m (Anlauf) bzw. 13,5–14 m (Hüpfen), schmale Balken dazwischen (8 Tore) |
+
+**Extrem-Strecken** (`extreme: true`, v36): nur solo, ohne Computer-Bälle und ohne Wegenetz, in der Lobby nicht wählbar
+(`MAPS.forMode(mode, false)`). Gemessene Sprungweiten (Absprung an der Kante, gleiche Höhe): 8 m/s ≈ 10,5 m, 14 m/s (voller
+Schwung) ≈ 14,5 m, 20 m/s ≈ 19 m, 28 m/s ≈ 25 m; 1,2 m höher: 8,5 / 12 / 15,5 m; 2 m tiefer: 13,5 / 18 / 23 m. Höher als
+≈ 1,2 m geht nicht sicher (Scheitel 1,84 m). Tempo über 14 m/s nur durch Hüpfen: In der Luft schiebt der Stick weiter
+(11 m/s²) bei kaum Luftwiderstand, am Boden bremst der Rollwiderstand sofort – der Absprung über eine Hüpf-Lücke muss
+direkt aus einer Landung kommen. Nach jedem Tor genug Anlauf (Neustart steht), nach schnellen Landungen ≥ 16 m Platz.
+Der Baukasten schreibt eine Fahrlinie (`line`, mit Hüpf-Markierung `.hop()`) für den Testpiloten in `test/extreme.test.js`.
 
 ## Mehrspieler-Ablauf
 1. Raum anlegen → 4-stelliger Code + Link (`?raum=ABCD`); Gastgeber = älteste Sitzung. Mehr als 8 schauen zu.
@@ -122,6 +135,7 @@ Freie Enden behalten 0,3 m Überstand. `engine.test.js` tastet alle Rampenenden 
     lassen die Kamera mitschwenken (nachführen nötig), nach hinten dreht sie nicht. (v20: festgehaltene Richtung, verworfen)
 8k. ✅ Direktere Steuerung (v24: Antrieb 48, Rollwiderstand 5,5, Anfahrschub `startBoost`; Höchsttempo gleich); Computer-Bälle mit eigener Abstimmung `RULES.bot`
 8m. ✅ Rampenübergänge ohne Kanten (v30): `fitRamps`, Baukasten-Rampen genau von Kante zu Kante, Test auf Kanten
+8n. ✅ Fünf Extrem-Strecken (v36), nur solo; Testpilot prüft schaffbar mit Anlauf/Hüpfen, nicht schaffbar ohne
 8l. ✅ Mehrspieler-Vorhersage mit Joystick-Richtung und Laufzeit (v25): Gastgeber sieht Mitspieler im Mittel 0,24 m statt 0,92 m daneben
 8g. ⬜ Uhr der beweglichen Plattformen im Mehrspieler an den Gastgeber angleichen (heute um die Netzverzögerung versetzt)
 9. ⬜ Spielwerte nach echten Runden abstimmen
@@ -155,5 +169,6 @@ js/app.js        Verbindet alles (Menü, Lobby, Countdown, Spielschleife, Ergebn
 test/engine.test.js  Node-Test der Spiellogik
 test/net.test.js     Node-Test des Mehrspieler-Abgleichs mit Verzögerung
 test/ghost.test.js   Node-Test des Geists (Aufzeichnung gegen echte Fahrt)
+test/extreme.test.js Node-Test der Extrem-Strecken (Testpilot mit und ohne Anlauf/Hüpfen)
 supabase/schema.sql  Tabelle und Funktionen der Bestenliste
 ```

@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 35; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 36; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -65,13 +65,17 @@
   setup.ghostPick = setup.ghostPick || {};
   const saveSetup = () => localStorage.setItem(SETUP_KEY, JSON.stringify(setup));
   const menuMap = () => setup.map[setup.gm];
-  const menuBots = () => (setup.gm === 'race' ? setup.raceBots : setup.bots);
+  // Extrem-Strecken nur solo und ohne Computer-Bälle (die schaffen Sprünge mit Anlauf oder Hüpf-Tempo nicht)
+  const isExtreme = id => !!MAPS.byId(id).extreme;
+  if (isExtreme(setup.mpMap.race)) setup.mpMap.race = 'skypath';
+  const menuBots = () => (setup.gm === 'race' ? (isExtreme(menuMap()) ? 0 : setup.raceBots) : setup.bots);
 
   let setupReady = false;
   const mapName = id => { const m = MAPS.byId(id); return m.name[lang] || m.name.en; };
 
   function showSetup() {
     document.body.classList.toggle('race', setup.gm === 'race');
+    document.body.classList.toggle('extreme', setup.gm === 'race' && isExtreme(menuMap()));
     document.querySelectorAll('[data-gm]').forEach(b => b.classList.toggle('active', b.dataset.gm === setup.gm));
     $('map-name').textContent = mapName(menuMap());
     setupReady = true;
@@ -916,7 +920,7 @@
     const chosen = ctx === 'lobby' ? setup.mpMap[gm] : setup.map[gm];
     const list = $('map-list');
     list.innerHTML = '';
-    const defs = MAPS.forMode(gm);
+    const defs = MAPS.forMode(gm, ctx !== 'lobby');
     // ready: erst nach dem Hinscrollen zur gewählten Karte folgt der Fokus dem Scrollen (beim Neuaufbau der Liste
     // meldet der Browser ein Scroll-Ereignis an Position 0 – sonst wäre beim ersten Öffnen immer Karte 1 aktiv)
     picker = { ctx, gm, focus: Math.max(0, defs.findIndex(d => d.id === chosen)), back: ctx === 'lobby' ? 'ov-lobby' : 'ov-menu', ready: false };
@@ -929,6 +933,7 @@
         + '<div class="mc-view"><canvas></canvas><span class="mc-hint"></span></div><div class="mc-info"></div>';
       el.querySelector('.mc-num').textContent = k + 1;
       el.querySelector('.mc-name').textContent = d.name[lang] || d.name.en;
+      if (d.extreme) el.classList.add('extreme');
       el.querySelector('.mc-pick').textContent = d.id === chosen ? '✓ ' + t('picked') : '';
       el.classList.toggle('chosen', d.id === chosen);
       el.querySelector('.mc-hint').textContent = t('tapToPick');
@@ -953,10 +958,11 @@
   function fillInfo(info, d) {
     const f = Preview.features(d);
     const tags = [];
+    if (d.extreme) tags.push(t('soloOnly'));
     if (d.level) {
       const sp = document.createElement('span');
       sp.className = 'mc-lvl-' + d.level;
-      sp.textContent = t(d.level === 'easy' ? 'lvlEasy' : 'lvlHard');
+      sp.textContent = t({ easy: 'lvlEasy', hard: 'lvlHard', extreme: 'lvlExtreme' }[d.level]);
       info.appendChild(sp);
     }
     if (d.mode === 'race') tags.push(`≈ ${Math.round(f.length / 10) * 10} m`, t('nGates', { n: f.gates }));
