@@ -76,7 +76,9 @@ button.danger { background: transparent; color: var(--pink); border-color: var(-
 .prm .lr { display: flex; gap: .3rem; }
 .prm .lr button { flex: 1; padding: .25rem; background: transparent; }
 .prm .lr button.active { background: var(--accent); color: var(--accent-ink); }
-.st-insert { display: flex; justify-content: flex-end; padding: 0 .6rem .5rem; }
+.st-insert { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .4rem; padding: .3rem 0 .2rem; }
+.st-insert .accent { margin-right: auto; }
+.steps li.dirty .st-name::after { content: ' •'; color: var(--gold); }
 
 /* Einblendungen */
 .sheet { position: fixed; inset: 0; z-index: 10; background: rgba(10, 6, 20, .7); display: flex; align-items: center; justify-content: center; padding: 1rem; }

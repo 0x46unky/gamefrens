@@ -17,7 +17,7 @@
       copied: 'Kopiert.', copyFail: 'Kopieren nicht möglich – bitte den Text markieren und kopieren.', copyCode: 'Code kopieren',
       importTitle: 'Code laden', importHint: 'Code einer geteilten Strecke einfügen (beginnt mit BF1.).', importGo: 'Laden',
       badCode: 'Das ist kein gültiger Strecken-Code.', imported: 'Strecke „{name}“ geladen.', untitled: 'Ohne Namen',
-      upHint: 'Höher als 1,2 m springt kein Ball', gateNote: 'Tor über der letzten Fläche',
+      upHint: 'Höher als 1,2 m springt kein Ball', gateNote: 'Tor über der letzten Fläche', apply: '✓ Übernehmen', discard: '↺ Verwerfen',
     },
     en: {
       toGame: '‹ To the game', title: 'Track editor', new: 'New', copy: 'Copy', del: 'Delete', name: 'Name', undo: 'Undo',
@@ -30,7 +30,7 @@
       copied: 'Copied.', copyFail: 'Copying failed – please select the text and copy it.', copyCode: 'Copy code',
       importTitle: 'Load code', importHint: 'Paste the code of a shared track (starts with BF1.).', importGo: 'Load',
       badCode: 'That is not a valid track code.', imported: 'Track “{name}” loaded.', untitled: 'Untitled',
-      upHint: 'No ball jumps higher than 1.2 m', gateNote: 'gate above the last surface',
+      upHint: 'No ball jumps higher than 1.2 m', gateNote: 'gate above the last surface', apply: '✓ Apply', discard: '↺ Discard',
     },
   };
   const t = (k, v = {}) => (TX[lang][k] || TX.en[k] || k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
@@ -41,7 +41,10 @@
   let def = null;            // aufgebaute Karte
   let sel = -1;              // gewählter Baustein (Index in steps), -1 = keiner
   let history = [];          // Rückgängig: frühere Fassungen (JSON)
-  let dragSnap = null;       // Fassung vor dem Ziehen eines Reglers
+  let dragSnap = null;       // Fassung vor dem Ändern des Namens
+  // Bearbeitung des gewählten Bausteins: Werte wirken sofort in der Vorschau; „Übernehmen“ (oder ein anderer Baustein)
+  // behält sie als einen Rückgängig-Schritt, „Verwerfen“ stellt den Baustein wie vor dem Öffnen wieder her.
+  let edit = null;           // { i, orig: Baustein vorher (JSON), snap: Fassung vorher }
 
   const snapshot = () => JSON.stringify({ steps: track.steps, name: track.name, sel });
   function pushHistory(s = snapshot()) {
@@ -50,11 +53,32 @@
     if (history.length > 80) history.shift();
     $('btn-undo').disabled = false;
   }
+  const editDirty = () => !!edit && JSON.stringify(track.steps[edit.i]) !== edit.orig;
+  /** Bearbeitung abschließen und Änderungen behalten (ein Rückgängig-Schritt). */
+  function applyEdit() {
+    if (editDirty()) pushHistory(edit.snap);
+    edit = null;
+  }
+  /** Bearbeitung verwerfen: Baustein wie vor dem Öffnen. */
+  function discardEdit() {
+    if (!edit) return;
+    track.steps[edit.i] = JSON.parse(edit.orig);
+    edit = null; sel = -1;
+    commit();
+  }
+  /** Baustein i zum Bearbeiten öffnen (-1 = keinen); offene Bearbeitung vorher übernehmen. */
+  function setSel(i) {
+    applyEdit();
+    sel = i;
+    edit = i >= 0 && track.steps[i] ? { i, orig: JSON.stringify(track.steps[i]), snap: snapshot() } : null;
+  }
   function undo() {
+    if (editDirty()) { discardEdit(); return; }
+    edit = null;
     const s = history.pop();
     if (!s) return;
     const o = JSON.parse(s);
-    track.steps = o.steps; track.name = o.name; sel = Math.min(o.sel, track.steps.length - 1);
+    track.steps = o.steps; track.name = o.name; setSel(Math.min(o.sel, track.steps.length - 1));
     $('name').value = track.name;
     commit(true);
     $('btn-undo').disabled = !history.length;
@@ -70,7 +94,7 @@
   function open(id) {
     const x = Custom.get(id);
     if (!x) return false;
-    track = x; sel = -1; history = []; $('btn-undo').disabled = true;
+    track = x; sel = -1; edit = null; history = []; $('btn-undo').disabled = true;
     localStorage.setItem(LAST_KEY, id);
     window.history.replaceState(null, "", `?id=${id}`);
     $('name').value = track.name;
@@ -94,10 +118,12 @@
 
   /** Nach jeder Änderung: speichern, neu aufbauen, anzeigen. */
   function commit(rebuildList = true) {
-    track = Custom.save(track);
+    // dasselbe Objekt behalten (die Regler schreiben in track.steps), gespeichert wird eine bereinigte Kopie
+    track.id = Custom.save(track).id;
     def = Custom.build(track);
     fillSelect();
     if (rebuildList) renderList(); else renderSums();
+    editButtons();
     draw();
     const f = Preview.features(def);
     $('info').textContent = t('info', { len: Math.round(f.length / 10) * 10, gates: def.gates.length, n: track.steps.length });
@@ -164,13 +190,14 @@
     li.querySelector('.st-sum').textContent = summary(s);
     li.querySelector('[data-a=up]').disabled = i === 0;
     li.querySelector('[data-a=down]').disabled = i === track.steps.length - 1;
-    li.querySelector('.st-main').addEventListener('click', () => { sel = sel === i ? -1 : i; renderList(); draw(); });
+    li.querySelector('.st-main').addEventListener('click', () => { setSel(sel === i ? -1 : i); commit(); });
     li.querySelector('[data-a=up]').addEventListener('click', () => move(i, -1));
     li.querySelector('[data-a=down]').addEventListener('click', () => move(i, 1));
     li.querySelector('[data-a=del]').addEventListener('click', () => {
+      applyEdit();
       pushHistory();
       track.steps.splice(i, 1);
-      if (sel >= track.steps.length || sel === i) sel = -1; else if (sel > i) sel--;
+      setSel(sel >= track.steps.length || sel === i ? -1 : sel > i ? sel - 1 : sel);
       commit();
     });
     if (i === sel) li.appendChild(params(s, i));
@@ -179,9 +206,10 @@
   function move(i, d) {
     const j = i + d;
     if (j < 0 || j >= track.steps.length) return;
+    applyEdit();
     pushHistory();
     [track.steps[i], track.steps[j]] = [track.steps[j], track.steps[i]];
-    if (sel === i) sel = j; else if (sel === j) sel = i;
+    setSel(sel === i ? j : sel === j ? i : sel);
     commit();
   }
 
@@ -202,7 +230,7 @@
           const b = document.createElement('button');
           b.type = 'button'; b.textContent = t(k2);
           b.classList.toggle('active', s[k + 1] === v);
-          b.addEventListener('click', () => { pushHistory(); s[k + 1] = v; commit(); });
+          b.addEventListener('click', () => { track.steps[i][k + 1] = v; commit(); });
           lr.appendChild(b);
         }
         row.appendChild(lr);
@@ -211,15 +239,14 @@
         const r = document.createElement('input');
         r.type = 'range'; r.min = q[3]; r.max = q[4]; r.step = q[5]; r.value = s[k + 1];
         const out = document.createElement('output');
-        const show = () => { out.textContent = `${num(s[k + 1])}${q[7] ? ' ' + q[7] : ''}`; };
+        const show = () => { out.textContent = `${num(track.steps[i][k + 1])}${q[7] ? ' ' + q[7] : ''}`; };
         show();
         r.addEventListener('input', () => {
-          if (!dragSnap) dragSnap = snapshot();
-          s[k + 1] = Math.round(Number(r.value) * 100) / 100;
+          track.steps[i][k + 1] = Math.round(Number(r.value) * 100) / 100;
           show();
           commit(false);
+          editButtons();
         });
-        r.addEventListener('change', () => { if (dragSnap) pushHistory(dragSnap); dragSnap = null; });
         row.appendChild(r);
         row.appendChild(out);
       }
@@ -234,12 +261,25 @@
     }
     const ins = document.createElement('div');
     ins.className = 'st-insert';
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'small accent'; b.textContent = t('insertHere');
-    b.addEventListener('click', openPalette);
-    ins.appendChild(b);
+    const mk = (cls, key, fn) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = cls; b.textContent = t(key); b.dataset.e = key;
+      b.addEventListener('click', fn);
+      ins.appendChild(b);
+    };
+    mk('small accent', 'insertHere', openPalette);
+    mk('small', 'discard', discardEdit);
+    mk('small primary', 'apply', () => { setSel(-1); commit(); });
     box.appendChild(ins);
     return box;
+  }
+
+  /** Verwerfen nur, wenn etwas geändert wurde; geänderter Baustein markiert. */
+  function editButtons() {
+    const d = editDirty();
+    document.querySelectorAll('[data-e=discard]').forEach(b => { b.disabled = !d; });
+    document.querySelectorAll('#steps li.sel').forEach(li => li.classList.toggle('dirty', d));
+    $('btn-undo').disabled = !history.length && !d;
   }
 
   // ---------- Bausteine einfügen ----------
@@ -255,10 +295,11 @@
       b.querySelector('b').textContent = sp.icon;
       b.querySelector('span').textContent = sp[lang] || sp.en;
       b.addEventListener('click', () => {
+        applyEdit();
         pushHistory();
         const at = sel >= 0 ? sel + 1 : track.steps.length;
         track.steps.splice(at, 0, Custom.cleanStep([k]));
-        sel = at;
+        setSel(at);
         closeSheets();
         commit();
         const li = document.querySelector(`#steps li[data-i="${at}"]`);
