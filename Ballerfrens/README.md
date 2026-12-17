@@ -8,7 +8,7 @@ WebGL, ohne Bibliotheken. Deutsch/Englisch.
 
 ## Lokal starten
 Im Gamefrens-Ordner (eine Ebene höher): `python -m http.server 8000` und http://localhost:8000/Ballerfrens/ öffnen.
-Tests: `node test/engine.test.js` (Spiellogik), `node test/net.test.js` (Mehrspieler mit Verzögerung), `node test/ghost.test.js` (Geist), `node test/extreme.test.js` (Extrem-Strecken).
+Tests: `node test/engine.test.js` (Spiellogik), `node test/net.test.js` (Mehrspieler mit Verzögerung), `node test/ghost.test.js` (Geist), `node test/extreme.test.js` (Extrem-Strecken), `node test/custom.test.js` (eigene Strecken).
 
 ## Steuerung
 - **Handy:** Menü, Lobby und Einstellungen gehen hochkant; gespielt wird quer. Beim Start schaltet das Spiel auf
@@ -44,6 +44,10 @@ und im Pausenmenü; 🔊 oben schaltet alles stumm.
   Die Karte wählt man in einer eigenen Ansicht mit Vorschau (im Menü bzw. in der Lobby auf den Kartennamen tippen).
 - **Mehrspieler:** 2–8 Spieler, 3 Minuten; der Gastgeber kann mit Computer-Bällen auffüllen. Wer im Rennen im Ziel ist,
   schaut den anderen zu (◀ ▶ bzw. Pfeiltasten wechseln den Ball).
+- **Strecken-Editor:** im Menü „🛠 Strecken-Editor“ (oder direkt https://0x46unky.github.io/gamefrens/Ballerfrens/editor/).
+  Eigene Rennstrecken aus Bausteinen bauen (Flächen, Lücken, Rampen, Kurven, Tore, Steine, Fähren, Aufzüge …), mit
+  Vorschau, Probefahrt und Rückgängig. Gespeichert im Browser, teilbar per Code oder Link; spielbar solo, mit
+  Computer-Bällen und im Mehrspieler. Bestzeit und Geist bleiben im Browser.
 - **Online-Bestenliste:** im Menü „🏆 Bestenliste“. Rennen: Bestzeit je Strecke; Arena: meiste Punkte je Karte,
   Gegnerzahl und Stärke. Es zählen Solo-Runden. Mitmachen mit Namen; derselbe Spieler-Code gilt in allen Gamefrens-Spielen.
   Hinter jedem Eintrag steht 📱 (Handy) oder 🖥️ (PC): eine gemeinsame Liste, aber je Spieler ein Eintrag pro Gerät.

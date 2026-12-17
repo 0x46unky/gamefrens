@@ -1,0 +1,368 @@
+// Strecken-Editor: Strecke als Liste von Bausteinen (Streckenbaukasten), Vorschau sofort, Probefahrt im Spiel,
+// Speichern im Browser (js/custom.js), Teilen per Code oder Link.
+(() => {
+  const $ = id => document.getElementById(id);
+  const LANG_KEY = 'frens.lang', LAST_KEY = 'baller.custom.last';
+  let lang = localStorage.getItem(LANG_KEY) || ((navigator.language || '').toLowerCase().startsWith('de') ? 'de' : 'en');
+
+  const TX = {
+    de: {
+      toGame: '‹ Zum Spiel', title: 'Strecken-Editor', new: 'Neu', copy: 'Kopie', del: 'Löschen', name: 'Name', undo: 'Rückgängig',
+      add: '+ Baustein', share: 'Teilen', import: 'Code laden', drive: '▶ Probefahren', addTitle: 'Baustein einfügen', cancel: 'Abbrechen',
+      close: 'Schließen', copyLink: 'Link kopieren', start: 'Start', finish: 'Ziel', startSum: 'Startfläche mit 8 Plätzen',
+      finishSum: 'Zielfläche mit goldenem Tor', insertAfter: 'Einfügen nach {n}. {name}', insertEnd: 'Einfügen am Ende',
+      insertHere: '+ danach einfügen', left: 'links', right: 'rechts', info: '≈ {len} m · {gates} Tore · {n} Bausteine',
+      full: 'Höchstens {n} Bausteine.', newName: 'Meine Strecke {n}', copyOf: '{name} (Kopie)', confirmDel: '„{name}“ wirklich löschen?',
+      shareTitle: 'Strecke teilen', shareHint: 'Diesen Code oder den Link weitergeben – wer ihn öffnet, bekommt eine eigene Kopie der Strecke.',
+      copied: 'Kopiert.', copyFail: 'Kopieren nicht möglich – bitte den Text markieren und kopieren.', copyCode: 'Code kopieren',
+      importTitle: 'Code laden', importHint: 'Code einer geteilten Strecke einfügen (beginnt mit BF1.).', importGo: 'Laden',
+      badCode: 'Das ist kein gültiger Strecken-Code.', imported: 'Strecke „{name}“ geladen.', untitled: 'Ohne Namen',
+      upHint: 'Höher als 1,2 m springt kein Ball', gateNote: 'Tor über der letzten Fläche',
+    },
+    en: {
+      toGame: '‹ To the game', title: 'Track editor', new: 'New', copy: 'Copy', del: 'Delete', name: 'Name', undo: 'Undo',
+      add: '+ Piece', share: 'Share', import: 'Load code', drive: '▶ Test drive', addTitle: 'Insert piece', cancel: 'Cancel',
+      close: 'Close', copyLink: 'Copy link', start: 'Start', finish: 'Finish', startSum: 'start area with 8 slots',
+      finishSum: 'finish area with golden gate', insertAfter: 'Insert after {n}. {name}', insertEnd: 'Insert at the end',
+      insertHere: '+ insert after', left: 'left', right: 'right', info: '≈ {len} m · {gates} gates · {n} pieces',
+      full: 'At most {n} pieces.', newName: 'My track {n}', copyOf: '{name} (copy)', confirmDel: 'Really delete “{name}”?',
+      shareTitle: 'Share track', shareHint: 'Pass on this code or the link – whoever opens it gets their own copy of the track.',
+      copied: 'Copied.', copyFail: 'Copying failed – please select the text and copy it.', copyCode: 'Copy code',
+      importTitle: 'Load code', importHint: 'Paste the code of a shared track (starts with BF1.).', importGo: 'Load',
+      badCode: 'That is not a valid track code.', imported: 'Track “{name}” loaded.', untitled: 'Untitled',
+      upHint: 'No ball jumps higher than 1.2 m', gateNote: 'gate above the last surface',
+    },
+  };
+  const t = (k, v = {}) => (TX[lang][k] || TX.en[k] || k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+  const num = v => (lang === 'de' ? String(v).replace('.', ',') : String(v));
+
+  // ---------- Zustand ----------
+  let track = null;          // { id, name, steps }
+  let def = null;            // aufgebaute Karte
+  let sel = -1;              // gewählter Baustein (Index in steps), -1 = keiner
+  let history = [];          // Rückgängig: frühere Fassungen (JSON)
+  let dragSnap = null;       // Fassung vor dem Ziehen eines Reglers
+
+  const snapshot = () => JSON.stringify({ steps: track.steps, name: track.name, sel });
+  function pushHistory(s = snapshot()) {
+    if (history[history.length - 1] === s) return;
+    history.push(s);
+    if (history.length > 80) history.shift();
+    $('btn-undo').disabled = false;
+  }
+  function undo() {
+    const s = history.pop();
+    if (!s) return;
+    const o = JSON.parse(s);
+    track.steps = o.steps; track.name = o.name; sel = Math.min(o.sel, track.steps.length - 1);
+    $('name').value = track.name;
+    commit(true);
+    $('btn-undo').disabled = !history.length;
+  }
+
+  // ---------- Strecken laden / anlegen ----------
+  function nextName() {
+    const names = new Set(Custom.all().map(x => x.name));
+    let n = 1;
+    while (names.has(t('newName', { n }))) n++;
+    return t('newName', { n });
+  }
+  function open(id) {
+    const x = Custom.get(id);
+    if (!x) return false;
+    track = x; sel = -1; history = []; $('btn-undo').disabled = true;
+    localStorage.setItem(LAST_KEY, id);
+    window.history.replaceState(null, "", `?id=${id}`);
+    $('name').value = track.name;
+    commit(true);
+    return true;
+  }
+  function create(steps = Custom.defaultSteps(), name = nextName()) {
+    const x = Custom.save({ id: Custom.newId(), name, steps });
+    open(x.id);
+  }
+  function fillSelect() {
+    const s = $('track');
+    s.innerHTML = '';
+    for (const x of Custom.all()) {
+      const o = document.createElement('option');
+      o.value = x.id; o.textContent = x.name || t('untitled');
+      s.appendChild(o);
+    }
+    if (track) s.value = track.id;
+  }
+
+  /** Nach jeder Änderung: speichern, neu aufbauen, anzeigen. */
+  function commit(rebuildList = true) {
+    track = Custom.save(track);
+    def = Custom.build(track);
+    fillSelect();
+    if (rebuildList) renderList(); else renderSums();
+    draw();
+    const f = Preview.features(def);
+    $('info').textContent = t('info', { len: Math.round(f.length / 10) * 10, gates: def.gates.length, n: track.steps.length });
+  }
+
+  // ---------- Vorschau ----------
+  let anim = 0;
+  function draw(now = performance.now()) {
+    const span = sel >= 0 ? def.spans[sel] : null;
+    Preview.draw($('pv'), def, now / 1000, { hi: span && span[1] > span[0] ? span : null });
+  }
+  function loop(now) {
+    if (def && def.boxes.some(b => b.move)) draw(now);
+    anim = requestAnimationFrame(loop);
+  }
+
+  // ---------- Bausteinliste ----------
+  const specOf = s => Custom.SPEC[s[0]];
+  const label = s => specOf(s)[lang] || specOf(s).en;
+  function summary(s) {
+    const sp = specOf(s);
+    if (s[0] === 'gate') return t('gateNote');
+    return sp.p.map((q, i) => {
+      const v = s[i + 1];
+      if (q[0] === 'dy' && v === 0 && s[0] === 'plat') return null;
+      if (q[7] === 'lr') return v < 0 ? t('left') : t('right');
+      const sign = q[0] === 'dy' || q[0] === 'side' ? (v > 0 ? '+' : '') : '';
+      return `${sign}${num(v)}${q[7] ? ' ' + q[7] : ''}`;
+    }).filter(Boolean).join(' · ');
+  }
+
+  function renderList() {
+    const ol = $('steps');
+    ol.innerHTML = '';
+    ol.appendChild(fixedRow(t('start'), '⚑', t('startSum')));
+    track.steps.forEach((s, i) => ol.appendChild(stepRow(s, i)));
+    ol.appendChild(fixedRow(t('finish'), '🏁', t('finishSum')));
+  }
+  function renderSums() {
+    document.querySelectorAll('#steps li[data-i]').forEach(li => {
+      li.querySelector('.st-sum').textContent = summary(track.steps[+li.dataset.i]);
+    });
+  }
+  function fixedRow(name, icon, sum) {
+    const li = document.createElement('li');
+    li.className = 'fixed';
+    li.innerHTML = '<div class="st-head"><div class="st-main"><span class="st-num"></span><span class="st-icon"></span><span class="st-name"></span><span class="st-sum"></span></div></div>';
+    li.querySelector('.st-icon').textContent = icon;
+    li.querySelector('.st-name').textContent = name;
+    li.querySelector('.st-sum').textContent = sum;
+    return li;
+  }
+  function stepRow(s, i) {
+    const li = document.createElement('li');
+    li.dataset.i = i;
+    li.classList.toggle('sel', i === sel);
+    li.innerHTML = '<div class="st-head"><button type="button" class="st-main"><span class="st-num"></span><span class="st-icon"></span>'
+      + '<span class="st-name"></span><span class="st-sum"></span></button><span class="st-ctl">'
+      + '<button type="button" data-a="up" aria-label="↑">▲</button><button type="button" data-a="down" aria-label="↓">▼</button>'
+      + '<button type="button" data-a="del" aria-label="✕">✕</button></span></div>';
+    li.querySelector('.st-num').textContent = i + 1;
+    li.querySelector('.st-icon').textContent = specOf(s).icon;
+    li.querySelector('.st-name').textContent = label(s);
+    li.querySelector('.st-sum').textContent = summary(s);
+    li.querySelector('[data-a=up]').disabled = i === 0;
+    li.querySelector('[data-a=down]').disabled = i === track.steps.length - 1;
+    li.querySelector('.st-main').addEventListener('click', () => { sel = sel === i ? -1 : i; renderList(); draw(); });
+    li.querySelector('[data-a=up]').addEventListener('click', () => move(i, -1));
+    li.querySelector('[data-a=down]').addEventListener('click', () => move(i, 1));
+    li.querySelector('[data-a=del]').addEventListener('click', () => {
+      pushHistory();
+      track.steps.splice(i, 1);
+      if (sel >= track.steps.length || sel === i) sel = -1; else if (sel > i) sel--;
+      commit();
+    });
+    if (i === sel) li.appendChild(params(s, i));
+    return li;
+  }
+  function move(i, d) {
+    const j = i + d;
+    if (j < 0 || j >= track.steps.length) return;
+    pushHistory();
+    [track.steps[i], track.steps[j]] = [track.steps[j], track.steps[i]];
+    if (sel === i) sel = j; else if (sel === j) sel = i;
+    commit();
+  }
+
+  /** Regler für die Werte des gewählten Bausteins. */
+  function params(s, i) {
+    const box = document.createElement('div');
+    box.className = 'st-params';
+    specOf(s).p.forEach((q, k) => {
+      const row = document.createElement('label');
+      row.className = 'prm';
+      const name = document.createElement('span');
+      name.textContent = lang === 'de' ? q[1] : q[2];
+      row.appendChild(name);
+      if (q[7] === 'lr') {
+        const lr = document.createElement('div');
+        lr.className = 'lr';
+        for (const [v, k2] of [[-1, 'left'], [1, 'right']]) {
+          const b = document.createElement('button');
+          b.type = 'button'; b.textContent = t(k2);
+          b.classList.toggle('active', s[k + 1] === v);
+          b.addEventListener('click', () => { pushHistory(); s[k + 1] = v; commit(); });
+          lr.appendChild(b);
+        }
+        row.appendChild(lr);
+        row.appendChild(document.createElement('span'));
+      } else {
+        const r = document.createElement('input');
+        r.type = 'range'; r.min = q[3]; r.max = q[4]; r.step = q[5]; r.value = s[k + 1];
+        const out = document.createElement('output');
+        const show = () => { out.textContent = `${num(s[k + 1])}${q[7] ? ' ' + q[7] : ''}`; };
+        show();
+        r.addEventListener('input', () => {
+          if (!dragSnap) dragSnap = snapshot();
+          s[k + 1] = Math.round(Number(r.value) * 100) / 100;
+          show();
+          commit(false);
+        });
+        r.addEventListener('change', () => { if (dragSnap) pushHistory(dragSnap); dragSnap = null; });
+        row.appendChild(r);
+        row.appendChild(out);
+      }
+      box.appendChild(row);
+    });
+    if (s[0] === 'plat' || s[0] === 'pad') {
+      const hint = document.createElement('p');
+      hint.className = 'muted small';
+      hint.style.margin = '0';
+      hint.textContent = t('upHint');
+      box.appendChild(hint);
+    }
+    const ins = document.createElement('div');
+    ins.className = 'st-insert';
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'small accent'; b.textContent = t('insertHere');
+    b.addEventListener('click', openPalette);
+    ins.appendChild(b);
+    box.appendChild(ins);
+    return box;
+  }
+
+  // ---------- Bausteine einfügen ----------
+  function openPalette() {
+    if (track.steps.length >= Custom.MAX_STEPS) { alert(t('full', { n: Custom.MAX_STEPS })); return; }
+    $('palette-where').textContent = sel >= 0 ? t('insertAfter', { n: sel + 1, name: label(track.steps[sel]) }) : t('insertEnd');
+    const grid = $('palette-grid');
+    grid.innerHTML = '';
+    for (const k of Custom.ORDER) {
+      const sp = Custom.SPEC[k], b = document.createElement('button');
+      b.type = 'button';
+      b.innerHTML = '<b></b><span></span>';
+      b.querySelector('b').textContent = sp.icon;
+      b.querySelector('span').textContent = sp[lang] || sp.en;
+      b.addEventListener('click', () => {
+        pushHistory();
+        const at = sel >= 0 ? sel + 1 : track.steps.length;
+        track.steps.splice(at, 0, Custom.cleanStep([k]));
+        sel = at;
+        closeSheets();
+        commit();
+        const li = document.querySelector(`#steps li[data-i="${at}"]`);
+        if (li) li.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      });
+      grid.appendChild(b);
+    }
+    $('palette').classList.remove('hidden');
+  }
+  function closeSheets() { document.querySelectorAll('.sheet').forEach(s => s.classList.add('hidden')); }
+  document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeSheets));
+  document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s) closeSheets(); }));
+
+  // ---------- Teilen und Code laden ----------
+  const shareLink = code => `${location.origin}${location.pathname}?code=${code}`;
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); $('share-msg').textContent = t('copied'); }
+    catch (_) { $('share-text').select(); $('share-msg').textContent = t('copyFail'); }
+  }
+  function openShare() {
+    const code = Custom.encode(track);
+    $('share-title').textContent = t('shareTitle');
+    $('share-hint').textContent = t('shareHint');
+    $('share-text').value = code; $('share-text').readOnly = true;
+    $('share-msg').textContent = '';
+    $('share-link').classList.remove('hidden');
+    $('share-link').onclick = () => copy(shareLink(code));
+    $('share-go').textContent = t('copyCode');
+    $('share-go').onclick = () => copy(code);
+    $('share').classList.remove('hidden');
+  }
+  function openImport() {
+    $('share-title').textContent = t('importTitle');
+    $('share-hint').textContent = t('importHint');
+    $('share-text').value = ''; $('share-text').readOnly = false;
+    $('share-msg').textContent = '';
+    $('share-link').classList.add('hidden');
+    $('share-go').textContent = t('importGo');
+    $('share-go').onclick = () => { if (importCode($('share-text').value)) closeSheets(); };
+    $('share').classList.remove('hidden');
+    $('share-text').focus();
+  }
+  function importCode(code) {
+    const x = Custom.decode(code);
+    if (!x) { $('share-msg').textContent = t('badCode'); return false; }
+    const names = new Set(Custom.all().map(y => y.name));
+    let name = x.name || t('untitled');
+    if (names.has(name)) name = t('copyOf', { name }).slice(0, 24);
+    create(x.steps, name);
+    toast(t('imported', { name }));
+    return true;
+  }
+  function toast(msg) { $('info').textContent = msg; setTimeout(() => commit(false), 2500); }
+
+  // ---------- Knöpfe ----------
+  $('track').addEventListener('change', e => open(e.target.value));
+  $('btn-new').addEventListener('click', () => create());
+  $('btn-copy').addEventListener('click', () => create(JSON.parse(JSON.stringify(track.steps)), t('copyOf', { name: track.name || t('untitled') }).slice(0, 24)));
+  $('btn-del').addEventListener('click', () => {
+    if (!confirm(t('confirmDel', { name: track.name || t('untitled') }))) return;
+    Custom.remove(track.id);
+    const rest = Custom.all();
+    if (rest.length) open(rest[0].id); else create();
+  });
+  $('name').addEventListener('focus', () => { dragSnap = snapshot(); });
+  $('name').addEventListener('input', () => { track.name = $('name').value; commit(false); });
+  $('name').addEventListener('change', () => { if (dragSnap) pushHistory(dragSnap); dragSnap = null; });
+  $('btn-undo').addEventListener('click', undo);
+  $('btn-add').addEventListener('click', openPalette);
+  $('btn-share').addEventListener('click', openShare);
+  $('btn-import').addEventListener('click', openImport);
+  $('btn-drive').addEventListener('click', () => {
+    Custom.save(track);
+    location.href = `../?track=${track.id}`;
+  });
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'z' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); undo(); }
+    if (e.key === 'Escape') closeSheets();
+  });
+  window.addEventListener('resize', () => def && draw());
+
+  // ---------- Sprache ----------
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+    document.querySelectorAll('[data-t-title]').forEach(el => { el.title = t(el.dataset.tTitle); });
+    document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+    document.title = `Ballerfrens · ${t('title')}`;
+    if (track) commit();
+  }
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+    lang = b.dataset.lang; localStorage.setItem(LANG_KEY, lang); applyLang();
+  }));
+
+  // ---------- Start ----------
+  applyLang();
+  const q = new URLSearchParams(location.search);
+  const code = q.get('code');
+  if (code && Custom.decode(code)) {
+    importCode(code);
+  } else if (!open(q.get('id')) && !open(localStorage.getItem(LAST_KEY))) {
+    const first = Custom.all()[0];
+    if (!first || !open(first.id)) create();
+  }
+  $('btn-undo').disabled = !history.length;
+  anim = requestAnimationFrame(loop);
+})();

@@ -87,6 +87,15 @@ Schwung) ≈ 14,5 m, 20 m/s ≈ 19 m, 28 m/s ≈ 25 m; 1,2 m höher: 8,5 / 12 / 
 direkt aus einer Landung kommen. Nach jedem Tor genug Anlauf (Neustart steht), nach schnellen Landungen ≥ 16 m Platz.
 Der Baukasten schreibt eine Fahrlinie (`line`, mit Hüpf-Markierung `.hop()`) für den Testpiloten in `test/extreme.test.js`.
 
+## Strecken-Editor (`editor/`, `js/custom.js`)
+Eigene Strecke = `{ id: 'u…', name, steps: [['plat', 6, 4, 0], ['gap', 2], …] }` – jeder Baustein ist ein Aufruf des
+Streckenbaukastens (`Custom.SPEC`: Werte, Bereiche, Standard); Start und Ziel setzt `Custom.build` selbst, danach `fitRamps`.
+Beim Aufbau wird jeder Wert auf seinen Bereich begrenzt (auch aus fremden Codes), höchstens 120 Bausteine.
+Gespeichert in `localStorage['baller.custom']`; `Custom.sync()` trägt sie beim Spielstart vor dem Testgelände in `MAPS.list`
+ein (`level: 'custom'`). Fassung `rev` = Prüfsumme der Bausteine (Bestzeit und Geist je Fassung). Nicht online (`offline()`
+in app.js wie das Testgelände). Teilen: `BF1.` + Base64url von `{ n, s }`, Link `editor/?code=…`. Probefahrt: `?track=<id>`.
+Mehrspieler: das Start-Paket enthält `track` (die Bausteine), die anderen bauen sie mit `Custom.register` nach.
+
 ## Mehrspieler-Ablauf
 1. Raum anlegen → 4-stelliger Code + Link (`?raum=ABCD`); Gastgeber = älteste Sitzung. Mehr als 8 schauen zu.
 2. `start` (Gastgeber → alle): Seed, Spielerliste, Anzahl/Stärke der Computer-Bälle, Dauer. 3 s Countdown.
@@ -136,6 +145,9 @@ Der Baukasten schreibt eine Fahrlinie (`line`, mit Hüpf-Markierung `.hop()`) f�
 8k. ✅ Direktere Steuerung (v24: Antrieb 48, Rollwiderstand 5,5, Anfahrschub `startBoost`; Höchsttempo gleich); Computer-Bälle mit eigener Abstimmung `RULES.bot`
 8m. ✅ Rampenübergänge ohne Kanten (v30): `fitRamps`, Baukasten-Rampen genau von Kante zu Kante, Test auf Kanten
 8n. ✅ Fünf Extrem-Strecken (v36), nur solo; Testpilot prüft schaffbar mit Anlauf/Hüpfen, nicht schaffbar ohne
+8o. ✅ Strecken-Editor Stufe 1 und 3 (v37): Bausteinliste mit Vorschau, Probefahrt, Speichern im Browser, Teilen per Code/Link, Mehrspieler
+8p. ⬜ Editor Stufe 2: Prüfen (Überschneidungen, zu weite/hohe Lücken, Testpilot „schaffbar?“)
+8q. ⬜ Editor Stufe 4: eigene Strecken online (hochladen, durchsuchen, Bestenliste und Geister je Strecke)
 8l. ✅ Mehrspieler-Vorhersage mit Joystick-Richtung und Laufzeit (v25): Gastgeber sieht Mitspieler im Mittel 0,24 m statt 0,92 m daneben
 8g. ⬜ Uhr der beweglichen Plattformen im Mehrspieler an den Gastgeber angleichen (heute um die Netzverzögerung versetzt)
 9. ⬜ Spielwerte nach echten Runden abstimmen
@@ -166,9 +178,12 @@ js/preview.js    Vorschaubilder der Karten (Schrägansicht auf Canvas 2D) und Me
 js/ghost.js      Geist der Bestzeit: aufzeichnen, speichern, abspielen
 js/net.js        Mehrspieler-Abgleich ohne DOM (eigener Ball, Computer-Bälle, Treffer, Punkte)
 js/app.js        Verbindet alles (Menü, Lobby, Countdown, Spielschleife, Ergebnis)
+js/custom.js     Eigene Strecken: Format, Aufbau, Speichern im Browser, Teilen per Code (Spiel und Editor)
+editor/          Strecken-Editor (index.html, editor.js, editor.css)
 test/engine.test.js  Node-Test der Spiellogik
 test/net.test.js     Node-Test des Mehrspieler-Abgleichs mit Verzögerung
 test/ghost.test.js   Node-Test des Geists (Aufzeichnung gegen echte Fahrt)
 test/extreme.test.js Node-Test der Extrem-Strecken (Testpilot mit und ohne Anlauf/Hüpfen)
+test/custom.test.js  Node-Test der eigenen Strecken (Begrenzung, 150 Zufallsstrecken, Code, Fassung, Computer-Bälle)
 supabase/schema.sql  Tabelle und Funktionen der Bestenliste
 ```

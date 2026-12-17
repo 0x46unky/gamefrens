@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ballerfrens · Strecken-Editor</title>
+  <link rel="stylesheet" href="editor.css?v=37">
+</head>
+<body>
+  <header class="topbar">
+    <a class="back" href="../" data-t="toGame">‹ Zum Spiel</a>
+    <h1 class="logo" data-t="title">Strecken-Editor</h1>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" data-lang="de">DE</button>
+      <button type="button" data-lang="en">EN</button>
+    </div>
+  </header>
+
+  <main class="ed">
+    <section class="ed-view">
+      <div class="pv-box"><canvas id="pv"></canvas></div>
+      <p id="info" class="info"></p>
+    </section>
+
+    <section class="ed-side">
+      <div class="row">
+        <select id="track" aria-label="Strecke"></select>
+        <button type="button" id="btn-new" class="small" data-t="new">Neu</button>
+        <button type="button" id="btn-copy" class="small" data-t="copy">Kopie</button>
+        <button type="button" id="btn-del" class="small danger" data-t="del">Löschen</button>
+      </div>
+      <div class="row">
+        <label class="name"><span data-t="name">Name</span><input id="name" maxlength="24" autocomplete="off"></label>
+      </div>
+      <div class="row actions">
+        <button type="button" id="btn-undo" class="small" data-t-title="undo" title="Rückgängig">↶</button>
+        <button type="button" id="btn-add" class="small accent" data-t="add">+ Baustein</button>
+        <button type="button" id="btn-share" class="small" data-t="share">Teilen</button>
+        <button type="button" id="btn-import" class="small" data-t="import">Code laden</button>
+        <button type="button" id="btn-drive" class="primary" data-t="drive">▶ Probefahren</button>
+      </div>
+      <ol id="steps" class="steps"></ol>
+    </section>
+  </main>
+
+  <!-- Bausteine zum Einfügen -->
+  <div id="palette" class="sheet hidden" role="dialog">
+    <div class="sheet-box">
+      <h2 data-t="addTitle">Baustein einfügen</h2>
+      <p class="muted small" id="palette-where"></p>
+      <div id="palette-grid" class="grid"></div>
+      <button type="button" class="small" data-close data-t="cancel">Abbrechen</button>
+    </div>
+  </div>
+
+  <!-- Teilen / Code laden -->
+  <div id="share" class="sheet hidden" role="dialog">
+    <div class="sheet-box">
+      <h2 id="share-title"></h2>
+      <p class="muted small" id="share-hint"></p>
+      <textarea id="share-text" rows="4" spellcheck="false"></textarea>
+      <p class="muted small" id="share-msg"></p>
+      <div class="row end">
+        <button type="button" class="small" data-close data-t="close">Schließen</button>
+        <button type="button" id="share-link" class="small" data-t="copyLink">Link kopieren</button>
+        <button type="button" id="share-go" class="primary"></button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="ver">Ballerfrens v37</footer>
+
+  <script src="../js/maps.js?v=37"></script>
+  <script src="../js/custom.js?v=37"></script>
+  <script src="../js/preview.js?v=37"></script>
+  <script src="editor.js?v=37"></script>
+</body>
+</html>

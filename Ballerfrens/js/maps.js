@@ -998,7 +998,7 @@ const MAPS = (() => {
   const list = [park, crater, pillars, islands, meadow, avenue, arches, hills, loop, skypath, tower, zigzag, waves, clockwork,
     summit, downhill, tightrope, springs, serpent, needle, gears, ladder, chasm, gauntlet, skijump, ridge, bunny, nosedive, stairs, testground];
   for (const m of list) fitRamps(m.boxes);
-  return { list, course, byId: id => list.find(m => m.id === id) || park, // solo = false: ohne Extrem-Strecken (die gibt es nur allein)
+  return { list, course, fit: fitRamps, byId: id => list.find(m => m.id === id) || park, // solo = false: ohne Extrem-Strecken (die gibt es nur allein)
     forMode: (mode, solo = true) => list.filter(m => m.mode === mode && (solo || !m.extreme)) };
 })();
 

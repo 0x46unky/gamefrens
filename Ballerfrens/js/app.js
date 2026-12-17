@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 36; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 37; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -51,6 +51,8 @@
 
   // ---------- Einstellungen im Menü ----------
   // gm: Spielart (race = Rennen, Standard; battle = Arena); map je Spielart; bots im Kampf 1–5, im Rennen 0–5
+  // eigene Strecken aus dem Strecken-Editor (js/custom.js) in die Kartenliste eintragen
+  Custom.sync();
   let setup = { gm: 'race', map: { battle: 'park', race: 'meadow' }, bots: 3, raceBots: 0, skill: 'normal', mpBots: 0, mpGm: 'race', mpMap: { battle: 'park', race: 'meadow' } };
   try {
     const saved = JSON.parse(localStorage.getItem(SETUP_KEY)) || {};
@@ -68,6 +70,11 @@
   // Extrem-Strecken nur solo und ohne Computer-Bälle (die schaffen Sprünge mit Anlauf oder Hüpf-Tempo nicht)
   const isExtreme = id => !!MAPS.byId(id).extreme;
   if (isExtreme(setup.mpMap.race)) setup.mpMap.race = 'skypath';
+  // gelöschte eigene Strecke gewählt? Dann die erste Strecke
+  if (!MAPS.forMode('race').some(d => d.id === setup.map.race)) setup.map.race = MAPS.forMode('race')[0].id;
+  if (!MAPS.forMode('race', false).some(d => d.id === setup.mpMap.race)) setup.mpMap.race = MAPS.forMode('race')[0].id;
+  /** Nicht in der Online-Bestenliste: Testgelände und eigene Strecken (Geist und Bestzeit nur im Browser). */
+  const offline = d => !!(d.test || d.custom);
   const menuBots = () => (setup.gm === 'race' ? (isExtreme(menuMap()) ? 0 : setup.raceBots) : setup.bots);
 
   let setupReady = false;
@@ -76,6 +83,7 @@
   function showSetup() {
     document.body.classList.toggle('race', setup.gm === 'race');
     document.body.classList.toggle('extreme', setup.gm === 'race' && isExtreme(menuMap()));
+    document.body.classList.toggle('custom', setup.gm === 'race' && !!MAPS.byId(menuMap()).custom);
     document.querySelectorAll('[data-gm]').forEach(b => b.classList.toggle('active', b.dataset.gm === setup.gm));
     $('map-name').textContent = mapName(menuMap());
     setupReady = true;
@@ -131,7 +139,7 @@
   }
   async function resolveGhost(mode_, key, map, rev) {
     const local = Ghost.load(key);
-    if (MAPS.byId(map).test) return { data: local, name: null };   // Testgelände: nur im Browser
+    if (offline(MAPS.byId(map))) return { data: local, name: null };   // Testgelände, eigene Strecken: nur im Browser
     const ok = d => (d && Ghost.valid(d) && d.map === key ? d : null);
     if (mode_ === 'me') {
       const m = await Online.myGhost(map, rev).catch(() => null);
@@ -295,6 +303,7 @@
     cam.yaw = me.face; cam.at = [me.p[0], me.p[1] + 0.6, me.p[2]]; cam.manual = 0;
     document.body.classList.toggle('mp', mode === 'mp');
     document.body.classList.toggle('race', game.mode === 'race');
+    document.body.classList.toggle('custom', !!game.map.def.custom);
     specId = null;
     setWatching(mode === 'mp' && !ME);   // Zuschauer ohne Ball schauen von Anfang an zu
     Input.reset();
@@ -480,7 +489,7 @@
       if (me.finish != null && ghostRec) {
         const run = Ghost.finish(ghostRec, me.finish), old = Ghost.load(ghostRec.map);
         if (!old || me.finish < old.time) Ghost.save(run);
-        if (!game.map.def.test) Online.submitGhost(run);   // nimmt nur Fahrten, die schneller sind als die schon hochgeladene
+        if (!offline(game.map.def)) Online.submitGhost(run);   // nimmt nur Fahrten, die schneller sind als die schon hochgeladene
         ghostPrep = null;          // im Menü neu bestimmen
       }
       $('over-best').classList.toggle('hidden', !isBest);
@@ -499,7 +508,7 @@
     $('over-online').textContent = '';
     if (mode === 'solo' && me) {
       const race = game.mode === 'race';
-      if (game.map.def.test) $('over-online').textContent = t('onlineTest');
+      if (offline(game.map.def)) $('over-online').textContent = t(game.map.def.custom ? 'onlineCustom' : 'onlineTest');
       else if (!race || me.finish != null) reportOnline(soloEntry(), race ? me.finish : me.score);
     }
     setTimeout(() => {
@@ -815,6 +824,8 @@
     const race = setup.mpGm === 'race';
     const opts = {
       bots: Math.min(setup.mpBots, maxBots), skill: setup.skill, map: setup.mpMap[setup.mpGm],
+      // eigene Strecke: Bausteine mitschicken, die anderen bauen sie damit nach
+      track: MAPS.byId(setup.mpMap[setup.mpGm]).custom ? MAPS.byId(setup.mpMap[setup.mpGm]).track : undefined,
       duration: +new URLSearchParams(location.search).get('dauer') || (race ? Engine.RULES.raceDuration : Engine.RULES.duration),
     };
     if (!Versus.start(opts)) {
@@ -962,7 +973,7 @@
     if (d.level) {
       const sp = document.createElement('span');
       sp.className = 'mc-lvl-' + d.level;
-      sp.textContent = t({ easy: 'lvlEasy', hard: 'lvlHard', extreme: 'lvlExtreme' }[d.level]);
+      sp.textContent = t({ easy: 'lvlEasy', hard: 'lvlHard', extreme: 'lvlExtreme', custom: 'lvlCustom' }[d.level]);
       info.appendChild(sp);
     }
     if (d.mode === 'race') tags.push(`≈ ${Math.round(f.length / 10) * 10} m`, t('nGates', { n: f.gates }));
@@ -1078,7 +1089,7 @@
     for (const [k, v] of Object.entries(getBest())) {
       let m = /^race-(\w+)\.r(\d+)$/.exec(k);
       if (m) {
-        const d = MAPS.list.find(x => x.id === m[1] && x.mode === 'race' && !x.test);
+        const d = MAPS.list.find(x => x.id === m[1] && x.mode === 'race' && !offline(x));
         if (d && (d.rev || 1) === +m[2]) Online.submit(entryFor(d.id, 0, 'normal'), v);
         continue;
       }
@@ -1087,7 +1098,7 @@
       if (d) Online.submit(entryFor(d.id, +m[2], m[3]), v);
     }
     // Geister aus dem Browser (je Strecke in der aktuellen Fassung)
-    for (const d of MAPS.forMode('race')) { const g = !d.test && Ghost.load(raceKey(d.id)); if (g) Online.submitGhost(g); }
+    for (const d of MAPS.forMode('race')) { const g = !offline(d) && Ghost.load(raceKey(d.id)); if (g) Online.submitGhost(g); }
     Online.flush();
   }
 
@@ -1099,7 +1110,7 @@
     if (!demo && mode === 'solo' && !paused && !resultShown) setPause(true);
     board.back = overlays.find(o => !$(o).classList.contains('hidden')) || null;
     board.map = mode === 'mp' && Versus.room ? setup.mpMap[setup.mpGm] : menuMap();
-    if (MAPS.byId(board.map).test) board.map = boardMaps()[0].id;
+    if (offline(MAPS.byId(board.map))) board.map = boardMaps()[0].id;
     board.bots = setup.bots;
     board.skill = setup.skill;
     show('ov-board');
@@ -1113,7 +1124,7 @@
   }
 
   /** Karten der Bestenliste (ohne Testgelände) */
-  const boardMaps = () => MAPS.list.filter(d => !d.test);
+  const boardMaps = () => MAPS.list.filter(d => !offline(d));
 
   async function loadBoard() {
     const seq = ++board.seq;
@@ -1238,6 +1249,20 @@
     localStorage.setItem('baller.sync2', '1'); localStorage.setItem('baller.sync3', '1'); submitLocalBests();
   }
   // Einladungslink ?raum=ABCD
+  // ---------- Strecken-Editor ----------
+  const toEditor = id => { location.href = 'editor/' + (id && MAPS.byId(id).custom ? `?id=${id}` : ''); };
+  $('btn-editor').addEventListener('click', () => toEditor(setup.gm === 'race' ? menuMap() : null));
+  $('btn-editor-pause').addEventListener('click', () => toEditor(game && game.map.def.id));
+  $('btn-editor-over').addEventListener('click', () => toEditor(game && game.map.def.id));
+  // Probefahrt aus dem Editor: ?track=<id> startet die eigene Strecke sofort
+  const tryTrack = new URLSearchParams(location.search).get('track');
+  if (tryTrack && MAPS.byId(tryTrack).custom && MAPS.byId(tryTrack).id === tryTrack) {
+    setup.gm = 'race'; setup.map.race = tryTrack; saveSetup();
+    history.replaceState(null, '', location.pathname);
+    showSetup(); updateBest();
+    startGame();
+  }
+
   const invite = new URLSearchParams(location.search).get('raum');
   if (invite) {
     $('input-room').value = Versus.normalizeCode(invite);

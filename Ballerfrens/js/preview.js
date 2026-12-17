@@ -44,8 +44,11 @@ const Preview = (() => {
   /** Stellung einer beweglichen Plattform zur Zeit t (wie in der Spiellogik). */
   const moverS = (m, t) => Math.max(-1, Math.min(1, 1.35 * Math.sin(2 * Math.PI * (t / m.period + (m.phase || 0)))));
 
-  /** Karte auf ein Canvas zeichnen (w, h in CSS-Pixeln); t = Zeit für bewegliche Plattformen. */
-  function draw(canvas, def, t = 0) {
+  /**
+   * Karte auf ein Canvas zeichnen (w, h in CSS-Pixeln); t = Zeit für bewegliche Plattformen.
+   * opts.hi = [von, bis): diese Quader hervorheben (Strecken-Editor).
+   */
+  function draw(canvas, def, t = 0, opts = {}) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = canvas.clientWidth || 320, h = canvas.clientHeight || 180;
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
@@ -83,14 +86,15 @@ const Preview = (() => {
     // Flächen sammeln und von hinten nach vorn zeichnen
     const light = [0.45, 0.85, 0.3];
     const polys = [];
-    for (const b of def.boxes) {
+    const hi = opts.hi;
+    def.boxes.forEach((b, bi) => {
       const off = b.move ? b.move.axis.map(x => x * moverS(b.move, t)) : [0, 0, 0];
-      const col = hex(b.col);
+      const col = hex(b.col), lit = hi && bi >= hi[0] && bi < hi[1];
       for (const f of Object.values(corners(b, off))) {
         if (dot(f.n, cam.f) >= -0.01) continue;      // abgewandt
         const depth = f.pts.reduce((s, p) => s + dot(p, cam.f), 0) / 4;
         const shade = 0.5 + 0.5 * Math.max(0, dot(f.n, light)) + 0.08 * f.n[1];
-        polys.push({ depth, pts: f.pts.map(S), fill: rgb(col, shade, b.pad ? 40 : 0), edge: rgb(col, 0.55, 115) });
+        polys.push({ depth, pts: f.pts.map(S), fill: rgb(col, shade, (b.pad ? 40 : 0) + (lit ? 55 : 0)), edge: lit ? '#ffd56b' : rgb(col, 0.55, 115), lit });
       }
       if (b.move) {
         // Weg der beweglichen Plattform
@@ -98,7 +102,7 @@ const Preview = (() => {
         const z = S(b.c.map((v, i) => v + b.move.axis[i] + (i === 1 ? b.h[1] : 0)));
         polys.push({ depth: dot(b.c, cam.f) + 50, line: [a, z] });
       }
-    }
+    });
     polys.sort((a, b) => b.depth - a.depth);
     ctx.lineJoin = 'round';
     for (const p of polys) {
@@ -109,7 +113,7 @@ const Preview = (() => {
       ctx.fillStyle = p.fill;
       ctx.fill();
       ctx.strokeStyle = p.edge;
-      ctx.lineWidth = Math.max(0.6, k * 0.08);
+      ctx.lineWidth = p.lit ? Math.max(1.6, k * 0.16) : Math.max(0.6, k * 0.08);
       ctx.stroke();
     }
     // Wege beweglicher Plattformen (gestrichelt, obenauf)

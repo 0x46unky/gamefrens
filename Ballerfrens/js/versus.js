@@ -103,7 +103,7 @@ const Versus = (() => {
     const msg = {
       matchId: uuid(), seed: crypto.getRandomValues(new Uint32Array(1))[0], players, host: me.id,
       bots: Math.max(0, Math.min(MAX_PLAYERS - players.length, opts.bots | 0)), skill: opts.skill,
-      duration: opts.duration, map: opts.map,
+      duration: opts.duration, map: opts.map, track: opts.track,
     };
     channel.send('start', msg);
     onStart(msg);
@@ -116,6 +116,8 @@ const Versus = (() => {
     const players = p.players.slice(0, MAX_PLAYERS).filter(x => x && x.id)
       .map(x => ({ id: String(x.id), name: String(x.name || '?').slice(0, 20) }));
     if (players.length < 2) return;
+    // eigene Strecke des Gastgebers: aus den mitgeschickten Bausteinen nachbauen (nur für diese Sitzung, nicht gespeichert)
+    if (p.track && typeof Custom !== 'undefined' && /^u[a-z0-9]{4,12}$/.test(p.map)) Custom.register({ ...p.track, id: p.map });
     match = {
       id: p.matchId, seed: Number(p.seed) >>> 0, players, host: String(p.host),
       bots: Math.max(0, Math.min(MAX_PLAYERS - players.length, Number(p.bots) | 0)),
