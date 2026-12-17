@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 51; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 52; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -424,6 +424,7 @@
   });
 
   function toMenu() {
+    if (replay && replay.prev) { backToResult(); return; }
     const replayBack = replay && replay.back;
     replay = null;
     document.body.classList.remove('replay');
@@ -455,13 +456,35 @@
   }
   function startReplay(mapId, data, name, back) {
     if (!mapId || !Ghost.valid(data) || !Render.ok || Versus.room) return;
+    // aus dem Ergebnis: das beendete Rennen aufheben, danach steht das Ergebnis wieder da
+    const prev = back === 'ov-over' && game && !demo && resultShown
+      ? { game, ME, ghostRec, ghostData, ghostName, upload: !$('btn-upload').classList.contains('hidden') } : (back === 'ov-over' && replay && replay.prev) || null;
     ME = null;
     mode = 'solo'; net = null;
     ghostRec = null; ghostData = data; ghostName = name;
-    replay = { map: mapId, data, name, back, gate: 0, done: false };
+    replay = { map: mapId, data, name, back, gate: 0, done: false, prev };
     begin(Engine.create({ mapId, players: [], seed: 1, duration: data.time + 5 }));
     document.body.classList.add('replay');
     toast(t('replayOf', { name: name || t('you'), time: fmtTime(data.time) }));
+  }
+  /** Replay aus dem Ergebnis beendet: zurück zum Ergebnis des Rennens davor. */
+  function backToResult() {
+    const p = replay.prev;
+    replay = null;
+    document.body.classList.remove('replay', 'playing');
+    Music.stop(0.5);
+    game = p.game; ME = p.ME; ghostRec = p.ghostRec; ghostData = p.ghostData; ghostName = p.ghostName;
+    mode = 'solo'; net = null; demo = false; paused = false; resultShown = true;
+    inputs = { [ME]: { mx: 0, mz: 0, jump: false, fire: false } };
+    Render.setMap(game.map);
+    const me = myBall() || game.balls[0];
+    cam.yaw = me.face; cam.at = [me.p[0], me.p[1] + 0.6, me.p[2]]; cam.manual = 0;
+    $('btn-upload').classList.toggle('hidden', !p.upload);
+    $('hud-bar').classList.add('hidden');
+    $('count').classList.add('hidden');
+    show('ov-over');
+    leaveGameScreen();
+    setTimeout(resize, 50);
   }
   /** Tore und Ziel des Geists mit Ton begleiten, nach dem Ziel kurz ausrollen und beenden. */
   function stepReplay() {
@@ -562,6 +585,14 @@
       if (me.finish != null && ghostRec) {
         const run = Ghost.finish(ghostRec, me.finish), old = Ghost.load(ghostRec.map);
         if (!old || me.finish < old.time) Ghost.save(run);
+        // „Replay“ hinter der eigenen Zeit im Ergebnis: diese Fahrt ansehen
+        const li = $('over-list').querySelector('li.me');
+        if (li) {
+          const rb = document.createElement('button');
+          rb.type = 'button'; rb.className = 'rplay'; rb.textContent = t('replay'); rb.title = t('replayTitle');
+          rb.addEventListener('click', () => startReplay(game.map.def.id, run, null, 'ov-over'));
+          li.appendChild(rb);
+        }
         if (!offline(game.map.def)) Online.submitGhost(run);   // nimmt nur Fahrten, die schneller sind als die schon hochgeladene
         ghostPrep = null;          // im Menü neu bestimmen
       }

@@ -37,7 +37,7 @@ und im Pausenmenü; 🔊 oben schaltet alles stumm.
   auch von anderen Geräten), **Bester** (schnellste Fahrt aller Spieler) oder **Aus**; in der Bestenliste wählt 👻 den Geist
   eines bestimmten Spielers. Wer bei der Bestenliste mitmacht, lädt seine Bestfahrten mit hoch.
   Solo startet ↻ oben links (oder Taste R) das Rennen sofort neu.
-  **Replay** hinter einer Zeit (Bestenliste bzw. eigene Bestzeit im Menü) spielt die gespeicherte Fahrt ab: die Kamera folgt dem Geist.
+  **Replay** hinter einer Zeit (Bestenliste, eigene Bestzeit im Menü oder eigene Zielzeit im Ergebnis) spielt die gespeicherte Fahrt ab: die Kamera folgt dem Geist.
 - **Arena (solo):** 3 Minuten gegen 1–5 Computer-Bälle, Stärke leicht/mittel/schwer. Bestwert je Einstellung im Browser.
 - **Karten:** Rennen – zum Einstieg sechs breite, leichte Strecken (Sonnenwiese, Wolkenallee, Brückenbogen, Hügelland,
   Rundkurs, Rutschpartie), dann Himmelspfad, Turmlauf, Zickzack, Wellenbahn,
