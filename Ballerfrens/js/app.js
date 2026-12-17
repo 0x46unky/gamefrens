@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 50; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 51; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -228,6 +228,8 @@
     const b = menuMap() ? getBest()[bestKey()] : null;
     $('menu-best-label').textContent = t(raceGm() ? 'bestTime' : 'best');
     $('menu-best').textContent = b == null ? '–' : raceGm() ? fmtTime(b) : b;
+    // eigene Bestfahrt als Replay ansehen (nur wenn ihr Geist im Browser liegt)
+    $('btn-replay').classList.toggle('hidden', !(raceGm() && menuMap() && !Versus.room && Ghost.load(raceKey(menuMap()))));
   }
   /** Zeit als 0:31,42 (de) bzw. 0:31.42 (en). */
   function fmtTime(sec) {
@@ -330,7 +332,7 @@
     paused = false;
     resultShown = false;
     lastCount = 4;
-    const me = myBall() || game.balls[0];
+    const me = myBall() || game.balls[0] || replayBall();
     cam.yaw = me.face; cam.at = [me.p[0], me.p[1] + 0.6, me.p[2]]; cam.manual = 0;
     document.body.classList.toggle('mp', mode === 'mp');
     document.body.classList.toggle('race', game.mode === 'race');
@@ -422,6 +424,9 @@
   });
 
   function toMenu() {
+    const replayBack = replay && replay.back;
+    replay = null;
+    document.body.classList.remove('replay');
     setWatching(false);
     Music.stop(0.5);
     mode = 'solo'; net = null; ghostRec = null; ghostData = null; ghostName = null;
@@ -434,6 +439,42 @@
     newDemo();
     leaveGameScreen();
     setTimeout(resize, 50);
+    // Replay aus der Bestenliste: dorthin zurück
+    if (replayBack === 'ov-board') { board.back = 'ov-menu'; show('ov-board'); }
+  }
+
+  // ---------- Replay: gespeicherte Fahrt (Geist) ansehen ----------
+  // Die Strecke läuft ohne eigenen Ball, die Kamera folgt dem Geist; danach zurück ins Menü bzw. zur Bestenliste.
+  let replay = null;   // { map, data, name, back, gate, done }
+  /** Spielzeit, zu der der Geist gezeigt wird (gleicher Zeitpunkt wie die überblendeten Bälle). */
+  const ghostTime = () => (game.phase === 'count' ? 0 : Math.max(0, game.time - Engine.RULES.dt + (game.acc || 0)));
+  function replayBall() {
+    if (!replay) return null;
+    const s = Ghost.sample(replay.data, ghostTime());
+    return { p: s.p, v: s.v, face: s.face, out: s.out ? 1 : 0 };
+  }
+  function startReplay(mapId, data, name, back) {
+    if (!mapId || !Ghost.valid(data) || !Render.ok || Versus.room) return;
+    ME = null;
+    mode = 'solo'; net = null;
+    ghostRec = null; ghostData = data; ghostName = name;
+    replay = { map: mapId, data, name, back, gate: 0, done: false };
+    begin(Engine.create({ mapId, players: [], seed: 1, duration: data.time + 5 }));
+    document.body.classList.add('replay');
+    toast(t('replayOf', { name: name || t('you'), time: fmtTime(data.time) }));
+  }
+  /** Tore und Ziel des Geists mit Ton begleiten, nach dem Ziel kurz ausrollen und beenden. */
+  function stepReplay() {
+    const r = replay, tm = game.time;
+    if (game.phase !== 'play') return;
+    while (r.gate < r.data.gates.length && r.data.gates[r.gate] <= tm) { r.gate++; if (r.gate < game.gates.length) Sound.play.gate(); }
+    if (!r.done && tm >= r.data.time) {
+      r.done = true;
+      r.gate = game.gates.length;   // das Ziel ist das letzte Tor
+      Sound.play.finish(); Music.finish();
+      toast(t('finishOther', { name: r.name || t('you'), time: fmtTime(r.data.time) }), 'good');
+    }
+    if (tm >= r.data.time + 2.5) toMenu();
   }
 
   function setPause(on) {
@@ -500,7 +541,7 @@
           }
           else toast(t('finishOther', { name: nameOf(e.id), time: fmtTime(e.time) }));
           break;
-        case 'over': finish(); break;
+        case 'over': if (replay) toMenu(); else finish(); break;
       }
     }
   }
@@ -602,7 +643,7 @@
       focus = [0, 2, 0];
       cam.dist = 26; cam.pitch = 0.42;
     } else {
-      const me = (watching && specBall()) || myBall() || game.balls.find(b => !b.out && !b.gone) || game.balls[0];
+      const me = (watching && specBall()) || myBall() || replayBall() || game.balls.find(b => !b.out && !b.gone) || game.balls[0];
       cam.dist = portrait() ? 8.5 : 7.2;
       cam.pitch = 0.36;
       focus = me.out > 0 ? cam.at : [me.p[0], me.p[1] + 0.6, me.p[2]];
@@ -616,12 +657,12 @@
       cam.manual -= dt;
       // langsam in Fahrtrichtung drehen
       const sp = Math.hypot(me.v[0], me.v[2]);
-      const moving = watching || Math.hypot(inp.jx, inp.jy) > 0.3;   // beim Zuschauen immer mitdrehen
+      const moving = watching || !!replay || Math.hypot(inp.jx, inp.jy) > 0.3;   // beim Zuschauen immer mitdrehen
       // Kamera schwenkt hinter den Ball, der Joystick gilt immer relativ zur Kamera (schwenkt sie, muss man nachführen).
       // Kleine Daumen-Schrägen bis ±10° gleicht sie aus (Ziel = Fahrtrichtung + Joystick-Winkel), damit sie nicht im
       // Kreis lenken; größere Ausschläge lassen sie mitschwenken (90°-Knick). Joystick nach hinten (bremsen,
       // zurückrollen) dreht sie nicht.
-      const stickA = watching ? 0 : Math.atan2(inp.jx, inp.jy);
+      const stickA = watching || replay ? 0 : Math.atan2(inp.jx, inp.jy);
       const comp = Math.max(-CAM_COMP, Math.min(CAM_COMP, stickA));
       if (cam.manual <= 0 && moving && sp > 1.5 && me.out <= 0 && Math.abs(stickA) < 2.1) {
         const d = angDiff(cam.yaw, Math.atan2(me.v[0], me.v[2]) + comp);
@@ -663,7 +704,8 @@
     }
     if (game.mode === 'race') {
       // Rennen: Zeit läuft hoch, im Ziel steht die Zielzeit
-      $('hud-time').textContent = fmtTime(me && me.finish != null ? me.finish : game.time);
+      $('hud-time').textContent = fmtTime(me && me.finish != null ? me.finish : replay ? Math.min(game.time, replay.data.time) : game.time);
+      if (replay) $('hud-gate').textContent = `${Math.min(replay.gate, game.gates.length)}/${game.gates.length}`;
       if (me) $('hud-gate').textContent = `${Math.min(me.gate, game.gates.length)}/${game.gates.length}`;
     } else {
       const left = Math.max(0, game.duration - game.time);
@@ -700,6 +742,7 @@
         if (me && me.finish == null) Ghost.record(ghostRec, me, game.time);
       }
       handleEvents(game.events);
+      if (replay && !demo) stepReplay();
       if (net) { net.afterStep(game.events); net.update(dt); }
       game.events.length = 0;
       if (demo && (game.time > 300 || (game.mode === 'race' && game.balls.every(b => b.finish != null) && game.time > game.balls.reduce((m, b) => Math.max(m, b.finish), 0) + 4))) newDemo();
@@ -711,7 +754,7 @@
       const meB = !demo && ((watching && specBall()) || myBall());
       let ghost = null;
       if (ghostData && !demo && mode === 'solo') {
-        const s = Ghost.sample(ghostData, game.phase === 'count' ? 0 : Math.max(0, game.time - Engine.RULES.dt + (game.acc || 0)));   // gleicher Zeitpunkt wie der überblendete Ball
+        const s = Ghost.sample(ghostData, ghostTime());   // gleicher Zeitpunkt wie der überblendete Ball
         if (!s.out) ghost = { ...s, label: ghostName ? t('ghostOf', { name: ghostName, time: fmtTime(ghostData.time) }) : t('ghostLabel', { time: fmtTime(ghostData.time) }) };
       }
       try {
@@ -729,6 +772,7 @@
 
   // ---------- Knöpfe ----------
   $('btn-play').addEventListener('click', startGame);
+  $('btn-replay').addEventListener('click', () => startReplay(menuMap(), Ghost.load(raceKey(menuMap())), null, 'ov-menu'));
   $('btn-again').addEventListener('click', () => { if (mode === 'mp') startMatch(); else startGame(); });
   $('btn-menu').addEventListener('click', () => { if (mode === 'mp') toLobby(); else toMenu(); });
   $('btn-quit').addEventListener('click', () => {
@@ -739,6 +783,7 @@
   $('btn-pause').addEventListener('click', () => setPause(true));
   // Rennen solo neu starten (↻ oben links, im Pausenmenü oder Taste R)
   function restartRace() {
+    if (replay && !demo && $('ov-board').classList.contains('hidden')) { const r = replay; paused = false; startReplay(r.map, r.data, r.name, r.back); return; }
     if (demo || !game || mode !== 'solo' || game.mode !== 'race' || !$('ov-board').classList.contains('hidden')) return;
     // angehalten, bis das neue Rennen steht (der Geist wird evtl. noch geladen); begin() lässt es wieder laufen
     paused = true; rotatePaused = false;
@@ -1238,7 +1283,10 @@
       for (const r of rows || []) {
         const li = document.createElement('li');
         if (me && r.name === me.name) li.className = 'me';
+        // Rennen: „Replay“ hinter der Zeit zeigt die gespeicherte Fahrt
+        const canReplay = e.kind === 'race' && r.ghost_id != null && !Versus.room;
         li.innerHTML = `<span class="pl">${esc(r.rank)}.</span><span class="nm">${esc(r.name)}</span><span class="pts">${esc(fmtValue(e, r.value))}</span>`
+          + (e.kind !== 'race' ? '' : canReplay ? `<button type="button" class="rplay" title="${esc(t('replayTitle'))}">${esc(t('replay'))}</button>` : '<span class="rnone"></span>')
           + `<span class="dev" title="${esc(devName(r.device))}">${devIcon(r.device)}</span>`;
         // Rennen: 👻 wählt diesen Geist als Gegner (nur wenn die Fahrt gespeichert ist)
         if (e.kind === 'race') {
@@ -1254,6 +1302,17 @@
             toast(t('ghostPicked', { name: r.name }), 'good');
           });
         }
+        const rb = li.querySelector('.rplay');
+        if (rb) rb.addEventListener('click', async () => {
+          const map = board.map;
+          rb.disabled = true;
+          try {
+            const d = await Online.getGhost(Number(r.ghost_id));
+            if (!Ghost.valid(d) || d.map !== raceKey(map)) throw new Error('ghost_invalid');
+            if (!$('ov-board').classList.contains('hidden') && board.map === map) startReplay(map, d, r.name, 'ov-board');
+          } catch (err) { console.warn(err); toast(t('boardErr'), 'bad'); }
+          finally { rb.disabled = false; }
+        });
         ol.appendChild(li);
       }
       // eigene Platzierung je Gerät, dieses Gerät zuerst

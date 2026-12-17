@@ -6,7 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Ballerfrens</title>
-  <link rel="stylesheet" href="css/style.css?v=50">
+  <link rel="stylesheet" href="css/style.css?v=51">
 </head>
 <body>
   <header class="topbar">
@@ -38,9 +38,9 @@
       <div id="hud-bar" class="hud-bar hidden">
         <div class="hud-box battle-only"><span class="hud-label" data-i18n="score">Points</span><span id="hud-score">0</span></div>
         <div class="hud-box race-only"><span class="hud-label" data-i18n="gateLbl">Gate</span><span id="hud-gate">0/0</span></div>
-        <div class="hud-box"><span class="hud-label" data-i18n="place">Place</span><span id="hud-place">1.</span></div>
+        <div class="hud-box no-replay"><span class="hud-label" data-i18n="place">Place</span><span id="hud-place">1.</span></div>
         <div class="hud-box hud-time"><span class="hud-label" data-i18n="time">Time</span><span id="hud-time">3:00</span></div>
-        <div class="hud-box"><span class="hud-label" data-i18n="wumms">Wumms</span><span id="hud-wumms">0%</span></div>
+        <div class="hud-box no-replay"><span class="hud-label" data-i18n="wumms">Wumms</span><span id="hud-wumms">0%</span></div>
         <button type="button" id="btn-restart" class="icon-btn hud-restart race-only" data-i18n-title="restart" title="Restart">↻</button>
         <button type="button" id="btn-pause" class="icon-btn hud-pause" data-i18n-title="pause" title="Pause">⏸</button>
       </div>
@@ -106,7 +106,7 @@
           </div>
         </div>
         <button type="button" id="btn-play" class="primary big" data-i18n="play">Play</button>
-        <p class="muted small"><span id="menu-best-label" data-i18n="best">Best</span>: <strong id="menu-best">–</strong></p>
+        <p class="muted small"><span id="menu-best-label" data-i18n="best">Best</span>: <strong id="menu-best">–</strong> <button type="button" id="btn-replay" class="rplay hidden" data-i18n="replay" data-i18n-title="replayTitle">Replay</button></p>
         <button type="button" id="btn-board" class="secondary">🏆 <span data-i18n="board">Leaderboard</span></button>
         <button type="button" id="btn-editor" class="secondary">🛠 <span data-i18n="editor">Track editor</span></button>
         <div class="choice sens-opt touch-only">
@@ -272,22 +272,22 @@
 
   <p id="footer" class="footer">Ballerfrens</p>
 
-  <script src="js/config.js?v=50"></script>
-  <script src="js/i18n.js?v=50"></script>
-  <script src="js/maps.js?v=50"></script>
-  <script src="js/custom.js?v=50"></script>
-  <script src="js/engine.js?v=50"></script>
-  <script src="js/gl.js?v=50"></script>
-  <script src="js/render.js?v=50"></script>
-  <script src="js/input.js?v=50"></script>
-  <script src="js/realtime.js?v=50"></script>
-  <script src="js/online.js?v=50"></script>
-  <script src="js/versus.js?v=50"></script>
-  <script src="js/net.js?v=50"></script>
-  <script src="js/ghost.js?v=50"></script>
-  <script src="js/preview.js?v=50"></script>
-  <script src="js/sound.js?v=50"></script>
-  <script src="js/music.js?v=50"></script>
-  <script src="js/app.js?v=50"></script>
+  <script src="js/config.js?v=51"></script>
+  <script src="js/i18n.js?v=51"></script>
+  <script src="js/maps.js?v=51"></script>
+  <script src="js/custom.js?v=51"></script>
+  <script src="js/engine.js?v=51"></script>
+  <script src="js/gl.js?v=51"></script>
+  <script src="js/render.js?v=51"></script>
+  <script src="js/input.js?v=51"></script>
+  <script src="js/realtime.js?v=51"></script>
+  <script src="js/online.js?v=51"></script>
+  <script src="js/versus.js?v=51"></script>
+  <script src="js/net.js?v=51"></script>
+  <script src="js/ghost.js?v=51"></script>
+  <script src="js/preview.js?v=51"></script>
+  <script src="js/sound.js?v=51"></script>
+  <script src="js/music.js?v=51"></script>
+  <script src="js/app.js?v=51"></script>
 </body>
 </html>
