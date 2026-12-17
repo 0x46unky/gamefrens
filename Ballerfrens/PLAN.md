@@ -99,7 +99,12 @@ Quader haben neben `yaw`/`pitch` ein optionales `roll` (Rollen um die eigene Lä
 Röhre/Halfpipe (`pipe` im Baukasten): Segmente um die Achse, Innenseite zeigt zur Achse; nur der Boden schließt per
 `fitRamps` an; Röhrendach `glass: true` (Render: eigener Durchgang mit Alpha 0,22, ohne Tiefe schreiben). Klebefläche
 `sticky: true`: Rollwiderstand `RULES.stickyDrag` 16, Landung behält 10 % des Tempos, kein Federn, kein Schwung.
-Röhreneingang: Stirnseiten der Wandsegmente sind gerade – wer seitlich versetzt anrollt, stößt dagegen (mittig einfahren).
+Röhreneingang: Stirnseiten der Wandsegmente sind gerade – wer seitlich versetzt anrollt, stößt dagegen; dafür gibt es den
+optionalen Trichter (v40, `tubeBuild`): Öffnung Rechteck (d + 4) × (d + 1), jedes Segment läuft von seiner Stelle an der
+Öffnung (Boden Mitte, Bodenecken, Seitenmitte, Dachecken, Dach) zu seiner Stelle in der Röhre. Röhre mit Winkel −85°…+30°:
+Biegung um eine Querachse mit Bodenradius 3r in Stücken ≤ 15° (bergauf liegt das Dach innen, Radius r), dann gerade.
+Steiler als −30°: Auffangfläche 1,2 m unter dem Röhrenende (die Öffnung zeigt dann nach unten). Wandsegmente mit
+beliebiger Lage über `segBox` (Gieren/Nicken aus der Richtung, Rollen aus der gewünschten Innennormale).
 
 ## Mehrspieler-Ablauf
 1. Raum anlegen → 4-stelliger Code + Link (`?raum=ABCD`); Gastgeber = älteste Sitzung. Mehr als 8 schauen zu.

@@ -239,6 +239,107 @@ const MAPS = (() => {
       advance(len);
       return c;
     };
+    /** Wandsegment von a nach b (Mittellinie der Innenseite), Innenseite zeigt möglichst nach m (zur Achse). */
+    const segBox = (a, b, m, wid, thick, col) => {
+      const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d), u = d.map(v => v / L);
+      const yw = Math.atan2(u[0], u[2]), pt = Math.asin(Math.max(-1, Math.min(1, u[1])));
+      const sy = Math.sin(yw), cy = Math.cos(yw), sp = Math.sin(pt), cp = Math.cos(pt);
+      const n0 = [-sy * sp, cp, -cy * sp], x0 = [cy, 0, -sy];
+      const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+      const rl = Math.atan2(-dot(m, x0), dot(m, n0)), nr = n0.map((v, i) => -Math.sin(rl) * x0[i] + Math.cos(rl) * v);
+      return { c: [0, 1, 2].map(i => (a[i] + b[i]) / 2 - nr[i] * thick / 2), h: [wid / 2, thick / 2, L / 2], yaw: yw, pitch: pt, roll: rl, col };
+    };
+    const TUBE_N = 8, TUBE_GLASS = k => k >= 3 && k <= 5, FUNNEL_LEN = 3.5, FUNNEL_WIDER = 2;
+    /** Ring aus 8 Segmenten zwischen zwei Querschnitten (Mitte ca/cb, Radius ra/rb); Innenseite zur Achse. */
+    const ring = (ca, cb, ra, rb, n0, x0) => {
+      const wid = 2 * Math.max(ra, rb) * Math.tan(Math.PI / TUBE_N) + 0.12;
+      for (let k = 0; k < TUBE_N; k++) {
+        const an = k * 2 * Math.PI / TUBE_N, m = n0.map((v, i) => -Math.sin(an) * x0[i] + Math.cos(an) * v);
+        const pa = ca.map((v, i) => v - m[i] * ra), pb = cb.map((v, i) => v - m[i] * rb);
+        const g = TUBE_GLASS(k);
+        // Boden als Rampe (schließt per fitRamps an Plattformen an), Wände als freie Segmente
+        const box = k === 0 ? ramp(pa, pb, wid, C.tube, 0.3, 0, 0, 0) : segBox(pa, pb, m, wid, 0.3, g ? C.glass : C.tube);
+        if (g) box.glass = true;
+        c.boxes.push(box);
+      }
+    };
+    /**
+     * Röhre: rundum geschlossen, len lang (entlang der Röhre), Innendurchmesser d, Winkel deg (−85° fast senkrecht hinab bis
+     * +30° hinauf). funnel: davor ein 3 m langer Einfahrtstrichter (Öffnung 3 m weiter), der seitlich versetzte Bälle
+     * hineinlenkt. Steiler als −30°: darunter eine Auffangfläche 1,2 m tiefer (der Ball fällt unten aus der Öffnung).
+     */
+    const tubeBuild = (len, d, deg, funnel) => {
+      const r = d / 2, y = yaw(), x0 = [Math.cos(y), 0, -Math.sin(y)];
+      if (funnel) {
+        // Öffnung: Rechteck (Breite d + 2·FUNNEL_WIDER, Höhe d + 1) mit flachem Boden; jedes Segment läuft von seiner Stelle
+        // an der Öffnung (Boden Mitte, Ecken, Seitenmitte, Dach) zu seiner Stelle in der Röhre. Die unteren Schrägwände
+        // beginnen in den Bodenecken und steigen sanft an: seitlich versetzte Bälle werden hineingelenkt, keine Stirnkante.
+        const Wm = r + FUNNEL_WIDER, H = d + 1, [mx, mz] = at(0), [jx, jz] = at(FUNNEL_LEN);
+        const lat = [x0[0], 0, x0[2]], side = 2 * r * Math.tan(Math.PI / TUBE_N);
+        for (let k = 0; k < TUBE_N; k++) {
+          const an = k * 2 * Math.PI / TUBE_N, m = [-Math.sin(an) * x0[0], Math.cos(an), -Math.sin(an) * x0[2]];
+          const ol = Math.sin(an), ov = -Math.cos(an);                // Lage in der Röhre: seitlich, senkrecht (× r)
+          const ml = Math.abs(ol) > 0.01 ? Math.sign(ol) * Wm : 0;
+          const mv = ov < -0.01 ? 0 : ov > 0.01 ? H : H / 2;
+          const pa = [mx + lat[0] * ml, c.y + mv, mz + lat[2] * ml];
+          const pb = [jx + lat[0] * ol * r, c.y + r + ov * r, jz + lat[2] * ol * r];
+          const wid = (k === 0 || k === TUBE_N / 2 ? 2 * Wm : k === TUBE_N / 4 || k === TUBE_N * 3 / 4 ? H : side) + 0.3;
+          const g = TUBE_GLASS(k);
+          const box = k === 0 ? ramp(pa, pb, wid, C.tube, 0.3, 0, 0, 0) : segBox(pa, pb, m, wid, 0.3, g ? C.glass : C.tube);
+          if (g) box.glass = true;
+          c.boxes.push(box);
+        }
+        advance(FUNNEL_LEN);
+      }
+      // Biegung in die Neigung (Stücke ≤ 15°, Bodenradius 3r – bergauf liegt das Dach innen, Radius dort r): die Innenflächen schließen lückenlos aneinander,
+      // auch hinter einem flachen Trichter; danach das gerade Stück. Länge len zählt entlang des Bodens.
+      const a = deg * Math.PI / 180, sg = Math.sign(a), A = Math.abs(a), rho = 3 * r;
+      const sy = Math.sin(y), cy = Math.cos(y), fw = [sy, 0, cy];
+      const [sx, sz] = at(0), S = [sx, c.y, sz];
+      const frame = (phi, dist) => {       // Boden, Innennormale des Bodens und Achse bei Winkel phi, dahinter dist gerade
+        const cp = Math.cos(phi), sp = Math.sin(phi);
+        const t = [fw[0] * cp, sg * sp, fw[2] * cp];
+        const F = [0, 1, 2].map(i => S[i] + fw[i] * rho * sp + (i === 1 ? sg * rho * (1 - cp) : 0) + t[i] * dist);
+        const n0 = [-sg * sp * fw[0], cp, -sg * sp * fw[2]];
+        return { F, n0, ax: F.map((v, i) => v + n0[i] * r) };
+      };
+      const bendLen = rho * A, steps = Math.max(0, Math.ceil(A / (Math.PI / 12)));
+      const frames = [];
+      const arc = Math.min(A, len / rho);
+      for (let i = 0; i <= steps; i++) frames.push(frame(arc * i / Math.max(1, steps), 0));
+      if (len > bendLen + 0.01) frames.push(frame(arc, len - bendLen));
+      for (let i = 0; i + 1 < frames.length; i++) {
+        const fa = frames[i], fb = frames[i + 1];
+        for (let k = 0; k < TUBE_N; k++) {
+          const an = k * 2 * Math.PI / TUBE_N, ca = Math.cos(an), sa = Math.sin(an);
+          const mk = n => n.map((v, j) => -sa * x0[j] + ca * v);
+          const ma = mk(fa.n0), mb = mk(fb.n0), m = ma.map((v, j) => v + mb[j]);
+          const pa = fa.ax.map((v, j) => v - ma[j] * r), pb = fb.ax.map((v, j) => v - mb[j] * r);
+          const g = TUBE_GLASS(k), wid = 2 * r * Math.tan(Math.PI / TUBE_N) + 0.12;
+          if (Math.hypot(pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]) < 0.02) continue;
+          const box = k === 0 ? ramp(pa, pb, wid, C.tube, 0.3, 0, 0, 0) : segBox(pa, pb, m, wid, 0.3, g ? C.glass : C.tube);
+          if (k === 0 && i > 0 && i + 2 < frames.length) delete box.rp;   // nur Anfang und Ende schließen an
+          if (g) box.glass = true;
+          c.boxes.push(box);
+        }
+      }
+      const E = frames[frames.length - 1].F;
+      const mid = frames[Math.floor(frames.length / 2)].F;
+      c.last = { x: mid[0], z: mid[2], top: mid[1] };
+      c.y = E[1];
+      advance((E[0] - S[0]) * fw[0] + (E[2] - S[2]) * fw[2]);
+      const sa = Math.sin(a);
+      if (deg < -30) {
+        // Auffangfläche unter der Öffnung (sie zeigt bei steilen Röhren nach unten)
+        const open = 2 * r * Math.abs(sa), L = open + 7;
+        c.y -= 1.2;
+        const [fx, fz] = at(L / 2 - 1);
+        c.boxes.push(slab(fx, fz, c.y, L, d + 4, col(), 1.0));
+        c.last = { x: fx, z: fz, top: c.y };
+        advance(L - 1);
+      }
+      return c;
+    };
     Object.assign(c, {
       /** Startfläche mit Startaufstellung (8 Plätze in zwei Reihen). */
       start(len = 7, w = 6) {
@@ -344,8 +445,8 @@ const MAPS = (() => {
         advance(gap);
         return c;
       },
-      /** Röhre: rundum geschlossen (8 Segmente), oben halbdurchsichtig; d = Innendurchmesser, dy = Steigung. */
-      tube(len = 10, d = 3.5, dy = 0) { return pipe(len, d, dy, 8, 0, 7, k => k >= 3 && k <= 5); },
+      /** Röhre (siehe tubeBuild); oben halbdurchsichtig. */
+      tube(len = 10, d = 3.5, deg = 0, funnel = 0) { return tubeBuild(len, d, deg, funnel); },
       /** Halfpipe: oben offene Rinne (halber 12-Eck-Querschnitt), d = Breite oben. */
       halfpipe(len = 12, d = 6, dy = 0) { return pipe(len, d, dy, 12, -3, 3, null); },
       /** Klebefläche: bremst stark, Landung ohne Rutschen. */

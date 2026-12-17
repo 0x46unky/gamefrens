@@ -17,7 +17,7 @@
       copied: 'Kopiert.', copyFail: 'Kopieren nicht möglich – bitte den Text markieren und kopieren.', copyCode: 'Code kopieren',
       importTitle: 'Code laden', importHint: 'Code einer geteilten Strecke einfügen (beginnt mit BF1.).', importGo: 'Laden',
       badCode: 'Das ist kein gültiger Strecken-Code.', imported: 'Strecke „{name}“ geladen.', untitled: 'Ohne Namen',
-      upHint: 'Höher als 1,2 m springt kein Ball', gateNote: 'Tor über der letzten Fläche', apply: '✓ Übernehmen', discard: '↺ Verwerfen', tiltShort: 'Neigung', tiltHint: 'Neigung: Pfeil zeigt zur tieferen Seite (in Fahrtrichtung)', stickyHint: 'Bremst stark (≈ 3 m/s), Landung ohne Rutschen', tubeHint: 'Rundum geschlossen, Dach im Spiel halbdurchsichtig',
+      upHint: 'Höher als 1,2 m springt kein Ball', gateNote: 'Tor über der letzten Fläche', apply: '✓ Übernehmen', discard: '↺ Verwerfen', tiltShort: 'Neigung', withFunnel: 'mit Trichter', on: 'An', off: 'Aus', angHint: 'Winkel: ↗ hinauf, ↘ hinab (bis −85° fast senkrecht; ab −30° kommt unten eine Auffangfläche dazu). Länge entlang der Röhre', funnelHint: 'Trichter: breite Öffnung davor, lenkt seitlich versetzte Bälle hinein', tiltHint: 'Neigung: Pfeil zeigt zur tieferen Seite (in Fahrtrichtung)', stickyHint: 'Bremst stark (≈ 3 m/s), Landung ohne Rutschen', tubeHint: 'Rundum geschlossen, Dach im Spiel halbdurchsichtig',
     },
     en: {
       toGame: '‹ To the game', title: 'Track editor', new: 'New', copy: 'Copy', del: 'Delete', name: 'Name', undo: 'Undo',
@@ -30,13 +30,15 @@
       copied: 'Copied.', copyFail: 'Copying failed – please select the text and copy it.', copyCode: 'Copy code',
       importTitle: 'Load code', importHint: 'Paste the code of a shared track (starts with BF1.).', importGo: 'Load',
       badCode: 'That is not a valid track code.', imported: 'Track “{name}” loaded.', untitled: 'Untitled',
-      upHint: 'No ball jumps higher than 1.2 m', gateNote: 'gate above the last surface', apply: '✓ Apply', discard: '↺ Discard', tiltShort: 'tilt', tiltHint: 'Tilt: the arrow points to the lower side (in driving direction)', stickyHint: 'Brakes hard (≈ 3 m/s), landing without sliding', tubeHint: 'Closed all round, roof see-through in the game',
+      upHint: 'No ball jumps higher than 1.2 m', gateNote: 'gate above the last surface', apply: '✓ Apply', discard: '↺ Discard', tiltShort: 'tilt', withFunnel: 'with funnel', on: 'On', off: 'Off', angHint: 'Angle: ↗ up, ↘ down (down to −85°, almost vertical; from −30° a catch area is added below). Length along the tube', funnelHint: 'Funnel: wide opening in front, guides off-centre balls in', tiltHint: 'Tilt: the arrow points to the lower side (in driving direction)', stickyHint: 'Brakes hard (≈ 3 m/s), landing without sliding', tubeHint: 'Closed all round, roof see-through in the game',
     },
   };
   const t = (k, v = {}) => (TX[lang][k] || TX.en[k] || k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
   const num = v => (lang === 'de' ? String(v).replace('.', ',') : String(v));
   /** Seitliche Neigung: Pfeil zeigt zur tieferen Seite. */
   const fmtDeg = v => (v ? `${v > 0 ? '↘' : '↙'} ${Math.abs(v)}°` : '0°');
+  /** Winkel der Röhre: hinauf/hinab. */
+  const fmtAng = v => (v ? `${v > 0 ? '↗' : '↘'} ${Math.abs(v)}°` : '0°');
 
   // ---------- Zustand ----------
   let track = null;          // { id, name, steps }
@@ -152,6 +154,8 @@
       const v = s[i + 1];
       if (q[0] === 'dy' && v === 0 && (s[0] === 'plat' || s[0] === 'sticky')) return null;
       if (q[7] === 'deg') return v ? `${t('tiltShort')} ${fmtDeg(v)}` : null;
+      if (q[7] === 'ang') return v ? fmtAng(v) : null;
+      if (q[7] === 'onoff') return v ? t('withFunnel') : null;
       if (q[7] === 'lr') return v < 0 ? t('left') : t('right');
       const sign = q[0] === 'dy' || q[0] === 'side' ? (v > 0 ? '+' : '') : '';
       return `${sign}${num(v)}${q[7] ? ' ' + q[7] : ''}`;
@@ -226,10 +230,10 @@
       const name = document.createElement('span');
       name.textContent = lang === 'de' ? q[1] : q[2];
       row.appendChild(name);
-      if (q[7] === 'lr') {
+      if (q[7] === 'lr' || q[7] === 'onoff') {
         const lr = document.createElement('div');
         lr.className = 'lr';
-        for (const [v, k2] of [[-1, 'left'], [1, 'right']]) {
+        for (const [v, k2] of q[7] === 'lr' ? [[-1, 'left'], [1, 'right']] : [[0, 'off'], [1, 'on']]) {
           const b = document.createElement('button');
           b.type = 'button'; b.textContent = t(k2);
           b.classList.toggle('active', s[k + 1] === v);
@@ -242,7 +246,7 @@
         const r = document.createElement('input');
         r.type = 'range'; r.min = q[3]; r.max = q[4]; r.step = q[5]; r.value = s[k + 1];
         const out = document.createElement('output');
-        const show = () => { const v = track.steps[i][k + 1]; out.textContent = q[7] === 'deg' ? fmtDeg(v) : `${num(v)}${q[7] ? ' ' + q[7] : ''}`; };
+        const show = () => { const v = track.steps[i][k + 1]; out.textContent = q[7] === 'deg' ? fmtDeg(v) : q[7] === 'ang' ? fmtAng(v) : `${num(v)}${q[7] ? ' ' + q[7] : ''}`; };
         show();
         r.addEventListener('input', () => {
           track.steps[i][k + 1] = Math.round(Number(r.value) * 100) / 100;
@@ -259,7 +263,7 @@
     if (s[0] === 'plat' || s[0] === 'pad') hints.push(t('upHint'));
     if (specOf(s).p.some(q => q[7] === 'deg')) hints.push(t('tiltHint'));
     if (s[0] === 'sticky') hints.push(t('stickyHint'));
-    if (s[0] === 'tube') hints.push(t('tubeHint'));
+    if (s[0] === 'tube') hints.push(t('tubeHint'), t('angHint'), t('funnelHint'));
     for (const h of hints) {
       const hint = document.createElement('p');
       hint.className = 'muted small';

@@ -97,3 +97,27 @@ assert(st.vSticky > 0 && st.vSticky < 3.5, 'Klebefläche bremst');
 const tl = roll([['plat', 20, 8, 0, 20], ['plat', 4]], () => ({ mx: 0, mz: 0 }), 3, [0, 11.2, -12]);
 console.log('Neigung 20° rechts: nach 3 s', tl.maxX.toFixed(2), 'm nach rechts');
 assert(tl.maxX > 1, 'geneigte Fläche: rollt zur tiefen Seite');
+
+// Röhre (v40): Trichter lenkt seitlich versetzte Bälle hinein (ohne Trichter stoßen sie an die Stirnkante); Winkel bis
+// −85° (fast senkrecht, unten Auffangfläche) und bis +30° – über alle Winkel kommt der Ball heil 5 m hinter das Röhrenende
+function through(deg, d, len, funnel, x) {
+  const steps = [['plat', deg > 0 ? 24 : 4, 6], ['tube', len, d, deg, funnel]];
+  const pre = Custom.build({ steps });
+  const endZ = Math.min(...pre.boxes.map(b => b.c[2] - b.h[2]));      // grob: Ende des Gebauten
+  const dd = Custom.register({ id: 'uroehre01', name: 'Röhre', steps: [...steps, ['plat', 30, 12]] });
+  const gt = Engine.create({ mapId: dd.id, players: [{ id: 'me', name: 'x' }], seed: 1 });
+  gt.phase = 'play';
+  const b = gt.balls[0]; b.p = [x, 10.6, -2]; b.v = [0, 0, 0];
+  let ok = false;
+  for (let i = 0; i < 2400 && !b.falls && !ok; i++) { Engine.tick(gt, { me: { mx: 0, mz: -1 } }); ok = b.p[2] < endZ - 5 && b.ground; }
+  Custom.unregister(dd.id);
+  return ok;
+}
+assert(!through(0, 3.5, 12, 0, -1.6), 'ohne Trichter: versetzt stößt der Ball an');
+assert(through(0, 3.5, 12, 1, -1.6) && through(0, 3.5, 12, 1, 2.2), 'Trichter lenkt hinein');
+let tubeOk = 0, tubeN = 0;
+for (let deg = -85; deg <= 30; deg += 5) for (const [d, len] of [[2.5, 4], [3.5, 10], [6, 30]]) for (const [f, x] of [[0, 0], [1, -1.6]]) {
+  tubeN++;
+  if (through(deg, d, len, f, x)) tubeOk++; else assert(false, `Röhre ${deg}° d${d} L${len} Trichter ${f} x${x}`);
+}
+console.log('Röhre über alle Winkel (−85° … +30°):', tubeOk, 'von', tubeN, 'Fahrten heil hindurch');

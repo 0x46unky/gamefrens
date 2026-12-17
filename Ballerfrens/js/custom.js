@@ -24,7 +24,7 @@ const Custom = (() => {
     diag: { de: 'Schräger Balken', en: 'Diagonal beam', icon: '⟋', p: [['len', L, 'Length', 4, 16, 0.5, 8, 'm'], ['side', 'Versatz', 'Offset', -4, 4, 0.5, 2, 'm'], ['w', W, 'Width', 0.6, 3, 0.1, 1.2, 'm']] },
     shift: { de: 'Versetzen', en: 'Shift', icon: '⇥', p: [['side', 'Seitlich', 'Sideways', -4, 4, 0.1, 1.6, 'm']] },
     gate: { de: 'Tor', en: 'Gate', icon: '◯', p: [] },
-    tube: { de: 'Röhre', en: 'Tube', icon: '◎', p: [['len', L, 'Length', 4, 30, 1, 10, 'm'], ['d', 'Durchmesser', 'Diameter', 2.5, 6, 0.5, 3.5, 'm'], ['dy', 'Höhe ±', 'Height ±', -6, 6, 0.5, 0, 'm']] },
+    tube: { de: 'Röhre', en: 'Tube', icon: '◎', p: [['len', L, 'Length', 4, 30, 1, 10, 'm'], ['d', 'Durchmesser', 'Diameter', 2.5, 6, 0.5, 3.5, 'm'], ['deg', 'Winkel', 'Angle', -85, 30, 5, 0, 'ang'], ['funnel', 'Trichter', 'Funnel', 0, 1, 1, 0, 'onoff']] },
     halfpipe: { de: 'Halfpipe', en: 'Half-pipe', icon: '◡', p: [['len', L, 'Length', 4, 30, 1, 12, 'm'], ['d', W, 'Width', 3, 12, 0.5, 6, 'm'], ['dy', 'Höhe ±', 'Height ±', -6, 6, 0.5, 0, 'm']] },
     sticky: { de: 'Klebefläche', en: 'Sticky pad', icon: '▩', p: [['len', L, 'Length', 2, 20, 1, 6, 'm'], ['w', W, 'Width', 1, 12, 0.5, 4, 'm'], ['dy', 'Höhe ±', 'Height ±', -4, 2, 0.1, 0, 'm']] },
   };
