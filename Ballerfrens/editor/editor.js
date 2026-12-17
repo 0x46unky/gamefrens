@@ -137,9 +137,12 @@
 
   // ---------- Vorschau ----------
   let anim = 0;
+  let frame = null;          // festgehaltener Vorschau-Ausschnitt während der Bearbeitung
   function draw(now = performance.now()) {
     const span = sel >= 0 ? def.spans[sel] : null;
-    Preview.draw($('pv'), def, now / 1000, { hi: span && span[1] > span[0] ? span : null });
+    // während ein Baustein bearbeitet wird, bleibt der Ausschnitt stehen (zoomt nur heraus, wenn die Strecke wächst)
+    if (!edit) frame = null; else if (!frame || frame.e !== edit) frame = { e: edit };
+    Preview.draw($('pv'), def, now / 1000, { hi: span && span[1] > span[0] ? span : null, frame });
   }
   function loop(now) {
     if (def && def.boxes.some(b => b.move)) draw(now);

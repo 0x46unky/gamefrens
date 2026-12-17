@@ -80,6 +80,14 @@ const Preview = (() => {
         }
       }
     }
+    // opts.frame: Ausschnitt festhalten (Editor beim Ziehen der Regler) – wird nur größer, nie kleiner
+    const fr = opts.frame;
+    if (fr) {
+      if (fr.w === w && fr.h === h && fr.minX != null) {
+        minX = Math.min(minX, fr.minX); maxX = Math.max(maxX, fr.maxX); minY = Math.min(minY, fr.minY); maxY = Math.max(maxY, fr.maxY);
+      }
+      Object.assign(fr, { w, h, minX, maxX, minY, maxY });
+    }
     const pad = 12;
     const k = Math.min((w - pad * 2) / (maxX - minX), (h - pad * 2) / (maxY - minY));
     const ox = (w - (maxX - minX) * k) / 2 - minX * k, oy = (h - (maxY - minY) * k) / 2 - minY * k;
