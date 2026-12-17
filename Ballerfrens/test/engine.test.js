@@ -90,14 +90,17 @@ for (const def of MAPS.list) {
     const m = Engine.buildMap(def);
     for (const b of def.boxes) {
       if (b.landing) landings++;
-      if (!b.pitch) continue;
+      // Wände von Röhre und Halfpipe sind keine Fahrbahn; Röhren (15°-Stücke in Kurven, Absatz am Ende steiler Röhren)
+      // prüft test/custom.test.js mit Fahrten hindurch
+      if (!b.pitch || b.side || b.tube) continue;
       ramps++; if (b.fitted) fitted += b.fitted.filter(Boolean).length;
       const sy = Math.sin(b.yaw), cy = Math.cos(b.yaw), sp = Math.sin(b.pitch), cp = Math.cos(b.pitch);
       const n = [-sy * sp, cp, -cy * sp], u = [sy * cp, sp, cy * cp], r = [cy, 0, -sy];
       const tc = [0, 1, 2].map(k => b.c[k] + n[k] * b.h[1]);
       for (const end of [-1, 1]) {
         const e = [0, 1, 2].map(k => tc[k] + u[k] * b.h[2] * end);
-        for (const side of [0, -0.9, -0.6, -0.3, 0.3, 0.6, 0.9]) {
+        // Halfpipe: schmaler Boden, außen setzen die Wände an – nur die Mittelspur
+        for (const side of b.pipe ? [0] : [0, -0.9, -0.6, -0.3, 0.3, 0.6, 0.9]) {
           let prev = null, worst = 0;
           for (let s = -1.2; s <= 1.2 + 1e-9; s += 0.02) {
             const x = e[0] + sy * s * end + r[0] * side * b.h[0], z = e[2] + cy * s * end + r[2] * side * b.h[0];

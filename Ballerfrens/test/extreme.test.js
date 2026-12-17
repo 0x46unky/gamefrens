@@ -210,7 +210,7 @@ function drive(id, opts = {}) {
 }
 const assert = (c, msg) => { if (!c) { console.error('FEHLER:', msg); process.exitCode = 1; } };
 const extremes = MAPS.list.filter(m => m.extreme);
-assert(extremes.length === 5, 'fünf Extrem-Strecken');
+assert(extremes.length === 6, 'sechs Extrem-Strecken');
 for (const d of extremes) {
   assert(d.noNav && d.line && d.line.length > 10, d.id + ': ohne Wegenetz, mit Fahrlinie');
   assert(!MAPS.forMode('race', false).includes(d), d.id + ': nicht im Mehrspieler');

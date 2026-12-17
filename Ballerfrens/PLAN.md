@@ -165,6 +165,10 @@ beliebiger Lage über `segBox` (Gieren/Nicken aus der Richtung, Rollen aus der g
     Zielankunft in dieser Fassung (Editor „☁ Online“ oder Ergebnis), Bestenliste und Geister je Strecke und Fassung.
     Tabelle `baller_tracks` (id = Editor-ID des Erstellers), Fassung 1000–9999 = Prüfsumme der Bausteine (`Custom.rev`)
     - ⬜ später: Strecken bewerten/melden, Suche im Pool, mehr als 150 Strecken laden
+8s. ✅ v48: offizielle Strecken im Editor ladbar (`def.rec` = Aufzeichnung des Baukastens → `Custom.fromCourse`), eindeutige
+    Namen (Editor und Server), vier neue Strecken mit Röhre/Halfpipe/Klebefläche/Neigung (Rutschpartie, Kanalfahrt,
+    Korkenzieher, Fallschacht). Veränderte Kopien können offizielle Strecken ersetzen – dann die Bausteine zurück in maps.js
+    übertragen (Start-/Zielgröße von Hand) und die Fassung (`rev`) der Strecke erhöhen
 8l. ✅ Mehrspieler-Vorhersage mit Joystick-Richtung und Laufzeit (v25): Gastgeber sieht Mitspieler im Mittel 0,24 m statt 0,92 m daneben
 8g. ⬜ Uhr der beweglichen Plattformen im Mehrspieler an den Gastgeber angleichen (heute um die Netzverzögerung versetzt)
 9. ⬜ Spielwerte nach echten Runden abstimmen

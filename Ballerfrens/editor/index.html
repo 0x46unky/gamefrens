@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Ballerfrens · Strecken-Editor</title>
-  <link rel="stylesheet" href="editor.css?v=47">
+  <link rel="stylesheet" href="editor.css?v=48">
 </head>
 <body>
   <header class="topbar">
@@ -32,11 +32,12 @@
       <div class="row">
         <label class="name"><span data-t="name">Name</span><input id="name" maxlength="24" autocomplete="off"></label>
       </div>
+      <p id="name-msg" class="name-msg hidden"></p>
       <div class="row actions">
         <button type="button" id="btn-undo" class="small" data-t-title="undo" title="Rückgängig">↶</button>
         <button type="button" id="btn-add" class="small accent" data-t="add">+ Baustein</button>
         <button type="button" id="btn-share" class="small" data-t="share">Teilen</button>
-        <button type="button" id="btn-import" class="small" data-t="import">Code laden</button>
+        <button type="button" id="btn-import" class="small" data-t="load">Laden</button>
         <button type="button" id="btn-online" class="small" data-t="online">☁ Online</button>
         <button type="button" id="btn-drive" class="primary" data-t="drive">▶ Probefahren</button>
       </div>
@@ -72,6 +73,26 @@
     </div>
   </div>
 
+  <!-- Strecke laden: offizielle Strecke, Strecke aus dem Eigenbau-Pool oder Code – als eigene Kopie unter eigenem Namen -->
+  <div id="load" class="sheet hidden" role="dialog">
+    <div class="sheet-box">
+      <h2 data-t="loadTitle">Strecke laden</h2>
+      <div class="tabs" role="tablist">
+        <button type="button" data-src="official" data-t="srcOfficial">Offizielle</button>
+        <button type="button" data-src="pool" data-t="srcPool">Eigenbau-Pool</button>
+        <button type="button" data-src="code" data-t="srcCode">Code</button>
+      </div>
+      <div id="load-list" class="load-list"></div>
+      <textarea id="load-code" class="hidden" rows="3" spellcheck="false"></textarea>
+      <label class="name save-as"><span data-t="saveAs">Speichern als</span><input id="load-name" maxlength="24" autocomplete="off"></label>
+      <p class="muted small" id="load-msg"></p>
+      <div class="row end">
+        <button type="button" class="small" data-close data-t="cancel">Abbrechen</button>
+        <button type="button" id="load-go" class="primary" disabled data-t="loadGo">Laden</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Online stellen (Streckenpool „Eigenbau“) -->
   <div id="up" class="sheet hidden" role="dialog">
     <div class="sheet-box">
@@ -87,14 +108,14 @@
     </div>
   </div>
 
-  <footer class="ver">Ballerfrens v47</footer>
+  <footer class="ver">Ballerfrens v48</footer>
 
-  <script src="../js/config.js?v=47"></script>
-  <script src="../js/maps.js?v=47"></script>
-  <script src="../js/custom.js?v=47"></script>
-  <script src="../js/preview.js?v=47"></script>
-  <script src="../js/online.js?v=47"></script>
-  <script src="../js/ghost.js?v=47"></script>
-  <script src="editor.js?v=47"></script>
+  <script src="../js/config.js?v=48"></script>
+  <script src="../js/maps.js?v=48"></script>
+  <script src="../js/custom.js?v=48"></script>
+  <script src="../js/preview.js?v=48"></script>
+  <script src="../js/online.js?v=48"></script>
+  <script src="../js/ghost.js?v=48"></script>
+  <script src="editor.js?v=48"></script>
 </body>
 </html>

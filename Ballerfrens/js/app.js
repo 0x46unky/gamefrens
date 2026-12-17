@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 47; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 48; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -1108,13 +1108,14 @@
     if (best == null || !tr) { toast(t('upNeedFinish'), 'bad'); return; }
     if (!Online.getPlayer()) { toast(t('upLogin')); openBoard(); return; }
     if (tr.name.trim().length < 2) { toast(t('upName'), 'bad'); return; }
+    if (Custom.nameTaken(tr.name, tr.id, Online.cachedTracks())) { toast(t('upNameTaken'), 'bad'); return; }
     const btn = $('btn-upload');
     btn.disabled = true;
     try {
       await Online.uploadTrack(tr, def.rev, best);
     } catch (err) {
-      const m = /taken|too_many|too_fast|implausible|unknown_player/.exec(err.message);
-      toast(t(m ? { taken: 'upTaken', too_many: 'upTooMany', too_fast: 'upTooFast', implausible: 'upBad', unknown_player: 'upLogin' }[m[0]] : 'onlineOff'), 'bad');
+      const m = /name_taken|baller_tracks_name|taken|too_many|too_fast|implausible|unknown_player/.exec(err.message);
+      toast(t(m ? { name_taken: 'upNameTaken', baller_tracks_name: 'upNameTaken', taken: 'upTaken', too_many: 'upTooMany', too_fast: 'upTooFast', implausible: 'upBad', unknown_player: 'upLogin' }[m[0]] : 'onlineOff'), 'bad');
       return;
     } finally { btn.disabled = false; }
     // jetzt online: Online-Angaben setzen (auch wenn das Neuladen des Pools scheitert), Bestzeit und Geist melden
@@ -1338,9 +1339,11 @@
   const toEditor = id => {
     // eingebettet (Probefahrt): der Editor schließt die Ebene und ist sofort wieder da
     if (EMBED) { parent.postMessage({ baller: 'editor' }, location.origin); return; }
-    location.href = 'editor/' + (id && MAPS.byId(id).own ? `?id=${id}` : '');
+    // eigene Strecke: öffnen; offizielle (aus dem Baukasten) oder fremde aus dem Pool: als Kopie laden (Lade-Dialog)
+    const d = id ? MAPS.byId(id) : null, ok = d && d.id === id;
+    location.href = 'editor/' + (ok && d.own ? `?id=${id}` : ok && (d.remote || Array.isArray(d.rec)) ? `?load=${id}` : '');
   };
-  $('btn-editor').addEventListener('click', () => toEditor(setup.gm === 'custom' ? menuMap() : null));
+  $('btn-editor').addEventListener('click', () => toEditor(raceGm() ? menuMap() : null));
   $('btn-editor-pause').addEventListener('click', () => toEditor(game && game.map.def.id));
   $('btn-editor-over').addEventListener('click', () => toEditor(game && game.map.def.id));
   // Probefahrt aus dem Editor: ?track=<id> startet die eigene Strecke sofort

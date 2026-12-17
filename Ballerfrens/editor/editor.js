@@ -17,6 +17,13 @@
       copied: 'Kopiert.', copyFail: 'Kopieren nicht möglich – bitte den Text markieren und kopieren.', copyCode: 'Code kopieren',
       importTitle: 'Code laden', importHint: 'Code einer geteilten Strecke einfügen (beginnt mit BF1.).', importGo: 'Laden',
       badCode: 'Das ist kein gültiger Strecken-Code.', imported: 'Strecke „{name}“ geladen.', untitled: 'Ohne Namen',
+      load: 'Laden', loadTitle: 'Strecke laden', srcOfficial: 'Offizielle', srcPool: 'Eigenbau-Pool', srcCode: 'Code',
+      saveAs: 'Speichern als', loadGo: 'Laden', loadPick: 'Strecke wählen.', poolEmpty: 'Noch keine fremden Strecken online.',
+      poolOffline: 'Pool nicht erreichbar – zuletzt geladene Liste.', byAuthor: 'von {name}', loaded: '„{name}“ als eigene Strecke gespeichert.',
+      lvl_easy: 'Einsteiger', lvl_normal: 'mittel', lvl_hard: 'sehr schwer', lvl_extreme: 'extrem',
+      taken_official: 'So heißt schon eine offizielle Strecke.', taken_local: 'So heißt schon eine deiner Strecken.',
+      taken_online: 'So heißt schon eine Strecke im Eigenbau-Pool.', nameFixed: 'Name war vergeben – die Strecke heißt jetzt „{name}“.',
+      nameShort: 'Mindestens 2 Zeichen.', offsetShort: 'Versatz', gateSize: 'Größe',
       online: '☁ Online', upTitle: 'Online stellen', upGo: 'Hochladen', upDel: 'Online löschen',
       upHint: 'Hochgeladene Strecken stehen im Spiel unter „Eigenbau“ für alle bereit – mit Bestenliste und Geistern. Hochladen geht, wenn du genau diese Fassung selbst ins Ziel gefahren bist.',
       upLoading: 'Lade …', upNoPlayer: 'Melde dich im Spiel in der Bestenliste (🏆) an, um Strecken hochzuladen.',
@@ -39,6 +46,13 @@
       copied: 'Copied.', copyFail: 'Copying failed – please select the text and copy it.', copyCode: 'Copy code',
       importTitle: 'Load code', importHint: 'Paste the code of a shared track (starts with BF1.).', importGo: 'Load',
       badCode: 'That is not a valid track code.', imported: 'Track “{name}” loaded.', untitled: 'Untitled',
+      load: 'Load', loadTitle: 'Load track', srcOfficial: 'Official', srcPool: 'Custom pool', srcCode: 'Code',
+      saveAs: 'Save as', loadGo: 'Load', loadPick: 'Choose a track.', poolEmpty: 'No tracks by others online yet.',
+      poolOffline: 'Pool not reachable – last loaded list.', byAuthor: 'by {name}', loaded: '“{name}” saved as your own track.',
+      lvl_easy: 'beginner', lvl_normal: 'medium', lvl_hard: 'very hard', lvl_extreme: 'extreme',
+      taken_official: 'An official track already has this name.', taken_local: 'One of your tracks already has this name.',
+      taken_online: 'A track in the custom pool already has this name.', nameFixed: 'Name was taken – the track is now called “{name}”.',
+      nameShort: 'At least 2 characters.', offsetShort: 'offset', gateSize: 'size',
       online: '☁ Online', upTitle: 'Put online', upGo: 'Upload', upDel: 'Delete online',
       upHint: 'Uploaded tracks are available to everyone in the game under “Custom” – with leaderboard and ghosts. You can upload once you have raced exactly this version to the finish yourself.',
       upLoading: 'Loading …', upNoPlayer: 'Join the leaderboard in the game (🏆) to upload tracks.',
@@ -108,11 +122,30 @@
   }
 
   // ---------- Strecken laden / anlegen ----------
+  // Strecken im Eigenbau-Pool (für eindeutige Namen); erst die zuletzt geladene Liste, dann frisch vom Server
+  let poolRows = Online.cachedTracks(), poolFresh = false;
+  const loadPool = () => Online.trackList().then(r => { poolRows = r; poolFresh = true; return r; }).catch(() => poolRows);
+  loadPool();
   function nextName() {
-    const names = new Set(Custom.all().map(x => x.name));
     let n = 1;
-    while (names.has(t('newName', { n }))) n++;
+    while (Custom.nameTaken(t('newName', { n }), null, poolRows)) n++;
     return t('newName', { n });
+  }
+  /** Hinweis unter dem Namensfeld: vergeben oder zu kurz. */
+  function nameCheck() {
+    const el = $('name-msg'), nm = (track.name || '').trim(), who = Custom.nameTaken(nm, track.id, poolRows);
+    el.className = 'name-msg' + (who || nm.length < 2 ? '' : ' hidden');
+    el.textContent = who ? t('taken_' + who) : nm.length < 2 ? t('nameShort') : '';
+    return !who && nm.length >= 2;
+  }
+  /** Beim Verlassen des Namensfelds: vergebener oder leerer Name wird eindeutig gemacht. */
+  function fixName() {
+    if (nameCheck()) return;
+    const nm = Custom.uniqueName((track.name || '').trim().length >= 2 ? track.name : nextName(), track.id, poolRows);
+    track.name = nm; $('name').value = nm; commit(false);
+    nameCheck();
+    $('name-msg').className = 'name-msg ok';
+    $('name-msg').textContent = t('nameFixed', { name: nm });
   }
   function open(id) {
     const x = Custom.get(id);
@@ -122,6 +155,7 @@
     window.history.replaceState(null, "", `?id=${id}`);
     $('name').value = track.name;
     commit(true);
+    nameCheck();
     return true;
   }
   function create(steps = Custom.defaultSteps(), name = nextName()) {
@@ -171,7 +205,7 @@
   const label = s => specOf(s)[lang] || specOf(s).en;
   function summary(s) {
     const sp = specOf(s);
-    if (s[0] === 'gate') return t('gateNote');
+    if (s[0] === 'gate') return t('gateNote') + (s[1] !== 2.4 ? ` · ${t('gateSize')} ${num(s[1])} m` : '');
     return sp.p.map((q, i) => {
       const v = s[i + 1];
       if (q[0] === 'dy' && v === 0 && (s[0] === 'plat' || s[0] === 'sticky')) return null;
@@ -179,6 +213,7 @@
       if (q[7] === 'ang') return v ? fmtAng(v) : null;
       if (q[7] === 'onoff') return v ? t('withFunnel') : null;
       if (q[7] === 'curve') return v ? fmtCurve(v) : null;
+      if (q[7] === 'phase') return v ? `${t('offsetShort')} ${num(v)}` : null;
       if (q[7] === 'lr') return v < 0 ? t('left') : t('right');
       const sign = q[0] === 'dy' || q[0] === 'side' ? (v > 0 ? '+' : '') : '';
       return `${sign}${num(v)}${q[7] ? ' ' + q[7] : ''}`;
@@ -269,7 +304,7 @@
         const r = document.createElement('input');
         r.type = 'range'; r.min = q[3]; r.max = q[4]; r.step = q[5]; r.value = s[k + 1];
         const out = document.createElement('output');
-        const show = () => { const v = track.steps[i][k + 1]; out.textContent = q[7] === 'deg' ? fmtDeg(v) : q[7] === 'ang' ? fmtAng(v) : q[7] === 'curve' ? fmtCurve(v) : `${num(v)}${q[7] ? ' ' + q[7] : ''}`; };
+        const show = () => { const v = track.steps[i][k + 1]; out.textContent = q[7] === 'deg' ? fmtDeg(v) : q[7] === 'ang' ? fmtAng(v) : q[7] === 'curve' ? fmtCurve(v) : q[7] === 'phase' ? num(v) : `${num(v)}${q[7] ? ' ' + q[7] : ''}`; };
         show();
         r.addEventListener('input', () => {
           track.steps[i][k + 1] = Math.round(Number(r.value) * 100) / 100;
@@ -365,27 +400,79 @@
     $('share-go').onclick = () => copy(code);
     $('share').classList.remove('hidden');
   }
-  function openImport() {
-    $('share-title').textContent = t('importTitle');
-    $('share-hint').textContent = t('importHint');
-    $('share-text').value = ''; $('share-text').readOnly = false;
-    $('share-msg').textContent = '';
-    $('share-link').classList.add('hidden');
-    $('share-go').textContent = t('importGo');
-    $('share-go').onclick = () => { if (importCode($('share-text').value)) closeSheets(); };
-    $('share').classList.remove('hidden');
-    $('share-text').focus();
+  // ---------- Strecke laden: offizielle, aus dem Eigenbau-Pool oder per Code – immer als eigene Kopie ----------
+  // Offizielle Strecken kommen aus der Aufzeichnung des Streckenbaukastens (Custom.fromCourse); überschreiben lassen sie
+  // sich nicht, aber eine veränderte Kopie kann später eine offizielle ersetzen.
+  let loadSrc = null;          // { steps, name }
+  let loadTab = 'official';
+  const mapLabel = d => d.name[lang] || d.name.en;
+  function openLoad(tab = loadTab, pick = null, code = '') {
+    loadTab = tab; loadSrc = null;
+    $('load-name').value = ''; $('load-msg').textContent = ''; $('load-code').value = code;
+    $('load').classList.remove('hidden');
+    renderLoad(pick);
+    if (tab === 'pool' && !poolFresh) loadPool().then(() => { if (loadTab === 'pool' && !$('load').classList.contains('hidden')) renderLoad(pick); });
+    if (tab === 'code') { codeInput(); $('load-code').focus(); }
   }
-  function importCode(code) {
-    const x = Custom.decode(code);
-    if (!x) { $('share-msg').textContent = t('badCode'); return false; }
-    const names = new Set(Custom.all().map(y => y.name));
-    let name = x.name || t('untitled');
-    if (names.has(name)) name = t('copyOf', { name }).slice(0, 24);
-    create(x.steps, name);
-    toast(t('imported', { name }));
-    return true;
+  function renderLoad(pick) {
+    document.querySelectorAll('[data-src]').forEach(b => b.classList.toggle('active', b.dataset.src === loadTab));
+    const list = $('load-list'), code = loadTab === 'code';
+    list.classList.toggle('hidden', code);
+    $('load-code').classList.toggle('hidden', !code);
+    if (code) return;
+    list.innerHTML = '';
+    const mine = new Set(Custom.all().map(x => x.id));
+    const items = loadTab === 'official'
+      ? Custom.officials().map(d => ({ key: d.id, name: mapLabel(d), info: t('lvl_' + (d.level || 'normal')), steps: () => Custom.fromCourse(d) }))
+      : poolRows.filter(r => r && !mine.has(r.id)).map(r => ({ key: r.id, name: r.name, info: t('byAuthor', { name: r.author }), steps: () => Custom.clean({ steps: r.steps }).steps }));
+    if (!items.length) { list.innerHTML = `<p class="muted small"></p>`; list.firstChild.textContent = t('poolEmpty'); }
+    if (loadTab === 'pool' && !poolFresh) { const p = document.createElement('p'); p.className = 'muted small'; p.textContent = t('poolOffline'); list.prepend(p); }
+    for (const it of items) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.innerHTML = '<b></b><span></span>';
+      b.querySelector('b').textContent = it.name;
+      b.querySelector('span').textContent = it.info;
+      b.addEventListener('click', () => choose(it, b));
+      list.appendChild(b);
+      if (pick && it.key === pick) { choose(it, b); requestAnimationFrame(() => b.scrollIntoView({ block: 'nearest' })); }
+    }
+    $('load-go').disabled = !loadSrc;
   }
+  function choose(it, btn) {
+    loadSrc = { steps: it.steps(), name: it.name };
+    document.querySelectorAll('#load-list button').forEach(b => b.classList.toggle('active', b === btn));
+    $('load-name').value = Custom.uniqueName(it.name, null, poolRows);
+    loadNameCheck();
+  }
+  function codeInput() {
+    const x = Custom.decode($('load-code').value);
+    loadSrc = x ? { steps: x.steps, name: x.name } : null;
+    $('load-msg').textContent = $('load-code').value.trim() && !x ? t('badCode') : '';
+    if (x && !$('load-name').value) $('load-name').value = Custom.uniqueName(x.name || t('untitled'), null, poolRows);
+    loadNameCheck();
+  }
+  function loadNameCheck() {
+    const nm = $('load-name').value.trim(), who = Custom.nameTaken(nm, null, poolRows);
+    if (loadSrc) $('load-msg').textContent = who ? t('taken_' + who) : nm.length < 2 ? t('nameShort') : '';
+    $('load-go').disabled = !loadSrc || !!who || nm.length < 2;
+  }
+  document.querySelectorAll('[data-src]').forEach(b => b.addEventListener('click', () => {
+    loadTab = b.dataset.src; loadSrc = null; $('load-name').value = ''; $('load-msg').textContent = '';
+    renderLoad();
+    if (loadTab === 'pool' && !poolFresh) loadPool().then(() => { if (loadTab === 'pool') renderLoad(); });
+    if (loadTab === 'code') codeInput();
+  }));
+  $('load-code').addEventListener('input', codeInput);
+  $('load-name').addEventListener('input', loadNameCheck);
+  $('load-go').addEventListener('click', () => {
+    loadNameCheck();
+    if ($('load-go').disabled) return;
+    const name = $('load-name').value.trim();
+    create(JSON.parse(JSON.stringify(loadSrc.steps)), name);
+    closeSheets();
+    toast(t('loaded', { name }));
+  });
   function toast(msg) { $('info').textContent = msg; setTimeout(() => commit(false), 2500); }
 
   // ---------- Online stellen (Streckenpool „Eigenbau“ im Spiel) ----------
@@ -420,12 +507,15 @@
     del.classList.toggle('hidden', !row);
     go.onclick = async () => {
       if ((track.name || '').trim().length < 2) { $('up-msg').textContent = t('upName'); return; }
+      await loadPool();
+      const who = Custom.nameTaken(track.name, id, poolRows);
+      if (who) { $('up-msg').textContent = t('taken_' + who); return; }
       go.disabled = true;
       try {
         await Online.uploadTrack(Custom.clean(track), rev, best);
       } catch (err) {
-        const m = /taken|too_many|too_fast|implausible/.exec(err.message);
-        $('up-msg').textContent = t(m ? { taken: 'upTaken', too_many: 'upTooMany', too_fast: 'upTooFast', implausible: 'upBad' }[m[0]] : 'upOffline');
+        const m = /name_taken|baller_tracks_name|taken|too_many|too_fast|implausible/.exec(err.message);
+        $('up-msg').textContent = t(m ? { name_taken: 'taken_online', baller_tracks_name: 'taken_online', taken: 'upTaken', too_many: 'upTooMany', too_fast: 'upTooFast', implausible: 'upBad' }[m[0]] : 'upOffline');
         go.disabled = false;
         return;
       }
@@ -451,7 +541,7 @@
   // ---------- Knöpfe ----------
   $('track').addEventListener('change', e => open(e.target.value));
   $('btn-new').addEventListener('click', () => create());
-  $('btn-copy').addEventListener('click', () => create(JSON.parse(JSON.stringify(track.steps)), t('copyOf', { name: track.name || t('untitled') }).slice(0, 24)));
+  $('btn-copy').addEventListener('click', () => create(JSON.parse(JSON.stringify(track.steps)), Custom.uniqueName(t('copyOf', { name: track.name || t('untitled') }), null, poolRows)));
   $('btn-del').addEventListener('click', async () => {
     if (!confirm(t('confirmDel', { name: track.name || t('untitled') }))) return;
     // steht sie (von mir) online? Dann fragen, ob sie dort auch weg soll – sonst bliebe sie ohne Bearbeitungsmöglichkeit stehen
@@ -462,12 +552,12 @@
     if (rest.length) open(rest[0].id); else create();
   });
   $('name').addEventListener('focus', () => { dragSnap = snapshot(); });
-  $('name').addEventListener('input', () => { track.name = $('name').value; commit(false); });
-  $('name').addEventListener('change', () => { if (dragSnap) pushHistory(dragSnap); dragSnap = null; });
+  $('name').addEventListener('input', () => { track.name = $('name').value; commit(false); nameCheck(); });
+  $('name').addEventListener('change', () => { if (dragSnap) pushHistory(dragSnap); dragSnap = null; fixName(); });
   $('btn-undo').addEventListener('click', undo);
   $('btn-add').addEventListener('click', openPalette);
   $('btn-share').addEventListener('click', openShare);
-  $('btn-import').addEventListener('click', openImport);
+  $('btn-import').addEventListener('click', () => openLoad());
   $('btn-online').addEventListener('click', openOnline);
   // Probefahrt: am Handy/Tablet in einer Vollbild-Ebene mit dem Spiel darin – der Tipp auf „Probefahren“ ist das Antippen,
   // das der Browser für Vollbild verlangt (nach einem Seitenwechsel ginge es erst bei der nächsten Berührung).
@@ -536,13 +626,15 @@
   // ---------- Start ----------
   applyLang();
   const q = new URLSearchParams(location.search);
-  const code = q.get('code');
-  if (code && Custom.decode(code)) {
-    importCode(code);
-  } else if (!open(q.get('id')) && !open(localStorage.getItem(LAST_KEY))) {
+  const code = q.get('code'), load = q.get('load');
+  if (!open(q.get('id')) && !open(localStorage.getItem(LAST_KEY))) {
     const first = Custom.all()[0];
     if (!first || !open(first.id)) create();
   }
+  // geteilter Link (?code=) oder „bearbeiten“ aus dem Spiel (?load=<Strecke>): Lade-Dialog mit Namensvorschlag
+  if (code && Custom.decode(code)) openLoad('code', null, code);
+  else if (load) openLoad(Custom.officials().some(d => d.id === load) ? 'official' : 'pool', load);
+  if (code || load) window.history.replaceState(null, '', `?id=${track.id}`);
   $('btn-undo').disabled = !history.length;
   anim = requestAnimationFrame(loop);
 })();

@@ -47,6 +47,12 @@ alter table public.baller_scores add constraint baller_scores_map_check check (m
   'skypath', 'tower', 'zigzag', 'waves', 'clockwork', 'summit', 'downhill', 'tightrope', 'springs', 'serpent',
   'meadow', 'avenue', 'arches', 'hills', 'loop', 'needle', 'gears', 'ladder', 'chasm', 'gauntlet',
   'skijump', 'ridge', 'bunny', 'nosedive', 'stairs') or map ~ '^u[a-z0-9]{4,12}$');
+-- v48: vier Strecken mit den Editor-Bausteinen (Rutschpartie, Kanalfahrt, Korkenzieher, Fallschacht)
+alter table public.baller_scores drop constraint if exists baller_scores_map_check;
+alter table public.baller_scores add constraint baller_scores_map_check check (map in ('park', 'crater', 'pillars', 'islands',
+  'skypath', 'tower', 'zigzag', 'waves', 'clockwork', 'summit', 'downhill', 'tightrope', 'springs', 'serpent',
+  'meadow', 'avenue', 'arches', 'hills', 'loop', 'needle', 'gears', 'ladder', 'chasm', 'gauntlet',
+  'skijump', 'ridge', 'bunny', 'nosedive', 'stairs', 'slide', 'canal', 'corkscrew', 'shaft') or map ~ '^u[a-z0-9]{4,12}$');
 alter table public.baller_scores drop constraint if exists baller_scores_rev_check;
 alter table public.baller_scores add constraint baller_scores_rev_check check (rev between 1 and 9999);
 create index if not exists baller_scores_board  on public.baller_scores (kind, map, rev, bots, skill, value);
@@ -83,6 +89,8 @@ create table if not exists public.baller_tracks (
 );
 create index if not exists baller_tracks_new on public.baller_tracks (updated_at desc);
 create index if not exists baller_tracks_player on public.baller_tracks (player_id);
+-- v48: Namen eindeutig (ohne Groß-/Kleinschreibung); die Namen der offiziellen Strecken sind ebenfalls vergeben
+create unique index if not exists baller_tracks_name on public.baller_tracks (lower(name));
 alter table public.baller_tracks enable row level security;
 revoke all on public.baller_tracks from anon, authenticated;
 alter table public.baller_ghosts enable row level security;
@@ -118,6 +126,7 @@ as $$
       when 'needle' then 6500 when 'gears' then 5500 when 'ladder' then 5000 when 'chasm' then 6000 when 'gauntlet' then 8500
       when 'skijump' then 18000 when 'ridge' then 15000 when 'bunny' then 22000
       when 'nosedive' then 15000 when 'stairs' then 18000
+      when 'slide' then 6500 when 'canal' then 7500 when 'corkscrew' then 5500 when 'shaft' then 15000
     end
   end;
 $$;
@@ -287,7 +296,7 @@ $$;
 -- ---------- Eigene Strecken ----------
 
 -- Strecke hochladen oder ersetzen (nur der Ersteller). Prüft das Format grob wie js/custom.js: 1–120 Bausteine,
--- jeder ein Array aus bekanntem Typ und bis zu 5 Zahlen. Neue Fassung: alte Ergebnisse und Geister der Strecke weg.
+-- jeder ein Array aus bekanntem Typ und bis zu 7 Zahlen. Name eindeutig (auch gegenüber den offiziellen Strecken). Neue Fassung: alte Ergebnisse und Geister der Strecke weg.
 -- Höchstens 30 Strecken je Spieler, eine Änderung je 5 Sekunden.
 create or replace function public.baller_track_upload(p_player uuid, p_id text, p_name text, p_steps jsonb, p_rev int, p_time_ms int)
 returns void
@@ -307,7 +316,7 @@ begin
     raise exception 'implausible' using errcode = 'P0001';
   end if;
   for x in select * from jsonb_array_elements(p_steps) loop
-    if jsonb_typeof(x) <> 'array' or jsonb_array_length(x) not between 1 and 6
+    if jsonb_typeof(x) <> 'array' or jsonb_array_length(x) not between 1 and 8
        or jsonb_typeof(x->0) <> 'string'
        or x->>0 not in ('plat', 'gap', 'beam', 'ramp', 'turn', 'stones', 'steps', 'hurdles', 'posts', 'pad', 'ferry',
                         'lift', 'slider', 'diag', 'shift', 'gate', 'tube', 'halfpipe', 'sticky') then
@@ -320,6 +329,20 @@ begin
       end if;
     end loop;
   end loop;
+  -- Name schon vergeben (offizielle Strecke oder andere hochgeladene Strecke)?
+  if lower(nm) in (
+    'wolkenpark', 'cloud park', 'kraterring', 'crater ring', 'säulenwald', 'pillar forest', 'inselreich',
+    'island realm', 'sonnenwiese', 'sunny meadow', 'wolkenallee', 'cloud avenue', 'brückenbogen', 'bridge arches',
+    'hügelland', 'rolling hills', 'rundkurs', 'easy loop', 'rutschpartie', 'slip slide', 'himmelspfad', 'sky path',
+    'turmlauf', 'tower run', 'zickzack', 'zigzag', 'wellenbahn', 'wave track', 'uhrwerk', 'clockwork', 'gipfelsturm',
+    'summit rush', 'talfahrt', 'downhill', 'seiltanz', 'tightrope', 'federweg', 'springway', 'schlangenpfad',
+    'serpentine', 'kanalfahrt', 'canal run', 'nadelöhr', 'needle’s eye', 'zahnrad', 'gearworks', 'himmelsleiter',
+    'sky ladder', 'abgrund', 'chasm', 'feuerprobe', 'gauntlet', 'korkenzieher', 'corkscrew', 'schanzenflug',
+    'ski jump', 'gratwanderung', 'ridge walk', 'hasensprung', 'bunny hop', 'sturzflug', 'nosedive', 'wolkenstiege',
+    'cloud stairs', 'fallschacht', 'drop shaft', 'testgelände', 'test ground')
+     or exists (select 1 from public.baller_tracks where lower(name) = lower(nm) and id <> p_id) then
+    raise exception 'name_taken' using errcode = 'P0001';
+  end if;
   select player_id into owner from public.baller_tracks where id = p_id;
   if owner is not null and owner <> p_player then
     raise exception 'taken' using errcode = 'P0001';

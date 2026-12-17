@@ -196,7 +196,8 @@ const MAPS = (() => {
   const DIRS = { N: [0, -1], O: [1, 0], S: [0, 1], W: [-1, 0] };
   function course(x, y, z, dir, palette = [C.north, C.east, C.south, C.west]) {
     // line: Fahrlinie (Mittelpunkte [x, y, z, hüpfen]) für den Testpiloten der Extrem-Strecken; hop: dort Dauerhüpfen
-    const c = { boxes: [], gates: [], spawns: [], pos: [x, z], y, dir: DIRS[dir], last: null, n: 0, line: [[x, y, z, 0]], hopOn: 0 };
+    // rec: Aufzeichnung der Baukasten-Aufrufe [Name, ...Werte] – daraus macht js/custom.js eine Editor-Strecke
+    const c = { boxes: [], gates: [], spawns: [], pos: [x, z], y, dir: DIRS[dir], last: null, n: 0, line: [[x, y, z, 0]], hopOn: 0, rec: [] };
     const right = () => [-c.dir[1], c.dir[0]];
     const yaw = () => Math.atan2(c.dir[0], c.dir[1]);
     const col = () => palette[c.n++ % palette.length];
@@ -230,7 +231,8 @@ const MAPS = (() => {
         const nk = n0.map((v, i) => -sa * x[i] + ca * v);           // Innenseite dieses Segments zeigt zur Achse
         const g = glass && glass(k);
         const box = ramp(A.map((v, i) => v - nk[i] * r), B.map((v, i) => v - nk[i] * r), wid, g ? C.glass : C.tube, 0.3, 0, 0, a);
-        if (k !== 0) delete box.rp;                                  // nur der Boden schließt an Plattformen an
+        if (k !== 0) { delete box.rp; box.side = true; }             // nur der Boden schließt an Plattformen an
+        box.pipe = true;
         if (g) box.glass = true;
         c.boxes.push(box);
       }
@@ -258,7 +260,7 @@ const MAPS = (() => {
         const pa = ca.map((v, i) => v - m[i] * ra), pb = cb.map((v, i) => v - m[i] * rb);
         const g = TUBE_GLASS(k);
         // Boden als Rampe (schließt per fitRamps an Plattformen an), Wände als freie Segmente
-        const box = k === 0 ? ramp(pa, pb, wid, C.tube, 0.3, 0, 0, 0) : segBox(pa, pb, m, wid, 0.3, g ? C.glass : C.tube);
+        const box = k === 0 ? ramp(pa, pb, wid, C.tube, 0.3, 0, 0, 0) : { ...segBox(pa, pb, m, wid, 0.3, g ? C.glass : C.tube), side: true };
         if (g) box.glass = true;
         c.boxes.push(box);
       }
@@ -270,6 +272,10 @@ const MAPS = (() => {
      * eine Auffangfläche 1,2 m tiefer (der Ball fällt unten aus der Öffnung).
      */
     const tubeBuild = (len, d, deg, funnel, curve = 0) => {
+      const from = c.boxes.length;
+      try { return tubeBody(len, d, deg, funnel, curve); } finally { for (let i = from; i < c.boxes.length; i++) if (c.boxes[i].col === C.tube || c.boxes[i].glass) c.boxes[i].tube = true; }
+    };
+    const tubeBody = (len, d, deg, funnel, curve) => {
       const r = d / 2, y = yaw();
       // in Kurven höchstens −60°/+30° (Wendel); curve: ±90°/±180°, + = rechts
       const a = (curve ? Math.max(-60, Math.min(30, deg)) : deg) * Math.PI / 180;
@@ -296,7 +302,7 @@ const MAPS = (() => {
           const pb = J.F.map((v, i) => v + lat[i] * ol * r + up[i] * (r + ov * r));
           const wid = (k === 0 || k === TUBE_N / 2 ? 2 * Wm : k === TUBE_N / 4 || k === TUBE_N * 3 / 4 ? H : side) + 0.3;
           const g = TUBE_GLASS(k);
-          const box = k === 0 ? ramp(pa, pb, wid, C.tube, 0.3, 0, 0, 0) : segBox(pa, pb, m, wid, 0.3, g ? C.glass : C.tube);
+          const box = k === 0 ? ramp(pa, pb, wid, C.tube, 0.3, 0, 0, 0) : { ...segBox(pa, pb, m, wid, 0.3, g ? C.glass : C.tube), side: true };
           if (g) box.glass = true;
           c.boxes.push(box);
         }
@@ -324,7 +330,7 @@ const MAPS = (() => {
           const pa = fa.ax.map((v, j) => v - ma[j] * r), pb = fb.ax.map((v, j) => v - mb[j] * r);
           const g = TUBE_GLASS(k), wid = 2 * r * Math.tan(Math.PI / TUBE_N) + 0.12;
           if (Math.hypot(pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]) < 0.02) continue;
-          const box = k === 0 ? ramp(pa, pb, wid, C.tube, 0.3, 0, 0, 0) : segBox(pa, pb, m, wid, 0.3, g ? C.glass : C.tube);
+          const box = k === 0 ? ramp(pa, pb, wid, C.tube, 0.3, 0, 0, 0) : { ...segBox(pa, pb, m, wid, 0.3, g ? C.glass : C.tube), side: true };
           if (k === 0 && i > 0 && i + 2 < frames.length) delete box.rp;   // nur Anfang und Ende schließen an
           if (g) box.glass = true;
           c.boxes.push(box);
@@ -457,8 +463,11 @@ const MAPS = (() => {
       },
       /** Röhre (siehe tubeBuild); oben halbdurchsichtig. */
       tube(len = 10, d = 3.5, deg = 0, funnel = 0, curve = 0) { return tubeBuild(len, d, deg, funnel, curve); },
-      /** Halfpipe: oben offene Rinne (halber 12-Eck-Querschnitt), d = Breite oben. */
-      halfpipe(len = 12, d = 6, dy = 0) { return pipe(len, d, dy, 12, -3, 3, null); },
+      /**
+       * Halfpipe: oben offene Rinne (halber 12-Eck-Querschnitt), d = Breite oben. Steigung höchstens 1 : 2 (≈ 27°) – steiler
+       * lehnen sich die Wände weit über die Fläche davor.
+       */
+      halfpipe(len = 12, d = 6, dy = 0) { return pipe(len, d, Math.max(-len / 2, Math.min(len / 2, dy)), 12, -3, 3, null); },
       /** Klebefläche: bremst stark, Landung ohne Rutschen. */
       sticky(len = 6, w = 4, dy = 0) { return c.plat(len, w, dy, C.sticky, 0, { sticky: true }); },
       /** Seitlich versetzen (positiv = rechts): die nächste Fläche beginnt daneben. */
@@ -505,6 +514,17 @@ const MAPS = (() => {
         return c;
       },
     });
+    // Aufrufe von außen aufzeichnen (innere Aufrufe wie plat() aus steps() nicht)
+    let depth = 0;
+    for (const k of Object.keys(c)) {
+      const f = c[k];
+      if (typeof f !== 'function') continue;
+      c[k] = (...a) => {
+        if (!depth) c.rec.push([k, ...a]);
+        depth++;
+        try { return f(...a); } finally { depth--; }
+      };
+    }
     return c;
   }
 
@@ -785,14 +805,14 @@ const MAPS = (() => {
     return {
       id: 'clockwork', mode: 'race',
       name: { de: 'Uhrwerk', en: 'Clockwork' },
-      boxes: c.boxes, spawns: c.spawns, gates: c.gates, startYaw: c.startYaw, killY: -14,
+      boxes: c.boxes, spawns: c.spawns, gates: c.gates, startYaw: c.startYaw, killY: -14, rec: c.rec,
     };
   })();
 
   /** Rennstrecke aus einem fertigen Baukasten; Absturzhöhe 14 m unter der tiefsten Fläche. */
   function track(id, name, c) {
     const low = Math.min(...c.boxes.map(b => b.c[1] + b.h[1]));
-    return { id, mode: 'race', name, boxes: c.boxes, spawns: c.spawns, gates: c.gates, startYaw: c.startYaw, killY: Math.min(-14, low - 14) };
+    return { id, mode: 'race', name, boxes: c.boxes, spawns: c.spawns, gates: c.gates, startYaw: c.startYaw, killY: Math.min(-14, low - 14), rec: c.rec };
   }
 
   // ---------- Rennen: Gipfelsturm ----------
@@ -1114,6 +1134,62 @@ const MAPS = (() => {
       .hop().plat(40, 3).gap(13.5).hop(0).plat(18, 4, 1.2).gate()
       .diag(8, -2, 1).diag(8, 2, 1).plat(28, 3).gap(10.5).plat(5, 4, 1.2).finish());
 
+  // ========== Strecken mit den Editor-Bausteinen (v48): Röhre, Halfpipe, Klebefläche, Neigung ==========
+
+  // ---------- Einsteiger: Rutschpartie ----------
+  // Breit und ohne Lücken: eine weite Halfpipe, eine breite Röhre mit Einfahrtstrichter, leicht geneigte Flächen und eine
+  // Klebefläche, die nach der Abfahrt bremst.
+  const slide = leveled('easy', track('slide', { de: 'Rutschpartie', en: 'Slip Slide' },
+    course(0, 0, 0, 'N', [C.east, C.tower, C.north, C.west])
+      .start(7, 8)
+      .plat(10, 8).halfpipe(16, 10).plat(8, 8).gate(3)
+      .tube(12, 6, 0, 1).plat(8, 8).gate(3)
+      .turn('rechts', 9)
+      .plat(8, 8, 0, undefined, 10).plat(4, 8).plat(8, 8, 0, undefined, -10).plat(6, 8).gate(3)
+      .ramp(12, -3, 8).sticky(8, 8).plat(6, 8).gate(3)
+      .turn('links', 9)
+      .halfpipe(14, 10, 1.5).plat(8, 8).finish(8, 9)));
+
+  // ---------- Rennen: Kanalfahrt ----------
+  // Durch Kanäle und Rohre: Halfpipes hinauf und hinab, eine Röhre mit Kurve, schräge Stege, Klebeflächen nach Sprüngen.
+  const canal = track('canal', { de: 'Kanalfahrt', en: 'Canal Run' },
+    course(0, 6, 0, 'N', [C.west, C.north, C.east, C.south])
+      .start()
+      .plat(5).halfpipe(14, 7, 2).plat(5).gate()
+      .tube(10, 4, 0, 1, 90).plat(5).gate()
+      .beam(8, 2.2, 15).plat(4).beam(8, 2.2, -15).plat(5).gate()
+      .pad(5, 3).sticky(5, 4).plat(4).gate()
+      .halfpipe(14, 7, -3).plat(5).ferry(12).plat(5).gate()
+      .tube(10, 4, 0, 1, -90).plat(4).gap(2.2).sticky(5, 4, -1).plat(4).gate()
+      .ramp(8, 2).finish());
+
+  // ---------- Sehr schwer: Korkenzieher ----------
+  // Wendelröhren hinab, schmale steile Schrägbalken, Klebeflächen als winzige Landeplätze und eine steile Halfpipe.
+  const corkscrew = leveled('hard', track('corkscrew', { de: 'Korkenzieher', en: 'Corkscrew' },
+    course(0, 24, 0, 'N', [C.stone, C.east, C.west, C.north])
+      .start()
+      .plat(4, 3).tube(12, 3.5, -25, 1, 180).plat(6, 5).gate(2)
+      .beam(10, 2, 15).gap(1.4).beam(8, 2, -15).plat(4, 3).gate(2)
+      .gap(2.2).sticky(2.4, 2.4).gap(2.2).sticky(2.4, 2.4).gap(2.2).plat(4, 3).gate(2)
+      .turn('rechts', 4)
+      .halfpipe(14, 5, 3).plat(4, 3).slider(6, 2.6, 2.6, 1.8, 4.4).plat(4, 3).gate(2)
+      .tube(14, 3.5, -30, 1, -180).plat(6, 5).gate(2)
+      .beam(8, 1.8, -15).gap(1.6).beam(8, 1.8, 15).gap(2).sticky(2.4, 2.4, -1).gap(2.2).finish(5, 5)));
+
+  // ---------- Extrem: Fallschacht ----------
+  // Senkrechte Röhren in die Tiefe, unten nur mit dem Schwung des Falls über weite Lücken; Klebeflächen nehmen das Tempo,
+  // danach braucht es Anlauf bzw. Hüpfen für die nächste Lücke.
+  const shaft = extreme('shaft', { de: 'Fallschacht', en: 'Drop Shaft' },
+    course(0, 90, 0, 'N', [C.tube, C.west, C.east, C.north])
+      .start()
+      .plat(4).tube(10, 3.5, -60).plat(28, 4).gap(11).sticky(6, 4).gate()
+      .plat(30, 3).gap(10.5).plat(8, 3, 1.2).gate()
+      .tube(10, 3, -60).ramp(16, -6, 1.4).plat(2, 1.4).gap(16).sticky(8, 5, -3).gate()
+      .turn('rechts', 5)
+      .beam(10, 1.2, 15).hop().plat(40, 3).gap(15).hop(0).sticky(10, 4).gate()
+      .plat(28, 3).gap(10.5).plat(6, 3, 1.2).tube(10, 3.5, -60).plat(30, 3).gap(11).plat(8, 4).gate()
+      .ramp(20, -9, 1.4).plat(2, 1.4).gap(17).plat(6, 7, -3).finish());
+
   // ---------- Testgelände ----------
   // Zum Ausprobieren der Steuerung: eine 120 × 120 m große Fläche mit viel Platz und vereinzelten Blöcken zum
   // Draufspringen (verschiedene Höhen), Treppe, Rampe, Balken, Hürden, Sprungfeld. Vier Tore als Runde für Zeiten.
@@ -1147,8 +1223,8 @@ const MAPS = (() => {
     };
   })();
 
-  const list = [park, crater, pillars, islands, meadow, avenue, arches, hills, loop, skypath, tower, zigzag, waves, clockwork,
-    summit, downhill, tightrope, springs, serpent, needle, gears, ladder, chasm, gauntlet, skijump, ridge, bunny, nosedive, stairs, testground];
+  const list = [park, crater, pillars, islands, meadow, avenue, arches, hills, loop, slide, skypath, tower, zigzag, waves, clockwork,
+    summit, downhill, tightrope, springs, serpent, canal, needle, gears, ladder, chasm, gauntlet, corkscrew, skijump, ridge, bunny, nosedive, stairs, shaft, testground];
   for (const m of list) fitRamps(m.boxes);
   return { list, course, fit: fitRamps, byId: id => list.find(m => m.id === id) || park, // solo = false: ohne Extrem-Strecken (die gibt es nur allein)
     // eingebaute Karten einer Spielart; eigene Strecken (js/custom.js) stehen im Streckenpool (Spielart „Eigenbau“)

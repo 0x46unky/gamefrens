@@ -37,10 +37,10 @@ und im Pausenmenü; 🔊 oben schaltet alles stumm.
   eines bestimmten Spielers. Wer bei der Bestenliste mitmacht, lädt seine Bestfahrten mit hoch.
   Solo startet ↻ oben links (oder Taste R) das Rennen sofort neu.
 - **Arena (solo):** 3 Minuten gegen 1–5 Computer-Bälle, Stärke leicht/mittel/schwer. Bestwert je Einstellung im Browser.
-- **Karten:** Rennen – zum Einstieg fünf breite, leichte Strecken (Sonnenwiese, Wolkenallee, Brückenbogen, Hügelland,
-  Rundkurs), dann Himmelspfad, Turmlauf, Zickzack, Wellenbahn,
-  Uhrwerk, Gipfelsturm, Talfahrt, Seiltanz, Federweg, Schlangenpfad, zum Schluss fünf sehr schwere (Nadelöhr, Zahnrad,
-  Himmelsleiter, Abgrund, Feuerprobe), **Extrem** (nur solo, ohne Gegner) – Schanzenflug, Gratwanderung, Hasensprung, Sturzflug, Wolkenstiege: schmale Balken und Lücken, die nur mit Anlauf oder mit Tempo aus mehreren Sprüngen hintereinander reichen; und das **Testgelände** (große Freifläche zum Ausprobieren der Steuerung, nicht in der Bestenliste); Arena – Wolkenpark, Kraterring, Säulenwald, Inselreich. Orange Plattformen bewegen sich (Fähren, Aufzüge, Schiebeplatten) – wer draufsteht, fährt mit.
+- **Karten:** Rennen – zum Einstieg sechs breite, leichte Strecken (Sonnenwiese, Wolkenallee, Brückenbogen, Hügelland,
+  Rundkurs, Rutschpartie), dann Himmelspfad, Turmlauf, Zickzack, Wellenbahn,
+  Uhrwerk, Gipfelsturm, Talfahrt, Seiltanz, Federweg, Schlangenpfad, Kanalfahrt, zum Schluss sechs sehr schwere (Nadelöhr, Zahnrad,
+  Himmelsleiter, Abgrund, Feuerprobe, Korkenzieher), **Extrem** (nur solo, ohne Gegner) – Schanzenflug, Gratwanderung, Hasensprung, Sturzflug, Wolkenstiege, Fallschacht: schmale Balken und Lücken, die nur mit Anlauf oder mit Tempo aus mehreren Sprüngen hintereinander reichen; und das **Testgelände** (große Freifläche zum Ausprobieren der Steuerung, nicht in der Bestenliste); Arena – Wolkenpark, Kraterring, Säulenwald, Inselreich. Orange Plattformen bewegen sich (Fähren, Aufzüge, Schiebeplatten) – wer draufsteht, fährt mit.
   Die Karte wählt man in einer eigenen Ansicht mit Vorschau (im Menü bzw. in der Lobby auf den Kartennamen tippen).
 - **Mehrspieler:** 2–8 Spieler, 3 Minuten; der Gastgeber kann mit Computer-Bällen auffüllen. Wer im Rennen im Ziel ist,
   schaut den anderen zu (◀ ▶ bzw. Pfeiltasten wechseln den Ball).
@@ -48,6 +48,9 @@ und im Pausenmenü; 🔊 oben schaltet alles stumm.
   Eigene Rennstrecken aus Bausteinen bauen (Flächen, Lücken, Rampen, Kurven, Tore, Steine, Fähren, Aufzüge …), mit
   Vorschau, Probefahrt und Rückgängig. Gespeichert im Browser, teilbar per Code oder Link; spielbar solo, mit
   Computer-Bällen und im Mehrspieler.
+- **Strecken laden:** im Editor „Laden“ – offizielle Strecken, Strecken anderer aus dem Eigenbau-Pool oder ein Code,
+  immer als eigene Kopie unter eigenem Namen (im Spiel öffnet „🛠 Strecken-Editor“ die gewählte Strecke direkt so).
+  Streckennamen sind eindeutig, auch gegenüber den offiziellen Strecken.
 - **Eigenbau:** dritter Modus neben Rennen und Arena – der Streckenpool aus eigenen Strecken (im Browser) und den
   hochgeladenen Strecken aller Spieler, mit Ersteller, dessen Zeit und Anzahl der Fahrer. Hochladen („☁ Online“ im
   Editor oder „☁ Strecke hochladen“ nach der Zielankunft) geht nur angemeldet und nur, wenn man genau diese Fassung

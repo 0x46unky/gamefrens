@@ -12,7 +12,7 @@ const assert = (c, msg) => { if (!c) { console.error('FEHLER:', msg); process.ex
 const c = Custom.clean({ id: 'böse', name: '  Sehr   langer Name der viel zu lang ist  ', steps: [['plat', 999, -5, 99], ['quatsch', 1], ['gate'], ['ramp'], 'x'] });
 assert(/^u[a-z0-9]+$/.test(c.id), 'neue ID statt ungültiger');
 assert(c.name.length <= 24 && !c.name.includes('  '), 'Name gekürzt');
-assert(JSON.stringify(c.steps) === JSON.stringify([['plat', 40, 1, 2, 0], ['gate'], ['ramp', 8, 2, 3, 0]]), 'Werte begrenzt: ' + JSON.stringify(c.steps));
+assert(JSON.stringify(c.steps) === JSON.stringify([['plat', 60, 1, 2, 0], ['gate', 2.4], ['ramp', 8, 2, 3, 0]]), 'Werte begrenzt: ' + JSON.stringify(c.steps));
 
 // Jeder Baustein einzeln und alle zusammen lassen sich bauen; Start nicht im Quader
 for (const k of Custom.ORDER) {
@@ -168,3 +168,27 @@ for (const cv of [90, -90, 180, -180]) for (const deg of [-60, -30, 0, 20]) for 
   if (curveThrough(deg, d, len, f, cv, x)) curveOk++; else assert(false, `Röhrenkurve ${cv} ${deg}° d${d} L${len} Trichter ${f} x${x}`);
 }
 console.log('Röhre mit Kurve (links/rechts, 90°/180°, flach und Wendel):', curveOk, 'von', curveN, 'Fahrten heil hindurch');
+
+// Offizielle Strecken im Editor (v48): aus der Aufzeichnung des Baukastens übersetzt, gleiche Quader wie das Original
+// (bis auf Start- und Zielfläche, die setzt der Editor in Standardgröße)
+{
+  let same = 0;
+  const off = Custom.officials();
+  for (const d of off) {
+    const b = Custom.build({ id: 'ucheck01', name: 'x', steps: Custom.fromCourse(d) });
+    const o = d.boxes, n = b.boxes, sh = [0, 1, 2].map(k => o[1].c[k] - n[1].c[k]);
+    let ok = o.length === n.length && d.gates.length === b.gates.length;
+    const fin = d.gates[d.gates.length - 1].p;     // Zielfläche liegt mittig unter dem Zieltor
+    for (let i = 1; ok && i < o.length; i++) {
+      const A = o[i], B = n[i];
+      if (Math.abs(A.c[0] - fin[0]) < 1e-6 && Math.abs(A.c[2] - fin[2]) < 1e-6) continue;
+      ok = [0, 1, 2].every(k => Math.abs(A.c[k] - B.c[k] - sh[k]) < 1e-6 && Math.abs(A.h[k] - B.h[k]) < 1e-6)
+        && ['yaw', 'pitch', 'roll'].every(k => Math.abs((A[k] || 0) - (B[k] || 0)) < 1e-6)
+        && JSON.stringify(A.move || null) === JSON.stringify(B.move || null);
+    }
+    assert(ok, d.id + ': im Editor nicht gleich');
+    if (ok) same++;
+  }
+  console.log('Offizielle Strecken im Editor:', same, 'von', off.length, 'gleich');
+  assert(off.length >= 25 && !off.some(d => ['skypath', 'tower', 'zigzag', 'waves'].includes(d.id)), 'ladbare offizielle Strecken');
+}
