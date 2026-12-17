@@ -389,10 +389,51 @@
   $('btn-add').addEventListener('click', openPalette);
   $('btn-share').addEventListener('click', openShare);
   $('btn-import').addEventListener('click', openImport);
+  // Probefahrt: am Handy/Tablet in einer Vollbild-Ebene mit dem Spiel darin – der Tipp auf „Probefahren“ ist das Antippen,
+  // das der Browser für Vollbild verlangt (nach einem Seitenwechsel ginge es erst bei der nächsten Berührung).
+  // Am Rechner wie bisher als eigene Seite.
+  const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  let driveLock = null;
+  function closeDrive() {
+    const ov = $('drive');
+    if (ov.classList.contains('hidden')) return;
+    ov.classList.add('hidden');
+    $('drive-frame').contentWindow.location.replace('about:blank');
+    document.body.classList.remove('driving');
+    try { if (driveLock) driveLock.release(); } catch (_) { /* egal */ }
+    driveLock = null;
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) { /* egal */ }
+    const fs = document.fullscreenElement || document.webkitFullscreenElement;
+    const ex = document.exitFullscreen || document.webkitExitFullscreen;
+    if (fs && ex) try { Promise.resolve(ex.call(document)).catch(() => {}); } catch (_) { /* egal */ }
+    if (window.history.state && window.history.state.drive) window.history.back();
+    draw();
+  }
   $('btn-drive').addEventListener('click', () => {
+    applyEdit();
     Custom.save(track);
-    location.href = `../?track=${track.id}`;
+    const url = `../?track=${track.id}`;
+    if (!isTouch) { location.href = url; return; }
+    const ov = $('drive');
+    const req = ov.requestFullscreen || ov.webkitRequestFullscreen;
+    ov.classList.remove('hidden');
+    let fs = Promise.resolve();
+    try { if (req) fs = Promise.resolve(req.call(ov, { navigationUI: 'hide' })).catch(() => {}); } catch (_) { /* kein Vollbild */ }
+    document.body.classList.add('driving');
+    // replace statt src: kein zusätzlicher Eintrag im Verlauf
+    $('drive-frame').contentWindow.location.replace(new URL(`${url}&embed=1`, location.href).href);
+    window.history.pushState({ drive: 1 }, '');
+    fs.then(async () => {
+      try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (_) { /* z. B. iPhone */ }
+      try { if (navigator.wakeLock && !driveLock) driveLock = await navigator.wakeLock.request('screen'); } catch (_) { /* egal */ }
+      $('drive-frame').focus();
+    });
   });
+  window.addEventListener('message', e => {
+    if (e.origin === location.origin && e.data && e.data.baller === 'editor') closeDrive();
+  });
+  // Zurück-Taste des Handys schließt die Probefahrt statt den Editor zu verlassen
+  window.addEventListener('popstate', () => { if (!$('drive').classList.contains('hidden')) closeDrive(); });
   document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'z' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); undo(); }
     if (e.key === 'Escape') closeSheets();

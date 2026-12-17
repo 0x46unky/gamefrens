@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 44; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 45; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -33,6 +33,9 @@
 
   // ---------- Gerät ----------
   const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  // Probefahrt im Editor: das Spiel läuft eingebettet in dessen Vollbild-Ebene (Vollbild, Querformat, Bildschirm-an macht der Editor)
+  const EMBED = window.parent !== window && new URLSearchParams(location.search).has('embed');
+  if (EMBED) document.documentElement.classList.add('embed');
   document.body.classList.toggle('touch', isTouch);
   // auf dem Handy auch im Querformat nur Touch; mit Maus am PC keine Felder
   const portrait = () => window.innerHeight > window.innerWidth;
@@ -310,7 +313,7 @@
     show(null);
     $('hud-bar').classList.remove('hidden');
     document.body.classList.add('playing');
-    if (isTouch) goFullscreen();
+    if (isTouch && !EMBED) goFullscreen();
     setTimeout(resize, 50);
   }
 
@@ -342,7 +345,7 @@
     try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) { /* egal */ }
   }
   function showFsButton() {
-    const can = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+    const can = !EMBED && !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
     $('btn-full').classList.toggle('hidden', !can);
     $('btn-full').textContent = fsEl() ? '🗗' : '⛶';
   }
@@ -1250,7 +1253,11 @@
   }
   // Einladungslink ?raum=ABCD
   // ---------- Strecken-Editor ----------
-  const toEditor = id => { location.href = 'editor/' + (id && MAPS.byId(id).custom ? `?id=${id}` : ''); };
+  const toEditor = id => {
+    // eingebettet (Probefahrt): der Editor schließt die Ebene und ist sofort wieder da
+    if (EMBED) { parent.postMessage({ baller: 'editor' }, location.origin); return; }
+    location.href = 'editor/' + (id && MAPS.byId(id).custom ? `?id=${id}` : '');
+  };
   $('btn-editor').addEventListener('click', () => toEditor(setup.gm === 'race' ? menuMap() : null));
   $('btn-editor-pause').addEventListener('click', () => toEditor(game && game.map.def.id));
   $('btn-editor-over').addEventListener('click', () => toEditor(game && game.map.def.id));
@@ -1262,7 +1269,7 @@
     showSetup(); updateBest();
     startGame();
     // Vollbild braucht ein Antippen (der Start kam ohne): auf Touch-Geräten schaltet die erste Berührung im Spiel es ein
-    if (isTouch) {
+    if (isTouch && !EMBED) {
       const fsOnTouch = () => {
         document.removeEventListener('touchend', fsOnTouch, true);
         document.removeEventListener('pointerup', fsOnTouch, true);
