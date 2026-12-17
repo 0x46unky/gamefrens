@@ -138,7 +138,9 @@ function curveThrough(deg, d, len, funnel, curve, x) {
   let entered = false, left = false;
   for (let i = 0; i < 2400 && !b.falls; i++) {
     const gb = b.ground && b.groundBox != null ? gk.map.boxes[b.groundBox] : null;
-    if (gb && gb.col === '#6fb6d9') entered = true; else if (gb && entered) left = true;
+    // hinein: auf dem Röhrenboden oder (steil, freier Fall) unter die Starthöhe gesunken; heraus: auf einer anderen Fläche
+    if ((gb && gb.col === '#6fb6d9') || (deg < 0 && b.p[1] < 9)) entered = true;
+    if (gb && gb.col !== '#6fb6d9' && entered) left = true;
     const sp = Math.hypot(b.v[0], b.v[2]);
     let inp = sp > 1 ? { mx: b.v[0] / sp, mz: b.v[2] / sp } : { mx: 0, mz: -1 };
     if (left && b.ground) {

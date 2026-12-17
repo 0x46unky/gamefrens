@@ -265,66 +265,54 @@ const MAPS = (() => {
     };
     /**
      * Röhre: rundum geschlossen, len lang (entlang der Röhre), Innendurchmesser d, Winkel deg (−85° fast senkrecht hinab bis
-     * +30° hinauf). funnel: davor ein 3 m langer Einfahrtstrichter (Öffnung 3 m weiter), der seitlich versetzte Bälle
-     * hineinlenkt. Steiler als −30°: darunter eine Auffangfläche 1,2 m tiefer (der Ball fällt unten aus der Öffnung).
+     * +30° hinauf) – die ganze Röhre samt Trichter steht in diesem Winkel, ohne Biegung. funnel: davor ein 3,5 m langer
+     * Einfahrtstrichter (Öffnung seitlich 2 m weiter, 1 m höher), der versetzte Bälle hineinlenkt. Steiler als −30°: darunter
+     * eine Auffangfläche 1,2 m tiefer (der Ball fällt unten aus der Öffnung).
      */
     const tubeBuild = (len, d, deg, funnel, curve = 0) => {
-      const r = d / 2, y = yaw(), x0 = [Math.cos(y), 0, -Math.sin(y)];
+      const r = d / 2, y = yaw();
+      // in Kurven höchstens −60°/+30° (Wendel); curve: ±90°/±180°, + = rechts
+      const a = (curve ? Math.max(-60, Math.min(30, deg)) : deg) * Math.PI / 180;
+      const mkFrame = (F, yw, pitch) => {
+        const sp = Math.sin(pitch), cp = Math.cos(pitch), s1 = Math.sin(yw), c1 = Math.cos(yw);
+        const n0 = [-s1 * sp, cp, -c1 * sp];
+        return { F, n0, x0: [c1, 0, -s1], t: [s1 * cp, sp, c1 * cp], ax: F.map((v, i) => v + n0[i] * r) };
+      };
+      const [sx, sz] = at(0), S = mkFrame([sx, c.y, sz], y, a);
+      const along = (f, dist) => mkFrame(f.F.map((v, i) => v + f.t[i] * dist), y, a);
+      let F0 = S;
       if (funnel) {
-        // Öffnung: Rechteck (Breite d + 2·FUNNEL_WIDER, Höhe d + 1) mit flachem Boden; jedes Segment läuft von seiner Stelle
-        // an der Öffnung (Boden Mitte, Ecken, Seitenmitte, Dach) zu seiner Stelle in der Röhre. Die unteren Schrägwände
-        // beginnen in den Bodenecken und steigen sanft an: seitlich versetzte Bälle werden hineingelenkt, keine Stirnkante.
-        const Wm = r + FUNNEL_WIDER, H = d + 1, [mx, mz] = at(0), [jx, jz] = at(FUNNEL_LEN);
-        const lat = [x0[0], 0, x0[2]], side = 2 * r * Math.tan(Math.PI / TUBE_N);
+        // Öffnung: Rechteck (Breite d + 2·FUNNEL_WIDER, Höhe d + 1) mit ebenem Boden, quer zur Röhrenachse; jedes Segment
+        // läuft von seiner Stelle an der Öffnung (Boden Mitte, Ecken, Seitenmitte, Dach) zu seiner Stelle in der Röhre.
+        // Die unteren Schrägwände beginnen in den Bodenecken: seitlich versetzte Bälle werden hineingelenkt.
+        const Wm = r + FUNNEL_WIDER, H = d + 1, J = along(S, FUNNEL_LEN), lat = S.x0, up = S.n0;
+        const side = 2 * r * Math.tan(Math.PI / TUBE_N);
         for (let k = 0; k < TUBE_N; k++) {
-          const an = k * 2 * Math.PI / TUBE_N, m = [-Math.sin(an) * x0[0], Math.cos(an), -Math.sin(an) * x0[2]];
-          const ol = Math.sin(an), ov = -Math.cos(an);                // Lage in der Röhre: seitlich, senkrecht (× r)
+          const an = k * 2 * Math.PI / TUBE_N, m = up.map((v, i) => -Math.sin(an) * lat[i] + Math.cos(an) * v);
+          const ol = Math.sin(an), ov = -Math.cos(an);                // Lage in der Röhre: seitlich, quer (× r)
           const ml = Math.abs(ol) > 0.01 ? Math.sign(ol) * Wm : 0;
           const mv = ov < -0.01 ? 0 : ov > 0.01 ? H : H / 2;
-          const pa = [mx + lat[0] * ml, c.y + mv, mz + lat[2] * ml];
-          const pb = [jx + lat[0] * ol * r, c.y + r + ov * r, jz + lat[2] * ol * r];
+          const pa = S.F.map((v, i) => v + lat[i] * ml + up[i] * mv);
+          const pb = J.F.map((v, i) => v + lat[i] * ol * r + up[i] * (r + ov * r));
           const wid = (k === 0 || k === TUBE_N / 2 ? 2 * Wm : k === TUBE_N / 4 || k === TUBE_N * 3 / 4 ? H : side) + 0.3;
           const g = TUBE_GLASS(k);
           const box = k === 0 ? ramp(pa, pb, wid, C.tube, 0.3, 0, 0, 0) : segBox(pa, pb, m, wid, 0.3, g ? C.glass : C.tube);
           if (g) box.glass = true;
           c.boxes.push(box);
         }
-        advance(FUNNEL_LEN);
+        F0 = J;
       }
-      // Biegung in die Neigung (Stücke ≤ 15°, Bodenradius 3r – bergauf liegt das Dach innen, Radius dort r): die
-      // Innenflächen schließen lückenlos aneinander, auch hinter einem flachen Trichter. Danach gerade oder als Kurve
-      // (curve: ±90°/±180°, + = rechts) – mit Gefälle eine Wendel; in Kurven höchstens −60°/+30°. len zählt entlang des Bodens.
-      const a = (curve ? Math.max(-60, Math.min(30, deg)) : deg) * Math.PI / 180;
-      const sg = Math.sign(a), A = Math.abs(a), rho = 3 * r;
-      const sy = Math.sin(y), cy = Math.cos(y), fw = [sy, 0, cy];
-      const [sx, sz] = at(0), S = [sx, c.y, sz];
-      const mkFrame = (F, yw, pitch) => {
-        const sp = Math.sin(pitch), cp = Math.cos(pitch), s1 = Math.sin(yw), c1 = Math.cos(yw);
-        const n0 = [-s1 * sp, cp, -c1 * sp];
-        return { F, n0, x0: [c1, 0, -s1], ax: F.map((v, i) => v + n0[i] * r) };
-      };
-      const frame = (phi, dist) => {       // Biegung in die Neigung: Winkel phi, dahinter dist gerade
-        const cp = Math.cos(phi), sp = Math.sin(phi);
-        const t = [fw[0] * cp, sg * sp, fw[2] * cp];
-        const F = [0, 1, 2].map(i => S[i] + fw[i] * rho * sp + (i === 1 ? sg * rho * (1 - cp) : 0) + t[i] * dist);
-        return mkFrame(F, y, sg * phi);
-      };
-      const bendLen = rho * A, steps = Math.max(0, Math.ceil(A / (Math.PI / 12)));
-      const frames = [];
-      const arc = Math.min(A, len / rho);
-      for (let i = 0; i <= steps; i++) frames.push(frame(arc * i / Math.max(1, steps), 0));
-      const rest = Math.max(0, len - bendLen);
-      if (!curve) {
-        if (rest > 0.01) frames.push(frame(arc, rest));
-      } else {
-        // Wendel: Kurs dreht gleichmäßig um curve, Steigung bleibt a; Bodenradius mindestens r + 1,5
-        const th = Math.abs(curve) * Math.PI / 180, ta = Math.tan(sg * arc);
-        const Rc = Math.max(rest * Math.cos(a) / th, r + 1.5), kk = (curve > 0 ? -1 : 1) / Rc;
-        const E0 = frames[frames.length - 1].F, n = Math.ceil(th / (Math.PI / 12));
+      // gerade im Winkel a oder als Wendel (Kurs dreht gleichmäßig um curve, Steigung bleibt a); len zählt entlang des Bodens
+      const frames = [F0];
+      if (!curve) frames.push(along(F0, len));
+      else {
+        const th = Math.abs(curve) * Math.PI / 180, ta = Math.tan(a);
+        const Rc = Math.max(len * Math.cos(a) / th, r + 1.5), kk = (curve > 0 ? -1 : 1) / Rc;
+        const E0 = F0.F, n = Math.ceil(th / (Math.PI / 12));
         for (let i = 1; i <= n; i++) {
           const sh = Rc * th * i / n, yw = y + kk * sh;
           const F = [E0[0] + (Math.cos(y) - Math.cos(yw)) / kk, E0[1] + sh * ta, E0[2] + (Math.sin(yw) - Math.sin(y)) / kk];
-          frames.push(mkFrame(F, yw, sg * arc));
+          frames.push(mkFrame(F, yw, a));
         }
       }
       for (let i = 0; i + 1 < frames.length; i++) {
@@ -343,7 +331,7 @@ const MAPS = (() => {
         }
       }
       const E = frames[frames.length - 1].F;
-      const mid = frames[Math.floor(frames.length / 2)].F;
+      const mid = frames.length === 2 ? frames[0].F.map((v, i) => (v + E[i]) / 2) : frames[Math.floor(frames.length / 2)].F;
       c.last = { x: mid[0], z: mid[2], top: mid[1] };
       c.y = E[1];
       // neue Fahrtrichtung nach der Kurve (Vielfache von 90°), weiter am Röhrenende
