@@ -17,7 +17,7 @@
       copied: 'Kopiert.', copyFail: 'Kopieren nicht möglich – bitte den Text markieren und kopieren.', copyCode: 'Code kopieren',
       importTitle: 'Code laden', importHint: 'Code einer geteilten Strecke einfügen (beginnt mit BF1.).', importGo: 'Laden',
       badCode: 'Das ist kein gültiger Strecken-Code.', imported: 'Strecke „{name}“ geladen.', untitled: 'Ohne Namen',
-      upHint: 'Höher als 1,2 m springt kein Ball', gateNote: 'Tor über der letzten Fläche', apply: '✓ Übernehmen', discard: '↺ Verwerfen', tiltShort: 'Neigung', withFunnel: 'mit Trichter', straight: 'gerade', curveHint: 'Kurve: ↰ links, ↱ rechts (90° oder 180°); mit Winkel wird daraus eine Wendel (in Kurven höchstens −60° bzw. +30°). Danach geht die Strecke in der neuen Richtung weiter', on: 'An', off: 'Aus', angHint: 'Winkel: ↗ hinauf, ↘ hinab (bis −85° fast senkrecht; ab −30° kommt unten eine Auffangfläche dazu). Länge entlang der Röhre', funnelHint: 'Trichter: breite Öffnung davor, lenkt seitlich versetzte Bälle hinein', tiltHint: 'Neigung: Pfeil zeigt zur tieferen Seite (in Fahrtrichtung)', stickyHint: 'Bremst stark (≈ 3 m/s), Landung ohne Rutschen', tubeHint: 'Rundum geschlossen, Dach im Spiel halbdurchsichtig',
+      upHint: 'Höher als 1,2 m springt kein Ball', gateNote: 'Tor über der letzten Fläche', discard: '↺ Verwerfen', tiltShort: 'Neigung', withFunnel: 'mit Trichter', straight: 'gerade', curveHint: 'Kurve: ↰ links, ↱ rechts (90° oder 180°); mit Winkel wird daraus eine Wendel (in Kurven höchstens −60° bzw. +30°). Danach geht die Strecke in der neuen Richtung weiter', on: 'An', off: 'Aus', angHint: 'Winkel: ↗ hinauf, ↘ hinab (bis −85° fast senkrecht; ab −30° kommt unten eine Auffangfläche dazu). Länge entlang der Röhre', funnelHint: 'Trichter: breite Öffnung davor, lenkt seitlich versetzte Bälle hinein', tiltHint: 'Neigung: Pfeil zeigt zur tieferen Seite (in Fahrtrichtung)', stickyHint: 'Bremst stark (≈ 3 m/s), Landung ohne Rutschen', tubeHint: 'Rundum geschlossen, Dach im Spiel halbdurchsichtig',
     },
     en: {
       toGame: '‹ To the game', title: 'Track editor', new: 'New', copy: 'Copy', del: 'Delete', name: 'Name', undo: 'Undo',
@@ -30,7 +30,7 @@
       copied: 'Copied.', copyFail: 'Copying failed – please select the text and copy it.', copyCode: 'Copy code',
       importTitle: 'Load code', importHint: 'Paste the code of a shared track (starts with BF1.).', importGo: 'Load',
       badCode: 'That is not a valid track code.', imported: 'Track “{name}” loaded.', untitled: 'Untitled',
-      upHint: 'No ball jumps higher than 1.2 m', gateNote: 'gate above the last surface', apply: '✓ Apply', discard: '↺ Discard', tiltShort: 'tilt', withFunnel: 'with funnel', straight: 'straight', curveHint: 'Curve: ↰ left, ↱ right (90° or 180°); with an angle it becomes a spiral (in curves at most −60° / +30°). The track continues in the new direction', on: 'On', off: 'Off', angHint: 'Angle: ↗ up, ↘ down (down to −85°, almost vertical; from −30° a catch area is added below). Length along the tube', funnelHint: 'Funnel: wide opening in front, guides off-centre balls in', tiltHint: 'Tilt: the arrow points to the lower side (in driving direction)', stickyHint: 'Brakes hard (≈ 3 m/s), landing without sliding', tubeHint: 'Closed all round, roof see-through in the game',
+      upHint: 'No ball jumps higher than 1.2 m', gateNote: 'gate above the last surface', discard: '↺ Discard', tiltShort: 'tilt', withFunnel: 'with funnel', straight: 'straight', curveHint: 'Curve: ↰ left, ↱ right (90° or 180°); with an angle it becomes a spiral (in curves at most −60° / +30°). The track continues in the new direction', on: 'On', off: 'Off', angHint: 'Angle: ↗ up, ↘ down (down to −85°, almost vertical; from −30° a catch area is added below). Length along the tube', funnelHint: 'Funnel: wide opening in front, guides off-centre balls in', tiltHint: 'Tilt: the arrow points to the lower side (in driving direction)', stickyHint: 'Brakes hard (≈ 3 m/s), landing without sliding', tubeHint: 'Closed all round, roof see-through in the game',
     },
   };
   const t = (k, v = {}) => (TX[lang][k] || TX.en[k] || k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
@@ -48,8 +48,8 @@
   let sel = -1;              // gewählter Baustein (Index in steps), -1 = keiner
   let history = [];          // Rückgängig: frühere Fassungen (JSON)
   let dragSnap = null;       // Fassung vor dem Ändern des Namens
-  // Bearbeitung des gewählten Bausteins: Werte wirken sofort in der Vorschau; „Übernehmen“ (oder ein anderer Baustein)
-  // behält sie als einen Rückgängig-Schritt, „Verwerfen“ stellt den Baustein wie vor dem Öffnen wieder her.
+  // Bearbeitung des gewählten Bausteins: Werte wirken sofort (Vorschau, gespeichert); Zuklappen oder ein anderer Baustein
+  // macht daraus einen Rückgängig-Schritt, „Verwerfen“ stellt den Baustein wie beim Öffnen wieder her.
   let edit = null;           // { i, orig: Baustein vorher (JSON), snap: Fassung vorher }
 
   const snapshot = () => JSON.stringify({ steps: track.steps, name: track.name, sel });
@@ -68,8 +68,7 @@
   /** Bearbeitung verwerfen: Baustein wie vor dem Öffnen. */
   function discardEdit() {
     if (!edit) return;
-    track.steps[edit.i] = JSON.parse(edit.orig);
-    edit = null; sel = -1;
+    track.steps[edit.i] = JSON.parse(edit.orig);   // Baustein bleibt offen, Regler stehen wieder auf den alten Werten
     commit();
   }
   /** Baustein i zum Bearbeiten öffnen (-1 = keinen); offene Bearbeitung vorher übernehmen. */
@@ -287,7 +286,6 @@
     };
     mk('small accent', 'insertHere', openPalette);
     mk('small', 'discard', discardEdit);
-    mk('small primary', 'apply', () => { setSel(-1); commit(); });
     box.appendChild(ins);
     return box;
   }
