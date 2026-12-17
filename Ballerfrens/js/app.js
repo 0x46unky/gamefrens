@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 49; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 50; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -133,9 +133,15 @@
   }));
   showMusic();
   /** Musik der Karte starten (Rennen ruhig, Arena tanzbar; Tonart/Tempo je Karte). */
-  function startMusic() { Music.start(game.mode, mapIndex(game)); }
+  function startMusic() { Music.start(musicKind(game), mapIndex(game)); }
+  /** Musikstil: sehr schwere und Extrem-Strecken haben eigene, schnellere Stücke. */
+  const musicKind = g => (g.map.def.level === 'hard' || g.map.def.level === 'extreme' ? g.map.def.level : g.mode);
   /** Index der Karte in MAPS.forMode (wählt Tonart und Tempo). */
-  function mapIndex(g) { return Math.max(0, (g.map.def.custom ? MAPS.pool() : MAPS.forMode(g.mode)).findIndex(d => d.id === g.map.def.id)); }
+  function mapIndex(g) {
+    const d = g.map.def, kind = musicKind(g);
+    const group = d.custom ? MAPS.pool() : MAPS.forMode(g.mode).filter(m => kind === g.mode ? m.level !== 'hard' && m.level !== 'extreme' : m.level === kind);
+    return Math.max(0, group.findIndex(m => m.id === d.id));
+  }
   /** Eigener Ball im Rennen schon im Ziel. */
   const myDoneRace = () => { const b = myBall(); return game.mode === 'race' && !!b && b.finish != null; };
 
@@ -316,7 +322,7 @@
   function begin(g) {
     Sound.unlock();
     // Neustart derselben Karte: Musik läuft durch, sonst aus bis „LOS!“
-    if (!Music.has(g.mode, mapIndex(g))) Music.stop(0.3);
+    if (!Music.has(musicKind(g), mapIndex(g))) Music.stop(0.3);
     game = g;
     inputs = ME ? { [ME]: { mx: 0, mz: 0, jump: false, fire: false } } : {};
     Render.setMap(game.map);

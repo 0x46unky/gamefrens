@@ -21,7 +21,8 @@ Tests: `node test/engine.test.js` (Spiellogik), `node test/net.test.js` (Mehrspi
 - **PC:** WASD/Pfeile rollen · Leertaste hüpfen · J/K/Enter schießen · Q/E oder Maus ziehen dreht die Kamera · P/Esc Pause.
 
 ## Musik
-Chiptune, komplett per WebAudio erzeugt: im Rennen ruhig und entspannt, in der Arena tanzbar. Jede Karte hat eigene
+Chiptune, komplett per WebAudio erzeugt: im Rennen ruhig und entspannt, in der Arena tanzbar, auf den sehr schweren
+Strecken treibender Chip-Rock und auf den Extrem-Strecken ein schnelles „Endgegner“-Thema. Jede Karte hat eigene
 Tonart und eigenes Tempo; die Musik beginnt bei „LOS!“ und endet mit einem Schlussakkord. „Musik: An/Aus“ im Menü
 und im Pausenmenü; 🔊 oben schaltet alles stumm.
 
