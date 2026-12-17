@@ -121,3 +121,38 @@ for (let deg = -85; deg <= 30; deg += 5) for (const [d, len] of [[2.5, 4], [3.5,
   if (through(deg, d, len, f, x)) tubeOk++; else assert(false, `Röhre ${deg}° d${d} L${len} Trichter ${f} x${x}`);
 }
 console.log('Röhre über alle Winkel (−85° … +30°):', tubeOk, 'von', tubeN, 'Fahrten heil hindurch');
+
+// Röhre mit Kurve (v41): links/rechts 90°/180°, flach oder als Wendel; der Ball lenkt in seine Fahrtrichtung – er muss heil
+// aus der Röhre heraus und auf der nächsten Fläche landen (wie es danach weitergeht, gestaltet der Ersteller)
+function curveThrough(deg, d, len, funnel, curve, x) {
+  const c = MAPS.course(0, 10, 0, 'N').start();
+  c.plat(deg > 0 ? 24 : 4, 6).tube(len, d, deg, funnel, curve);
+  const end = c.pos.slice(), dir = c.dir.slice();
+  c.plat(30, 14); c.finish(7, 16); MAPS.fit(c.boxes);
+  const low = Math.min(...c.boxes.map(b => b.c[1] + b.h[1]));
+  MAPS.list.push({ id: 'ukurve01', mode: 'race', custom: true, name: { de: 'K', en: 'K' }, boxes: c.boxes, spawns: c.spawns, gates: c.gates, startYaw: c.startYaw, killY: low - 14 });
+  const gk = Engine.create({ mapId: 'ukurve01', players: [{ id: 'me', name: 'x' }], seed: 1 });
+  Custom.unregister('ukurve01');
+  gk.phase = 'play';
+  const b = gk.balls[0]; b.p = [x, 10.6, -2]; b.v = [0, 0, 0];
+  let entered = false, left = false;
+  for (let i = 0; i < 2400 && !b.falls; i++) {
+    const gb = b.ground && b.groundBox != null ? gk.map.boxes[b.groundBox] : null;
+    if (gb && gb.col === '#6fb6d9') entered = true; else if (gb && entered) left = true;
+    const sp = Math.hypot(b.v[0], b.v[2]);
+    let inp = sp > 1 ? { mx: b.v[0] / sp, mz: b.v[2] / sp } : { mx: 0, mz: -1 };
+    if (left && b.ground) {
+      const off = (b.p[0] - end[0]) * -dir[1] + (b.p[2] - end[1]) * dir[0];
+      inp = { mx: dir[0] + dir[1] * off * 0.4, mz: dir[1] - dir[0] * off * 0.4 };
+    }
+    Engine.tick(gk, { me: inp });
+    if (left) return true;     // heil aus der Röhre heraus und auf der nächsten Fläche gelandet
+  }
+  return false;
+}
+let curveOk = 0, curveN = 0;
+for (const cv of [90, -90, 180, -180]) for (const deg of [-60, -30, 0, 20]) for (const [d, len] of [[2.5, 6], [3.5, 12], [6, 30]]) for (const [f, x] of [[0, 0], [1, -1.6]]) {
+  curveN++;
+  if (curveThrough(deg, d, len, f, cv, x)) curveOk++; else assert(false, `Röhrenkurve ${cv} ${deg}° d${d} L${len} Trichter ${f} x${x}`);
+}
+console.log('Röhre mit Kurve (links/rechts, 90°/180°, flach und Wendel):', curveOk, 'von', curveN, 'Fahrten heil hindurch');

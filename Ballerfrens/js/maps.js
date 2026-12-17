@@ -268,7 +268,7 @@ const MAPS = (() => {
      * +30° hinauf). funnel: davor ein 3 m langer Einfahrtstrichter (Öffnung 3 m weiter), der seitlich versetzte Bälle
      * hineinlenkt. Steiler als −30°: darunter eine Auffangfläche 1,2 m tiefer (der Ball fällt unten aus der Öffnung).
      */
-    const tubeBuild = (len, d, deg, funnel) => {
+    const tubeBuild = (len, d, deg, funnel, curve = 0) => {
       const r = d / 2, y = yaw(), x0 = [Math.cos(y), 0, -Math.sin(y)];
       if (funnel) {
         // Öffnung: Rechteck (Breite d + 2·FUNNEL_WIDER, Höhe d + 1) mit flachem Boden; jedes Segment läuft von seiner Stelle
@@ -291,29 +291,48 @@ const MAPS = (() => {
         }
         advance(FUNNEL_LEN);
       }
-      // Biegung in die Neigung (Stücke ≤ 15°, Bodenradius 3r – bergauf liegt das Dach innen, Radius dort r): die Innenflächen schließen lückenlos aneinander,
-      // auch hinter einem flachen Trichter; danach das gerade Stück. Länge len zählt entlang des Bodens.
-      const a = deg * Math.PI / 180, sg = Math.sign(a), A = Math.abs(a), rho = 3 * r;
+      // Biegung in die Neigung (Stücke ≤ 15°, Bodenradius 3r – bergauf liegt das Dach innen, Radius dort r): die
+      // Innenflächen schließen lückenlos aneinander, auch hinter einem flachen Trichter. Danach gerade oder als Kurve
+      // (curve: ±90°/±180°, + = rechts) – mit Gefälle eine Wendel; in Kurven höchstens −60°/+30°. len zählt entlang des Bodens.
+      const a = (curve ? Math.max(-60, Math.min(30, deg)) : deg) * Math.PI / 180;
+      const sg = Math.sign(a), A = Math.abs(a), rho = 3 * r;
       const sy = Math.sin(y), cy = Math.cos(y), fw = [sy, 0, cy];
       const [sx, sz] = at(0), S = [sx, c.y, sz];
-      const frame = (phi, dist) => {       // Boden, Innennormale des Bodens und Achse bei Winkel phi, dahinter dist gerade
+      const mkFrame = (F, yw, pitch) => {
+        const sp = Math.sin(pitch), cp = Math.cos(pitch), s1 = Math.sin(yw), c1 = Math.cos(yw);
+        const n0 = [-s1 * sp, cp, -c1 * sp];
+        return { F, n0, x0: [c1, 0, -s1], ax: F.map((v, i) => v + n0[i] * r) };
+      };
+      const frame = (phi, dist) => {       // Biegung in die Neigung: Winkel phi, dahinter dist gerade
         const cp = Math.cos(phi), sp = Math.sin(phi);
         const t = [fw[0] * cp, sg * sp, fw[2] * cp];
         const F = [0, 1, 2].map(i => S[i] + fw[i] * rho * sp + (i === 1 ? sg * rho * (1 - cp) : 0) + t[i] * dist);
-        const n0 = [-sg * sp * fw[0], cp, -sg * sp * fw[2]];
-        return { F, n0, ax: F.map((v, i) => v + n0[i] * r) };
+        return mkFrame(F, y, sg * phi);
       };
       const bendLen = rho * A, steps = Math.max(0, Math.ceil(A / (Math.PI / 12)));
       const frames = [];
       const arc = Math.min(A, len / rho);
       for (let i = 0; i <= steps; i++) frames.push(frame(arc * i / Math.max(1, steps), 0));
-      if (len > bendLen + 0.01) frames.push(frame(arc, len - bendLen));
+      const rest = Math.max(0, len - bendLen);
+      if (!curve) {
+        if (rest > 0.01) frames.push(frame(arc, rest));
+      } else {
+        // Wendel: Kurs dreht gleichmäßig um curve, Steigung bleibt a; Bodenradius mindestens r + 1,5
+        const th = Math.abs(curve) * Math.PI / 180, ta = Math.tan(sg * arc);
+        const Rc = Math.max(rest * Math.cos(a) / th, r + 1.5), kk = (curve > 0 ? -1 : 1) / Rc;
+        const E0 = frames[frames.length - 1].F, n = Math.ceil(th / (Math.PI / 12));
+        for (let i = 1; i <= n; i++) {
+          const sh = Rc * th * i / n, yw = y + kk * sh;
+          const F = [E0[0] + (Math.cos(y) - Math.cos(yw)) / kk, E0[1] + sh * ta, E0[2] + (Math.sin(yw) - Math.sin(y)) / kk];
+          frames.push(mkFrame(F, yw, sg * arc));
+        }
+      }
       for (let i = 0; i + 1 < frames.length; i++) {
         const fa = frames[i], fb = frames[i + 1];
         for (let k = 0; k < TUBE_N; k++) {
           const an = k * 2 * Math.PI / TUBE_N, ca = Math.cos(an), sa = Math.sin(an);
-          const mk = n => n.map((v, j) => -sa * x0[j] + ca * v);
-          const ma = mk(fa.n0), mb = mk(fb.n0), m = ma.map((v, j) => v + mb[j]);
+          const mk = f => f.n0.map((v, j) => -sa * f.x0[j] + ca * v);
+          const ma = mk(fa), mb = mk(fb), m = ma.map((v, j) => v + mb[j]);
           const pa = fa.ax.map((v, j) => v - ma[j] * r), pb = fb.ax.map((v, j) => v - mb[j] * r);
           const g = TUBE_GLASS(k), wid = 2 * r * Math.tan(Math.PI / TUBE_N) + 0.12;
           if (Math.hypot(pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]) < 0.02) continue;
@@ -327,14 +346,17 @@ const MAPS = (() => {
       const mid = frames[Math.floor(frames.length / 2)].F;
       c.last = { x: mid[0], z: mid[2], top: mid[1] };
       c.y = E[1];
-      advance((E[0] - S[0]) * fw[0] + (E[2] - S[2]) * fw[2]);
+      // neue Fahrtrichtung nach der Kurve (Vielfache von 90°), weiter am Röhrenende
+      for (let q = 0; q < Math.round(Math.abs(curve) / 90); q++) { const rr = right(); c.dir = curve > 0 ? rr : [-rr[0], -rr[1]]; }
+      c.pos = [E[0], E[2]]; mark();
       const sa = Math.sin(a);
-      if (deg < -30) {
+      if (a < -Math.PI / 6) {
         // Auffangfläche unter der Öffnung (sie zeigt bei steilen Röhren nach unten)
         const open = 2 * r * Math.abs(sa), L = open + 7;
         c.y -= 1.2;
         const [fx, fz] = at(L / 2 - 1);
-        c.boxes.push(slab(fx, fz, c.y, L, d + 4, col(), 1.0));
+        // nach einer Kurve kreiselt der Ball oft noch an der Wand und kommt mit Seitentempo heraus: breiter auffangen
+        c.boxes.push(slab(fx, fz, c.y, L, d + (curve ? 12 : 4), col(), 1.0));
         c.last = { x: fx, z: fz, top: c.y };
         advance(L - 1);
       }
@@ -446,7 +468,7 @@ const MAPS = (() => {
         return c;
       },
       /** Röhre (siehe tubeBuild); oben halbdurchsichtig. */
-      tube(len = 10, d = 3.5, deg = 0, funnel = 0) { return tubeBuild(len, d, deg, funnel); },
+      tube(len = 10, d = 3.5, deg = 0, funnel = 0, curve = 0) { return tubeBuild(len, d, deg, funnel, curve); },
       /** Halfpipe: oben offene Rinne (halber 12-Eck-Querschnitt), d = Breite oben. */
       halfpipe(len = 12, d = 6, dy = 0) { return pipe(len, d, dy, 12, -3, 3, null); },
       /** Klebefläche: bremst stark, Landung ohne Rutschen. */

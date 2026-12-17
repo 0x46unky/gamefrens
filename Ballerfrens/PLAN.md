@@ -103,6 +103,9 @@ Röhreneingang: Stirnseiten der Wandsegmente sind gerade – wer seitlich verset
 optionalen Trichter (v40, `tubeBuild`): Öffnung Rechteck (d + 4) × (d + 1), jedes Segment läuft von seiner Stelle an der
 Öffnung (Boden Mitte, Bodenecken, Seitenmitte, Dachecken, Dach) zu seiner Stelle in der Röhre. Röhre mit Winkel −85°…+30°:
 Biegung um eine Querachse mit Bodenradius 3r in Stücken ≤ 15° (bergauf liegt das Dach innen, Radius r), dann gerade.
+Kurve (v41, `curve` ±90/±180, + = rechts): nach der Neigungsbiegung eine Wendel mit gleichbleibender Steigung, Kurs dreht
+gleichmäßig (Stücke ≤ 15°), Bodenradius max(Länge·cos(Winkel)/Kurvenwinkel, r + 1,5); danach `c.dir` gedreht, weiter am
+Röhrenende. Jeder Querschnitt hat eigene Quer- und Innennormale. Nur Vielfache von 90°, weil alle anderen Bausteine achsparallel sind.
 Steiler als −30°: Auffangfläche 1,2 m unter dem Röhrenende (die Öffnung zeigt dann nach unten). Wandsegmente mit
 beliebiger Lage über `segBox` (Gieren/Nicken aus der Richtung, Rollen aus der gewünschten Innennormale).
 
