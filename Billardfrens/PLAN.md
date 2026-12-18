@@ -1,0 +1,47 @@
+# Billardfrens – Plan
+
+Billard von oben mit Bällen, die Augen haben. Bauweise wie Bombfrens: statische Seite (GitHub Pages), reines
+JavaScript ohne Build und ohne Fremdbibliotheken, Supabase als Backend (Datenbank nur über RPC-Funktionen,
+Räume über Realtime-Broadcast), Deutsch/Englisch.
+
+## Modi
+| Modus | Was | Bestenliste |
+|---|---|---|
+| **Serie** (Solo) | 15 bunte Bälle abräumen. Start mit 10 Stößen; ein Stoß ohne Treffer kostet 1, ein Foul 2, jeder weitere Ball im selben Stoß gibt 1 Stoß zurück. Jeder Ball zählt 10 × Kombo (Kombo steigt mit jedem Ball, ein Fehlstoß setzt sie zurück). Tisch abgeräumt: neuer Tisch und +5 Stöße | Solo (Punkte) |
+| **Gegen Computer** | Jeder gegen jeden mit 1–5 Computer-Gegnern, drei Stärken | – |
+| **Mehrspieler 2–8** | Jeder gegen jeden im Raum | Mehrspieler (Siege) |
+
+## Regeln „Jeder gegen jeden“
+- Jeder Spieler bekommt eigene Bälle in seiner Farbe (2 Spieler: 7, 3: 5, 4–5: 3, 6–8: 2). Übrige Bälle bis 15
+  sind grau und gehören niemandem.
+- Ziel: die Bälle der anderen versenken und die eigenen schützen. Wer keinen Ball mehr auf dem Tisch hat, ist
+  raus. Wer zuletzt noch Bälle hat, gewinnt.
+- Wer einen fremden oder grauen Ball versenkt, ist noch einmal dran. Eigene Bälle versenken ist erlaubt, kostet
+  aber den eigenen Ball und beendet den Zug.
+- Foul (weiße Kugel versenkt oder keinen Ball getroffen): der Nächste darf die Weiße frei hinlegen.
+- Anstoß: die Weiße liegt hinter der Kopflinie (linkes Viertel) und darf dort verschoben werden.
+- Zeit je Stoß im Mehrspieler: 40 s, danach ist der Nächste dran (wie ein Foul).
+
+## Entscheidungen
+| Thema | Entscheidung | Grund |
+|---|---|---|
+| Name/Optik | Eigener Name, Tisch im Gamefrens-Farbschema, Bälle mit Augen in Spielerfarben, eigene Töne | Spielprinzip Billard ist frei; nichts Bestimmtes nachgebaut |
+| Physik | Eigene 2D-Physik, 480 Schritte/s, nur + − × ÷ und √ | Ergebnis ist auf allen Geräten bitgenau gleich |
+| Mehrspieler | Nur der Stoß wird gesendet (Richtung, Kraft, Lage der Weißen); alle rechnen ihn selbst. Gastgeber schickt danach den Stand als Bestätigung und alle 2 s als Lebenszeichen | Wenig Daten, flüssige Darstellung, Gastgeber bleibt Schiedsrichter |
+| Zielen | Maus: zeigen zum Zielen, drücken und zurückziehen zum Stoßen. Touch: auf dem Tisch ziehen zum Zielen, Kraftleiste ziehen und loslassen zum Stoßen; ◀ ▶ zum Feinzielen. Tastatur: ← → zielen, Leertaste halten | Funktioniert am Rechner und am Handy |
+| Handy hochkant | Tisch wird um 90° gedreht dargestellt | Nutzt den Bildschirm aus |
+| Hilfslinie | Ziellinie bis zum ersten Ball, Geisterkugel und Laufrichtung des getroffenen Balls | Freundesspiel, kein Profi-Simulator |
+| Computer-Gegner | Kandidaten (Ball × Tasche über Geisterkugel), die besten mit der echten Physik durchgerechnet und bewertet; Stärke = Zielfehler | Spielt sinnvoll, Stärke leicht einstellbar |
+
+## Stand
+- ✅ Node-Test: Physik bitgenau wiederholbar; Serien mit Computer (stark: 2–3 Tische); Jeder gegen jeden mit 2–8 Computer-Gegnern endet sauber
+- ✅ Im Browser getestet (Headless Chrome): Serie mit Maus, Handy hochkant mit Kraftleiste, gegen Computer
+- ✅ Mehrspieler mit zwei Browsern über Supabase Realtime: nach jedem Stoß bitgenau gleiche Lage aller Bälle, Zugwechsel stimmt
+- ✅ `supabase/schema.sql` in Supabase ausgeführt und als `anon` geprüft (Eintragen, Plausibilität, Bestenlisten, Tabellen gesperrt)
+- ✅ Im Hauptmenü eingetragen
+
+## Ideen
+- Effet (Vor- und Rückläufer)
+- Computer-Gegner im Mehrspieler-Raum
+- Klassische Regel für zwei Spieler (volle/halbe, schwarze Kugel zuletzt)
+- Tagestisch: gleiche Startaufstellung für alle, wenigste Stöße gewinnen

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Billardfrens</title>
+  <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body class="serie">
+  <header class="topbar">
+    <h1 class="logo"><a href="../" title="Gamefrens">Billardfrens</a></h1>
+    <div class="stats" aria-live="polite">
+      <div class="stat"><span id="stat-best" class="stat-value">0</span><span class="stat-label" data-i18n="best">Best</span></div>
+      <div class="stat"><span id="stat-games" class="stat-value">0</span><span class="stat-label" data-i18n="games">Games</span></div>
+      <div class="stat"><span id="stat-vs" class="stat-value">–</span><span class="stat-label" data-i18n="vsWins">VS wins</span></div>
+    </div>
+    <div class="actions">
+      <button type="button" id="btn-player" class="player-btn" data-i18n-title="player" title="Player">👤 <span id="player-name">Guest</span></button>
+      <button type="button" id="btn-mute" class="icon-btn" data-i18n-title="sound" title="Sound">🔊</button>
+      <button type="button" id="btn-board" class="icon-btn" data-i18n-title="leaderboard" title="Leaderboard">🏆</button>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" data-lang="en">EN</button>
+        <button type="button" data-lang="de">DE</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="play">
+      <aside class="side left" id="side-left">
+        <div class="box num serie-only"><span class="box-label" data-i18n="score">Score</span><span id="val-score">0</span></div>
+        <div class="box num serie-only"><span class="box-label" data-i18n="combo">Combo</span><span id="val-combo">–</span></div>
+        <div class="box num serie-only"><span class="box-label" data-i18n="shots">Shots</span><span id="val-shots">10</span></div>
+        <div class="box num serie-only"><span class="box-label" data-i18n="rack">Rack</span><span id="val-rack">1</span></div>
+        <div class="box num match-only turn-box"><span class="box-label" data-i18n="turnOf">Turn</span><span id="val-turn">–</span></div>
+        <div class="box num match-only"><span class="box-label" data-i18n="myBalls">Your balls</span><span id="val-mine">–</span></div>
+        <div class="box num match-only"><span class="box-label" data-i18n="shotClock">Time</span><span id="val-clock">–</span></div>
+      </aside>
+
+      <div class="well">
+        <canvas id="board" aria-label="Billiard table"></canvas>
+        <div id="toast" class="toast" role="status"></div>
+
+        <!-- Menü -->
+        <div id="ov-menu" class="overlay">
+          <h2 class="ov-title">Billardfrens</h2>
+          <p class="muted tagline" data-i18n="tagline"></p>
+          <button type="button" id="btn-serie" class="primary big" data-i18n="playSerie">Play a run</button>
+          <p class="muted small hint" data-i18n="serieHint"></p>
+          <hr>
+          <h3 data-i18n="vsBots">Against the computer</h3>
+          <div class="choice" id="choice-bots" role="group">
+            <span class="choice-label" data-i18n="opponents">Opponents</span>
+            <button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="5">5</button>
+          </div>
+          <div class="choice" id="choice-level" role="group">
+            <span class="choice-label" data-i18n="strength">Strength</span>
+            <button type="button" data-v="1" data-i18n="easy">Easy</button><button type="button" data-v="2" data-i18n="medium">Medium</button><button type="button" data-v="3" data-i18n="hard">Hard</button>
+          </div>
+          <button type="button" id="btn-bots" class="secondary" data-i18n="playBots">Play</button>
+          <hr>
+          <h3 data-i18n="vsTitle">Multiplayer</h3>
+          <label id="guest-name-field" class="field hidden">
+            <span data-i18n="yourName">Your name</span>
+            <input id="input-guest-name" maxlength="20" autocomplete="nickname">
+          </label>
+          <button type="button" id="btn-create-room" class="secondary" data-i18n="createRoom">Create room</button>
+          <form id="form-join" class="row-input">
+            <input id="input-room" maxlength="6" autocomplete="off" spellcheck="false" data-i18n-placeholder="roomCode" placeholder="Room code">
+            <button type="submit" class="secondary" data-i18n="joinRoom">Join</button>
+          </form>
+          <p id="menu-error" class="error" role="alert"></p>
+          <p class="controls-hint mouse-only" data-i18n="controlsMouse"></p>
+          <p class="controls-hint touch-only" data-i18n="controlsTouch"></p>
+          <p class="controls-hint" data-i18n="rules"></p>
+        </div>
+
+        <!-- Ende Serie -->
+        <div id="ov-over" class="overlay hidden">
+          <h2 class="ov-title" data-i18n="gameOver">Run over</h2>
+          <p class="final-score" id="final-score">0</p>
+          <p id="final-best" class="accent hidden" data-i18n="newBest">New best!</p>
+          <p id="final-info" class="muted"></p>
+          <button type="button" id="btn-again" class="primary big" data-i18n="again">Play again</button>
+          <button type="button" id="btn-menu" class="secondary" data-i18n="menu">Menu</button>
+        </div>
+
+        <!-- Lobby -->
+        <div id="ov-lobby" class="overlay hidden">
+          <span class="muted" data-i18n="room">Room</span>
+          <h2 class="ov-title room-code" id="lobby-code">----</h2>
+          <button type="button" id="btn-copy-link" class="link" data-i18n="copyLink">Copy link</button>
+          <ul id="lobby-players" class="lobby-players"></ul>
+          <p id="lobby-field" class="muted small"></p>
+          <p id="lobby-info" class="muted"></p>
+          <button type="button" id="btn-start" class="primary big hidden" data-i18n="start">Start match</button>
+          <button type="button" id="btn-leave" class="secondary" data-i18n="leave">Leave room</button>
+          <p class="controls-hint" data-i18n="rules"></p>
+        </div>
+
+        <!-- Ergebnis Jeder gegen jeden -->
+        <div id="ov-result" class="overlay hidden">
+          <h2 class="ov-title" id="result-title">Results</h2>
+          <ol id="result-list" class="result-list"></ol>
+          <button type="button" id="btn-rematch" class="primary big hidden" data-i18n="rematch">Rematch</button>
+          <button type="button" id="btn-back-lobby" class="secondary" data-i18n="backLobby">Back to lobby</button>
+        </div>
+
+        <div id="ov-banner" class="banner hidden"></div>
+      </div>
+
+      <aside class="side right" id="side-right">
+        <ul id="players" class="players" aria-label="Players"></ul>
+      </aside>
+    </div>
+
+    <div id="controls" class="controls hidden">
+      <button type="button" id="btn-left" class="key" aria-label="Fine aim left">◀</button>
+      <div id="power" class="power" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="power-fill" class="power-fill"></div>
+        <span class="power-label" data-i18n="powerHint">Pull to shoot</span>
+      </div>
+      <button type="button" id="btn-right" class="key" aria-label="Fine aim right">▶</button>
+      <button type="button" id="btn-exit" class="key exit" data-i18n-title="menu" title="Menu">✕</button>
+    </div>
+  </main>
+
+  <!-- Spieler -->
+  <dialog id="dlg-player">
+    <form method="dialog" class="dlg-close"><button class="icon-btn" aria-label="Close">✕</button></form>
+    <h2 data-i18n="player">Player</h2>
+
+    <section id="player-current" class="hidden">
+      <p><span data-i18n="loggedInAs">Playing as</span> <strong id="player-current-name"></strong></p>
+      <label class="field">
+        <span data-i18n="playerCode">Player code</span>
+        <span class="row-input">
+          <input id="player-code" readonly>
+          <button type="button" id="btn-copy-code" class="secondary" data-i18n="copy">Copy</button>
+        </span>
+        <small data-i18n="playerCodeHint"></small>
+      </label>
+      <button type="button" id="btn-logout" class="secondary" data-i18n="logout">Sign out</button>
+      <hr>
+    </section>
+
+    <form id="form-register" class="field">
+      <span data-i18n="newPlayer">New player</span>
+      <span class="row-input">
+        <input id="input-name" maxlength="20" autocomplete="nickname" data-i18n-placeholder="namePlaceholder">
+        <button type="submit" class="primary" data-i18n="create">Create</button>
+      </span>
+    </form>
+
+    <form id="form-login" class="field">
+      <span data-i18n="haveCode">Already have a player code?</span>
+      <span class="row-input">
+        <input id="input-code" autocomplete="off" spellcheck="false" data-i18n-placeholder="codePlaceholder">
+        <button type="submit" class="secondary" data-i18n="login">Sign in</button>
+      </span>
+    </form>
+
+    <p id="player-error" class="error" role="alert"></p>
+    <p class="privacy" data-i18n="privacy"></p>
+    <form method="dialog"><button class="link" data-i18n="playAsGuest">Play as guest</button></form>
+  </dialog>
+
+  <!-- Bestenliste -->
+  <dialog id="dlg-board">
+    <form method="dialog" class="dlg-close"><button class="icon-btn" aria-label="Close">✕</button></form>
+    <h2 data-i18n="leaderboard">Leaderboard</h2>
+    <div class="tabs" role="tablist">
+      <button type="button" data-tab="solo" data-i18n="solo">Run</button>
+      <button type="button" data-tab="vs" data-i18n="vs">Multiplayer</button>
+    </div>
+    <table class="board-table">
+      <thead id="board-head"></thead>
+      <tbody id="board-body"></tbody>
+    </table>
+    <p id="board-status" class="muted"></p>
+  </dialog>
+
+  <p id="footer" class="footer">Billardfrens</p>
+
+  <script src="js/config.js?v=1"></script>
+  <script src="js/i18n.js?v=1"></script>
+  <script src="js/engine.js?v=1"></script>
+  <script src="js/render.js?v=1"></script>
+  <script src="js/sound.js?v=1"></script>
+  <script src="js/online.js?v=1"></script>
+  <script src="js/realtime.js?v=1"></script>
+  <script src="js/versus.js?v=1"></script>
+  <script src="js/app.js?v=1"></script>
+</body>
+</html>
