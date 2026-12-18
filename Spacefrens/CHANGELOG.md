@@ -5,6 +5,7 @@ und im Namen zugehöriger SQL-Dateien (`supabase/vN_….sql`).
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v4** | Ein Spielerprofil für ganz Gamefrens: alle Spiele lesen und schreiben denselben Eintrag im Browser. Anmelden, Abmelden und Spielerwechsel gelten sofort in allen Spielen; bestehende Profile werden beim ersten Öffnen automatisch übernommen | – |
 | **v3** | Spielerprofil aus allen Gamefrens-Spielen wird übernommen (auch aus Turbofrens und Ballerfrens): wer in einem Spiel einen Spielernamen hat, ist überall angemeldet | – |
 | **v2** | Ergebnisse werden wieder zuverlässig gesendet (die Warteschlange hing nach dem Start fest und schickte nichts mehr) | – |
 | **v1** | Solo mit Punkten und Wellen, Bestenliste Solo/Mehrspieler, Mehrspieler-Räume für 2–8 Spieler auf einem gemeinsamen Feld (Gastgeber rechnet, alle gemeinsam gegen die Brocken), Dauerfeuer, offene Ränder, Extraleben, mitwachsendes Feld, 3-Minuten-Runden, Revanche, Zuschauer, eigene Töne | `schema.sql` (Grundlage) |

@@ -1,9 +1,10 @@
 // Spieler und Online-Bestenliste über Supabase (RPC-Funktionen, siehe supabase/schema.sql).
 const Online = (() => {
   const API = `https://${SUPABASE_PROJECT}.supabase.co/rest/v1/rpc/`;
-  const PLAYER_KEY = 'turbo.player';
-  // gleicher Spieler wie in den anderen Spielen (gleiche Adresse)
-  const SHARED_PLAYER_KEYS = ['fren.player', 'ratne.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'jump.player', 'bomb.player', 'baller.player'];
+  // Ein Profil für ganz Gamefrens (gleiche Adresse = gleicher Speicher): alle Spiele lesen und schreiben FRENS_KEY,
+  // { id, name } oder 'guest' (bewusst abgemeldet). Die alten Einträge je Spiel dienen nur der einmaligen Übernahme.
+  const FRENS_KEY = 'frens.player';
+  const OLD_PLAYER_KEYS = ['turbo.player', 'fren.player', 'ratne.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'jump.player', 'bomb.player', 'baller.player'];
   const PENDING_KEY = 'turbo.pending';
   const SENT_KEY = 'turbo.sent';           // schon gemeldete Bestzeiten: { 'track:mode': ms }
   const GHOST_PENDING_KEY = 'turbo.ghostPending';  // offene Geister: { track: { player, data } }
@@ -36,19 +37,23 @@ const Online = (() => {
   }
 
   function getPlayer() {
-    const own = readPlayer(PLAYER_KEY);
-    if (own) return own;
-    if (localStorage.getItem(PLAYER_KEY) === 'guest') return null;
-    for (const key of SHARED_PLAYER_KEYS) {
-      const shared = readPlayer(key);
-      if (shared) { setPlayer(shared); return shared; }
+    let p = readPlayer(FRENS_KEY);
+    if (!p && localStorage.getItem(FRENS_KEY) !== 'guest') {
+      for (const key of OLD_PLAYER_KEYS) {
+        p = readPlayer(key);
+        if (p) { setPlayer(p); break; }
+      }
     }
-    return null;
+    // anderer Spieler als beim letzten Mal (in einem anderen Spiel gewechselt): gemerkte „schon gesendet“-Listen gelten nicht mehr
+    const id = p ? p.id : '', last = localStorage.getItem('turbo.playerSeen');
+    if (last === null) localStorage.setItem('turbo.playerSeen', id);
+    else if (last !== id) { localStorage.setItem('turbo.playerSeen', id); localStorage.removeItem(SENT_KEY); localStorage.removeItem(GHOST_SENT_KEY); }
+    return p;
   }
-  const setPlayer = p => localStorage.setItem(PLAYER_KEY, JSON.stringify(p));
-  /** Abmelden: bewusst als Gast (andere Spiele nicht wieder übernehmen). */
+  const setPlayer = p => localStorage.setItem(FRENS_KEY, JSON.stringify(p));
+  /** Abmelden: bewusst als Gast – gilt für alle Spiele. */
   function clearPlayer() {
-    localStorage.setItem(PLAYER_KEY, 'guest');
+    localStorage.setItem(FRENS_KEY, 'guest');
     localStorage.removeItem(SENT_KEY);
     localStorage.removeItem(GHOST_SENT_KEY);
   }

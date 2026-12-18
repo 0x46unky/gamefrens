@@ -3,7 +3,10 @@ const Online = (() => {
   const API = 'https://nsagxgjqmulcmznhsxnk.supabase.co/rest/v1/rpc/';
   // Öffentlicher Schlüssel (für den Browser vorgesehen). Rechte siehe supabase/schema.sql.
   const KEY = 'sb_publishable_SWXT8UiFcnfWFMWeB2wmsg_HETj430y';
-  const PLAYER_KEY = 'ratne.player';
+  // Ein Profil für ganz Gamefrens (gleiche Adresse = gleicher Speicher): alle Spiele lesen und schreiben FRENS_KEY,
+  // { id, name } oder 'guest' (bewusst abgemeldet). Die alten Einträge je Spiel dienen nur der einmaligen Übernahme.
+  const FRENS_KEY = 'frens.player';
+  const OLD_PLAYER_KEYS = ['ratne.player', 'fren.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'jump.player', 'bomb.player', 'turbo.player', 'baller.player'];
   const PENDING_KEY = 'ratne.pending';
   const RETRY_DELAY = 5200; // Server erlaubt ein Spiel alle 5 Sekunden
 
@@ -23,16 +26,27 @@ const Online = (() => {
   }
 
   // ---------- Spieler (lokal gespeichert) ----------
-  function getPlayer() {
+  function readPlayer(key) {
     try {
-      const p = JSON.parse(localStorage.getItem(PLAYER_KEY));
-      return p && p.id && p.name ? p : null;
+      const p = JSON.parse(localStorage.getItem(key));
+      return p && p.id && p.name ? { id: p.id, name: p.name } : null;
     } catch (_) {
       return null;
     }
   }
-  const setPlayer = p => localStorage.setItem(PLAYER_KEY, JSON.stringify(p));
-  const clearPlayer = () => localStorage.removeItem(PLAYER_KEY);
+  function getPlayer() {
+    let p = readPlayer(FRENS_KEY);
+    if (!p && localStorage.getItem(FRENS_KEY) !== 'guest') {
+      for (const key of OLD_PLAYER_KEYS) {
+        p = readPlayer(key);
+        if (p) { setPlayer(p); break; }
+      }
+    }
+    return p;
+  }
+  const setPlayer = p => localStorage.setItem(FRENS_KEY, JSON.stringify(p));
+  /** Abmelden: bewusst als Gast – gilt für alle Spiele. */
+  const clearPlayer = () => localStorage.setItem(FRENS_KEY, 'guest');
 
   async function register(name) {
     const id = await rpc('register_player', { p_name: name });

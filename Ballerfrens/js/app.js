@@ -1,11 +1,10 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 52; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 53; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
   const SETUP_KEY = 'baller.setup';
-  const SHARED_PLAYER_KEYS = ['fren.player', 'ratne.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'jump.player', 'bomb.player', 'turbo.player'];
   const BOT_NAMES = ['Murmel', 'Flummi', 'Knödel', 'Bommel', 'Klicker', 'Pompom', 'Kugelblitz'];
   let ME = 'me';                 // eigene Ball-ID (im Mehrspieler die Sitzungs-ID)
   const NAME_KEY = 'baller.name';
@@ -40,16 +39,10 @@
   // auf dem Handy auch im Querformat nur Touch; mit Maus am PC keine Felder
   const portrait = () => window.innerHeight > window.innerWidth;
 
+  /** Name des Gamefrens-Profils (gemeinsam für alle Spiele, siehe online.js); null = Gast. */
   function playerName() {
     const p = Online.getPlayer();
-    if (p) return p.name;
-    for (const key of SHARED_PLAYER_KEYS) {
-      try {
-        const p = JSON.parse(localStorage.getItem(key));
-        if (p && p.name) return p.name;
-      } catch (_) { /* Gast */ }
-    }
-    return null;
+    return p ? p.name : null;
   }
 
   // ---------- Einstellungen im Menü ----------

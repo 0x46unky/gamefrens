@@ -1,9 +1,10 @@
 // Spieler und Bestenliste über Supabase (RPC-Funktionen, siehe supabase/schema.sql).
 const Online = (() => {
   const API = `https://${SUPABASE_PROJECT}.supabase.co/rest/v1/rpc/`;
-  const PLAYER_KEY = 'fren3d.player';
-  // Gleicher Spieler wie in Blockfrens/Wrdfrens (wenn unter derselben Adresse gespielt)
-  const SHARED_PLAYER_KEYS = ['fren.player', 'ratne.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'jump.player', 'bomb.player', 'turbo.player', 'baller.player'];
+  // Ein Profil für ganz Gamefrens (gleiche Adresse = gleicher Speicher): alle Spiele lesen und schreiben FRENS_KEY,
+  // { id, name } oder 'guest' (bewusst abgemeldet). Die alten Einträge je Spiel dienen nur der einmaligen Übernahme.
+  const FRENS_KEY = 'frens.player';
+  const OLD_PLAYER_KEYS = ['fren3d.player', 'fren.player', 'ratne.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'jump.player', 'bomb.player', 'turbo.player', 'baller.player'];
   const PENDING_KEY = 'fren3d.pending';
   const RETRY_DELAY = 10500;               // Server erlaubt ein Ergebnis alle 10 Sekunden
 
@@ -33,18 +34,18 @@ const Online = (() => {
   }
 
   function getPlayer() {
-    const own = readPlayer(PLAYER_KEY);
-    if (own) return own;
-    if (localStorage.getItem(PLAYER_KEY) === 'guest') return null;
-    for (const key of SHARED_PLAYER_KEYS) {
-      const p = readPlayer(key);
-      if (p) { setPlayer(p); return p; }
+    let p = readPlayer(FRENS_KEY);
+    if (!p && localStorage.getItem(FRENS_KEY) !== 'guest') {
+      for (const key of OLD_PLAYER_KEYS) {
+        p = readPlayer(key);
+        if (p) { setPlayer(p); break; }
+      }
     }
-    return null;
+    return p;
   }
-  const setPlayer = p => localStorage.setItem(PLAYER_KEY, JSON.stringify(p));
+  const setPlayer = p => localStorage.setItem(FRENS_KEY, JSON.stringify(p));
   /** Abmelden: bewusst als Gast (auch andere Spiele-Konten nicht wieder übernehmen). */
-  const clearPlayer = () => localStorage.setItem(PLAYER_KEY, 'guest');
+  const clearPlayer = () => localStorage.setItem(FRENS_KEY, 'guest');
 
   async function register(name) {
     const id = await rpc('register_player', { p_name: name });

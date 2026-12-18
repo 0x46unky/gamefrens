@@ -5,6 +5,7 @@ und im Namen zugehöriger SQL-Dateien (`supabase/vN_….sql`).
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v11** | Ein Spielerprofil für ganz Gamefrens: alle Spiele lesen und schreiben denselben Eintrag im Browser. Anmelden, Abmelden und Spielerwechsel gelten sofort in allen Spielen; bestehende Profile werden beim ersten Öffnen automatisch übernommen | – |
 | **v10** | Spielerprofil aus allen Gamefrens-Spielen wird übernommen (auch aus Turbofrens und Ballerfrens): wer in einem Spiel einen Spielernamen hat, ist überall angemeldet | – |
 | **v9** | Statusanzeigen auf dem Handy in einer einzigen, flacheren Zeile; dadurch mehr Platz fürs Spielfeld | – |
 | **v8** | Keine Obergrenze mehr für die Spielfeldgröße: das Feld füllt auch auf sehr großen Bildschirmen den ganzen freien Platz | – |

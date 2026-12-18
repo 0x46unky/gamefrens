@@ -5,6 +5,7 @@ und im Namen zugehöriger SQL-Dateien (`supabase/vN_….sql`).
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v3** | Ein Spielerprofil für ganz Gamefrens: alle Spiele lesen und schreiben denselben Eintrag im Browser. Anmelden, Abmelden und Spielerwechsel gelten sofort in allen Spielen; bestehende Profile werden beim ersten Öffnen automatisch übernommen | – |
 | **v2** | Spielerprofil aus allen Gamefrens-Spielen wird übernommen (auch aus Turbofrens und Ballerfrens): wer in einem Spiel einen Spielernamen hat, ist überall angemeldet | – |
 | **v1** | Endlos-Läufer mit Halte-Sprung und Doppelsprung, Tageslauf (gleiche Strecke für alle) mit Geistern der besten Läufe, Endlos-Modus, Bestenliste Heute/Endlos, Handy-Hochformat, eigene Töne | `schema.sql` (Grundlage) |
 

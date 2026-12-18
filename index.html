@@ -340,17 +340,18 @@
       }));
       apply();
 
-      // Angemeldeten Spieler aus einem der Spiele anzeigen (nur den Namen; gleiche Adresse = gleicher Speicher)
-      const PLAYER_KEYS = ['ratne.player', 'fren.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'jump.player', 'bomb.player', 'turbo.player', 'baller.player'];
-      for (const key of PLAYER_KEYS) {
-        try {
-          const p = JSON.parse(localStorage.getItem(key));
-          if (p && p.name) {
-            document.getElementById('player-name').textContent = p.name;
-            document.getElementById('player').hidden = false;
-            break;
-          }
-        } catch (_) { /* 'guest' oder kaputter Eintrag: weiter */ }
+      // Gamefrens-Profil anzeigen (nur den Namen): gemeinsam für alle Spiele unter 'frens.player'; solange es den Eintrag
+      // noch nicht gibt (Spiele seitdem nicht geöffnet), aus den alten Einträgen je Spiel
+      const read = k => { try { const p = JSON.parse(localStorage.getItem(k)); return p && p.id && p.name ? p : null; } catch (_) { return null; } };
+      let me = read('frens.player');
+      if (!me && localStorage.getItem('frens.player') !== 'guest') {
+        for (const k of ['ratne.player', 'fren.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'jump.player', 'bomb.player', 'turbo.player', 'baller.player']) {
+          if ((me = read(k))) { localStorage.setItem('frens.player', JSON.stringify({ id: me.id, name: me.name })); break; }
+        }
+      }
+      if (me) {
+        document.getElementById('player-name').textContent = me.name;
+        document.getElementById('player').hidden = false;
       }
     })();
   </script>

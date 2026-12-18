@@ -1,10 +1,9 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 27;
+  const APP_VERSION = 28;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
-  const SHARED_KEYS = ['fren.player', 'ratne.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'jump.player', 'bomb.player', 'baller.player'];
   const isTouch = Input.hasTouch();
 
   const settings = {
@@ -61,10 +60,8 @@ const App = (() => {
   function playerName() {
     const own = localStorage.getItem('turbo.name');
     if (own) return own;
-    for (const k of SHARED_KEYS) {
-      try { const p = JSON.parse(localStorage.getItem(k)); if (p && p.name) return p.name; } catch (_) { /* weiter */ }
-    }
-    return '';
+    const p = Online.getPlayer();          // gemeinsames Gamefrens-Profil
+    return p ? p.name : '';
   }
 
   const bestKey = id => 'turbo.best.' + id;

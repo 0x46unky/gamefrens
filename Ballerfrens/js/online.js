@@ -4,10 +4,10 @@
 //   Gemeinsame Liste, aber je Spieler ein Eintrag pro Gerät (Handy = Touch-Steuerung, PC = Tastatur/Maus).
 const Online = (() => {
   const API = `https://${SUPABASE_PROJECT}.supabase.co/rest/v1/rpc/`;
-  const PLAYER_KEY = 'baller.player';
-  // gleicher Spieler wie in den anderen Spielen (gleiche Adresse)
-  const SHARED_PLAYER_KEYS = ['fren.player', 'ratne.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player',
-    'tank.player', 'jump.player', 'bomb.player', 'turbo.player'];
+  // Ein Profil für ganz Gamefrens (gleiche Adresse = gleicher Speicher): alle Spiele lesen und schreiben FRENS_KEY,
+  // { id, name } oder 'guest' (bewusst abgemeldet). Die alten Einträge je Spiel dienen nur der einmaligen Übernahme.
+  const FRENS_KEY = 'frens.player';
+  const OLD_PLAYER_KEYS = ['baller.player', 'fren.player', 'ratne.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'jump.player', 'bomb.player', 'turbo.player'];
   const PENDING_KEY = 'baller.pending';
   const SENT_KEY = 'baller.sent2';         // schon gemeldete Bestwerte: { key: Wert } (2: seit es das Gerät gibt)
   // Gerät wie bei der Steuerung im Spiel: mit Touch gibt es Joystick und Tasten
@@ -42,19 +42,23 @@ const Online = (() => {
   }
 
   function getPlayer() {
-    const own = readPlayer(PLAYER_KEY);
-    if (own) return own;
-    if (localStorage.getItem(PLAYER_KEY) === 'guest') return null;
-    for (const key of SHARED_PLAYER_KEYS) {
-      const shared = readPlayer(key);
-      if (shared) { setPlayer(shared); return shared; }
+    let p = readPlayer(FRENS_KEY);
+    if (!p && localStorage.getItem(FRENS_KEY) !== 'guest') {
+      for (const key of OLD_PLAYER_KEYS) {
+        p = readPlayer(key);
+        if (p) { setPlayer(p); break; }
+      }
     }
-    return null;
+    // anderer Spieler als beim letzten Mal (in einem anderen Spiel gewechselt): gemerkte „schon gesendet“-Listen gelten nicht mehr
+    const id = p ? p.id : '', last = localStorage.getItem('baller.playerSeen');
+    if (last === null) localStorage.setItem('baller.playerSeen', id);
+    else if (last !== id) { localStorage.setItem('baller.playerSeen', id); localStorage.removeItem(SENT_KEY); localStorage.removeItem(GHOST_SENT_KEY); }
+    return p;
   }
-  const setPlayer = p => localStorage.setItem(PLAYER_KEY, JSON.stringify(p));
-  /** Abmelden: bewusst als Gast (andere Spiele nicht wieder übernehmen). */
+  const setPlayer = p => localStorage.setItem(FRENS_KEY, JSON.stringify(p));
+  /** Abmelden: bewusst als Gast – gilt für alle Spiele. */
   function clearPlayer() {
-    localStorage.setItem(PLAYER_KEY, 'guest');
+    localStorage.setItem(FRENS_KEY, 'guest');
     localStorage.removeItem(SENT_KEY);
     localStorage.removeItem(GHOST_SENT_KEY);
   }
