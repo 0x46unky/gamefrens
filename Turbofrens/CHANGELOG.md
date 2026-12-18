@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Turbofrens vN�
 
 | Version | Neu |
 |---|---|
+| **v32** | Bestzeiten über alle Geräte (weiterhin ohne Trennung nach Gerät): angemeldet holt das Spiel beim Start und nach dem Anmelden die eigenen Bestzeiten vom Server; das Menü zeigt die beste Runde und das beste Zeitfahren auch von anderen Geräten. Bestzeiten aus dem Browser, die dem Server fehlen (z. B. als Gast gefahren), werden bei jedem Start nachgemeldet statt nur einmal. „Zurücksetzen“ blendet auch die bis dahin gefahrenen Server-Zeiten der Strecke aus | `supabase/schema.sql`: neue Funktion `turbo_my_best` – eingespielt |
 | **v31** | Spieler-Knopf am Handy hochkant nur als Symbol 👤 (der Name steht im Spieler-Fenster). Texte im Spieler-Fenster in allen Spielen gleich: der Spieler-Code gilt in allen Gamefrens-Spielen | – |
 | **v30** | Spieler-Fenster wie in Snekfrens und den anderen Spielen: 👤 öffnet dasselbe Fenster (Spieler anlegen, mit Code anmelden, Code kopieren, abmelden – gilt für alle Gamefrens-Spiele) statt der eigenen Spieler-Ansicht aus v29. In der Bestenliste steht für Gäste nur noch der Hinweis zum Anlegen | – |
 | **v29** | Spieler-Knopf 👤 in der Titelzeile wie in den anderen Spielen: zeigt den Namen (oder Gast) und öffnet die Spieler-Ansicht zum Anlegen, Anmelden mit Code, Code anzeigen und Abmelden – gilt für alle Gamefrens-Spiele | – |

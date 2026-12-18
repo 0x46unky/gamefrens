@@ -90,6 +90,30 @@ const Online = (() => {
 
   // ---------- Zeiten mit Warteschlange (falls offline oder zu schnell) ----------
   const readJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (_) { return d; } };
+
+  // ---------- Eigene Bestzeiten vom Server (Abgleich zwischen Geräten wie myBest bei den anderen Spielen) ----------
+  // Getrennt von den Bestwerten im Browser gemerkt: { player, best: { strecke: { tt: { s, craft, at }, lap: { s, craft, at } } } }
+  const BEST_ALL_KEY = 'turbo.bestAll';
+  const bestAll = () => { const b = readJSON(BEST_ALL_KEY, {}); return b.player === (getPlayer() || {}).id ? b.best || {} : {}; };
+  /**
+   * Bestzeiten des Spielers vom Server holen und merken. „Schon gemeldet“ wird auf den Stand des Servers gesetzt –
+   * so meldet submit() danach genau die Bestzeiten aus dem Browser nach, die dem Server fehlen. true bei Änderung.
+   */
+  async function syncBest() {
+    const p = getPlayer();
+    if (!p) return false;
+    const rows = (await rpc('turbo_my_best', { p_player: p.id })) || [];
+    if ((getPlayer() || {}).id !== p.id) return false;
+    const best = {}, sent = {};
+    for (const r of rows) {
+      (best[r.track] = best[r.track] || {})[r.mode] = { s: r.time_ms / 1000, craft: r.craft, at: Date.parse(r.at) || 0 };
+      sent[r.track + ':' + r.mode] = r.time_ms;
+    }
+    localStorage.setItem(SENT_KEY, JSON.stringify(sent));
+    const before = localStorage.getItem(BEST_ALL_KEY), now = JSON.stringify({ player: p.id, best });
+    localStorage.setItem(BEST_ALL_KEY, now);
+    return before !== now;
+  }
   const readPending = () => readJSON(PENDING_KEY, []);
   const writePending = list => localStorage.setItem(PENDING_KEY, JSON.stringify(list));
 
@@ -195,5 +219,5 @@ const Online = (() => {
     return rows && rows[0] ? rows[0] : null;
   }
 
-  return { getPlayer, clearPlayer, register, login, leaderboard, myRank, submit, flush, submitGhost, getGhost, bestGhost, myGhost };
+  return { getPlayer, clearPlayer, register, login, leaderboard, myRank, submit, flush, bestAll, syncBest, submitGhost, getGhost, bestGhost, myGhost };
 })();

@@ -121,6 +121,18 @@ as $$
   from mine m;
 $$;
 
+-- Eigene Bestzeiten aller Strecken (Abgleich wie myBest bei den anderen Spielen, ohne Trennung nach Gerät):
+-- je Strecke und Modus die schnellste Zeit mit Fahrzeug und Datum.
+create or replace function public.turbo_my_best(p_player uuid)
+returns table (track text, mode text, time_ms int, craft smallint, at timestamptz)
+language sql stable security definer set search_path = ''
+as $$
+  select distinct on (t.track, t.mode) t.track, t.mode, t.time_ms, t.craft, t.created_at
+  from public.turbo_times t
+  where t.player_id = p_player
+  order by t.track, t.mode, t.time_ms, t.created_at;
+$$;
+
 -- ---------- Geister ----------
 
 -- Beste Zeitfahrt hochladen; ersetzt die gespeicherte nur, wenn sie schneller ist. Prüft das Format grob: Strecke,
@@ -205,6 +217,7 @@ revoke execute on function public.turbo_player(uuid)                       from 
 revoke execute on function public.turbo_submit(uuid, text, text, int, int) from public;
 revoke execute on function public.turbo_leaderboard(text, text, int)       from public;
 revoke execute on function public.turbo_my_rank(uuid, text, text)          from public;
+revoke execute on function public.turbo_my_best(uuid)                      from public;
 revoke execute on function public.turbo_ghost_submit(uuid, text, jsonb)    from public;
 revoke execute on function public.turbo_ghost_get(bigint)                  from public;
 revoke execute on function public.turbo_ghost_best(text)                   from public;
@@ -214,6 +227,7 @@ grant execute on function public.turbo_player(uuid)                       to ano
 grant execute on function public.turbo_submit(uuid, text, text, int, int) to anon;
 grant execute on function public.turbo_leaderboard(text, text, int)       to anon;
 grant execute on function public.turbo_my_rank(uuid, text, text)          to anon;
+grant execute on function public.turbo_my_best(uuid)                      to anon;
 grant execute on function public.turbo_ghost_submit(uuid, text, jsonb)    to anon;
 grant execute on function public.turbo_ghost_get(bigint)                  to anon;
 grant execute on function public.turbo_ghost_best(text)                   to anon;

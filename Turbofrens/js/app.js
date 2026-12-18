@@ -1,6 +1,6 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 31;
+  const APP_VERSION = 32;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
@@ -103,9 +103,28 @@ const App = (() => {
     if (!$('input-name').value) $('input-name').value = playerName();
   }
 
+  // Eigene Bestzeiten vom Server (alle Geräte, Online.syncBest): bessere als im Browser werden mit angezeigt.
+  // „Zurücksetzen“ blendet die bis dahin gefahrenen Server-Zeiten dieser Strecke und dieses Modus aus.
+  const RESET_KEY = 'turbo.resetAt';
+  const readReset = () => { try { return JSON.parse(localStorage.getItem(RESET_KEY)) || {}; } catch (_) { return {}; } };
+  function serverBest(id, mode) {
+    const v = (Online.bestAll()[id] || {})[mode], r = (readReset()[id] || {})[mode === 'tt' ? 'tt' : 'solo'] || 0;
+    return v && v.at > r ? v : null;
+  }
+  /** Abgleich: Offenes melden, eigene Bestzeiten vom Server holen, fehlende aus dem Browser nachmelden. */
+  function syncBest() {
+    if (!Online.getPlayer()) return;
+    Online.flush().then(() => Online.syncBest())
+      .then(changed => { submitLocalBests(); if (changed && !$('ov-menu').classList.contains('hidden')) renderStats(); })
+      .catch(err => console.warn('Turbofrens: Bestzeiten nicht abgeglichen', err));
+  }
+
   // Eigene Bestwerte der gewählten Strecke, je Modus mit „Zurücksetzen“ (zweiter Tipp bestätigt)
   function renderStats() {
     const id = settings.track, best = readBest(id), gh = loadGhost(id);
+    const sLap = serverBest(id, 'lap'), sTt = serverBest(id, 'tt');
+    if (sLap && !(best.lap <= sLap.s)) best.lap = sLap.s;
+    const tt = sTt && !(gh && gh.t <= sTt.s) ? { t: sTt.s, craft: sTt.craft } : gh;
     const box = $('menu-best');
     box.innerHTML = '';
     const row = (mode, label, text) => {
@@ -125,13 +144,16 @@ const App = (() => {
           return;
         }
         localStorage.removeItem(mode === 'tt' ? ghostKey(id) : bestKey(id));
+        const rs = readReset();
+        (rs[id] = rs[id] || {})[mode] = Date.now();
+        localStorage.setItem(RESET_KEY, JSON.stringify(rs));
         renderStats();
         if (cardEls) cardEls.forEach(fillCard);
       });
       box.appendChild(r);
     };
     if (best.race || best.lap) row('solo', t_('soloShort'), `${fmt(best.race)} · ${t_('bestLap')} ${fmt(best.lap)}`);
-    if (gh) row('tt', t_('ttTitle'), `${fmt(gh.t)} · ${Engine.CRAFTS[gh.craft] ? Engine.CRAFTS[gh.craft].name : '?'}`);
+    if (tt) row('tt', t_('ttTitle'), `${fmt(tt.t)} · ${Engine.CRAFTS[tt.craft] ? Engine.CRAFTS[tt.craft].name : '?'}`);
   }
 
   // ---------- Online-Bestenliste ----------
@@ -216,6 +238,7 @@ const App = (() => {
   function accountChanged() {
     renderAccount();
     if (!$('ov-board').classList.contains('hidden')) loadBoard();
+    if (!$('ov-menu').classList.contains('hidden')) renderStats();
   }
   function openPlayerDialog() {
     // Solo-Rennen anhalten, solange das Fenster offen ist
@@ -241,7 +264,7 @@ const App = (() => {
   function loggedIn(p) {
     $('dlg-player').close();
     if (!$('input-name').value) $('input-name').value = p.name;
-    submitLocalBests();
+    syncBest();
     accountChanged();
     toast(t_('welcome') + p.name);
   }
@@ -271,7 +294,7 @@ const App = (() => {
       setTimeout(() => { $('btn-copy-code').textContent = t_('copy'); }, 1500);
     });
     // in einem anderen Tab (anderes Spiel) an- oder abgemeldet
-    window.addEventListener('storage', e => { if (e.key === 'frens.player') accountChanged(); });
+    window.addEventListener('storage', e => { if (e.key === 'frens.player') { syncBest(); accountChanged(); } });
     renderAccount();
   }
 
@@ -1278,8 +1301,7 @@ const App = (() => {
     bindMenu();
     bindAccount();
     Online.flush().catch(() => {});
-    // v26: Geister gehen jetzt auch online – Bestfahrten aus dem Browser einmal hochladen
-    if (Online.getPlayer() && !localStorage.getItem('turbo.ghostsync')) { localStorage.setItem('turbo.ghostsync', '1'); submitLocalBests(); }
+    syncBest();   // meldet auch fehlende Bestzeiten und Bestfahrten aus dem Browser nach (früher einmalig: turbo.ghostsync)
     document.querySelectorAll('[data-craft-step]').forEach(b => b.addEventListener('click', () => stepCraft(Number(b.dataset.craftStep))));
     renderCraft();
     bindVersus();
