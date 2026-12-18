@@ -103,6 +103,27 @@ const Online = (() => {
     return (await myRanks(e)).find(r => r.device === DEVICE) || null;
   }
 
+  // ---------- Eigene Bestwerte von allen Geräten (Abgleich wie myBest bei den anderen Spielen) ----------
+  // Getrennt von den Bestwerten im Browser (baller.best = nur dieses Gerät): sonst würden Zeiten vom Handy beim
+  // Nachmelden als PC-Zeiten in die Bestenliste gehen. Gleiche Schlüssel wie baller.best, Wert { v, d (Gerät) }.
+  const BEST_ALL_KEY = 'baller.bestAll';
+  const bestAll = () => { const b = readJSON(BEST_ALL_KEY, {}); return b.player === (getPlayer() || {}).id ? b.best || {} : {}; };
+  /** Bestwerte des Spielers vom Server holen und merken. true, wenn sich etwas geändert hat. */
+  async function syncBest() {
+    const p = getPlayer();
+    if (!p) return false;
+    const rows = (await rpc('baller_my_best', { p_player: p.id })) || [];
+    if ((getPlayer() || {}).id !== p.id) return false;
+    const best = {};
+    for (const r of rows) {
+      const k = r.kind === 'race' ? `race-${r.map}.r${r.rev}` : `${r.map}-${r.bots}-${r.skill}`;
+      best[k] = { v: r.kind === 'race' ? r.value / 1000 : r.value, d: r.device };
+    }
+    const before = localStorage.getItem(BEST_ALL_KEY), now = JSON.stringify({ player: p.id, best });
+    localStorage.setItem(BEST_ALL_KEY, now);
+    return before !== now;
+  }
+
   // ---------- Ergebnisse mit Warteschlange (falls offline oder zu schnell) ----------
   const readJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (_) { return d; } };
   const readPending = () => readJSON(PENDING_KEY, []);
@@ -240,6 +261,6 @@ const Online = (() => {
     await rpc('baller_track_delete', { p_player: p.id, p_id: id });
   }
 
-  return { getPlayer, clearPlayer, register, login, leaderboard, myRank, myRanks, submit, flush, device: DEVICE,
+  return { getPlayer, clearPlayer, register, login, leaderboard, myRank, myRanks, submit, flush, device: DEVICE, bestAll, syncBest,
     submitGhost, getGhost, bestGhost, myGhost, trackList, cachedTracks, uploadTrack, deleteTrack };
 })();

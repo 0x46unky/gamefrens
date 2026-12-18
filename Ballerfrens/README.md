@@ -62,6 +62,8 @@ und im Pausenmenü; 🔊 oben schaltet alles stumm.
   Gegnerzahl und Stärke. Es zählen Solo-Runden. Mitmachen mit Namen; derselbe Spieler-Code gilt in allen Gamefrens-Spielen.
   Hinter jedem Eintrag steht 📱 (Handy) oder 🖥️ (PC): eine gemeinsame Liste, aber je Spieler ein Eintrag pro Gerät.
   Als Handy zählt jedes Gerät mit Touchscreen (das Spiel zeigt dort Joystick und Tasten), also auch Tablets.
+  Angemeldet zeigen Menü und Kartenauswahl die eigene Bestzeit über alle Geräte (vom anderen Gerät mit 📱/🖥️ dahinter),
+  „Replay“ im Menü spielt dann auch eine Bestfahrt vom anderen Gerät ab.
 
 ## Mehrspieler
 Raum erstellen → Code oder Link (`?raum=ABCD`) an Freunde schicken → Gastgeber startet. Jeder rechnet seinen

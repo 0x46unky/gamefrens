@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 56; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 57; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -218,12 +218,34 @@
   function getBest() {
     try { return JSON.parse(localStorage.getItem(BEST_KEY)) || {}; } catch (_) { return {}; }
   }
+  /**
+   * Bestwert zum Anzeigen: der bessere aus diesem Browser und den eigenen Online-Bestwerten aller Geräte
+   * (Online.syncBest). { v, d (Gerät) } oder null. getBest() bleibt nur dieses Gerät (fürs Nachmelden).
+   */
+  function shownBest(key) {
+    const own = getBest()[key], all = Online.bestAll()[key];
+    const mine = own == null ? null : { v: own, d: Online.device };
+    if (!all || !Number.isFinite(all.v)) return mine;
+    if (!mine) return all;
+    return (key.startsWith('race-') ? all.v < mine.v - 1e-6 : all.v > mine.v) ? all : mine;
+  }
+  /** Bestwert als Text, mit 📱/🖥️ wenn er von einem anderen Gerät stammt. */
+  const fmtBest = (b, race) => (race ? fmtTime(b.v) : String(b.v)) + (b.d && b.d !== Online.device ? ` ${b.d === 'mobile' ? '📱' : '🖥️'}` : '');
   function updateBest() {
-    const b = menuMap() ? getBest()[bestKey()] : null;
+    const b = menuMap() ? shownBest(bestKey()) : null;
     $('menu-best-label').textContent = t(raceGm() ? 'bestTime' : 'best');
-    $('menu-best').textContent = b == null ? '–' : raceGm() ? fmtTime(b) : b;
-    // eigene Bestfahrt als Replay ansehen (nur wenn ihr Geist im Browser liegt)
-    $('btn-replay').classList.toggle('hidden', !(raceGm() && menuMap() && !Versus.room && Ghost.load(raceKey(menuMap()))));
+    $('menu-best').textContent = b == null ? '–' : fmtBest(b, raceGm());
+    // eigene Bestfahrt als Replay ansehen (Geist im Browser oder online von einem Gerät)
+    const d = menuMap() && MAPS.byId(menuMap());
+    $('btn-replay').classList.toggle('hidden', !(raceGm() && d && !Versus.room
+      && (Ghost.load(raceKey(d.id)) || (!offline(d) && Online.bestAll()[bestKey()]))));
+  }
+  /** Eigene Bestwerte von allen Geräten holen (vorher Offenes melden), dann die Anzeige auffrischen. */
+  function syncBest() {
+    if (!Online.getPlayer()) return;
+    Online.flush().then(() => Online.syncBest())
+      .then(changed => { if (changed && !$('ov-menu').classList.contains('hidden')) updateBest(); })
+      .catch(err => console.warn('Ballerfrens: Bestwerte nicht abgeglichen', err));
   }
   /** Zeit als 0:31,42 (de) bzw. 0:31.42 (en). */
   function fmtTime(sec) {
@@ -571,10 +593,13 @@
     renderResult();
     const me = myBall();
     if (mode === 'solo' && game.mode === 'race') {
-      const best = getBest();
-      const prev = ghostData ? ghostData.time : best[bestKey()];
-      const isBest = me.finish != null && (best[bestKey()] == null || me.finish < best[bestKey()]);
-      if (isBest) { best[bestKey()] = Math.round(me.finish * 1000) / 1000; localStorage.setItem(BEST_KEY, JSON.stringify(best)); }
+      const best = getBest(), shown = shownBest(bestKey());
+      const prev = ghostData ? ghostData.time : shown && shown.v;
+      // „Neue Bestzeit“ gegen alle Geräte; im Browser zählt die Bestzeit dieses Geräts
+      const isBest = me.finish != null && (shown == null || me.finish < shown.v);
+      if (me.finish != null && (best[bestKey()] == null || me.finish < best[bestKey()])) {
+        best[bestKey()] = Math.round(me.finish * 1000) / 1000; localStorage.setItem(BEST_KEY, JSON.stringify(best));
+      }
       // Neue Bestzeit: diese Fahrt wird der Geist für das nächste Mal (im Browser und online, wenn angemeldet)
       if (me.finish != null && ghostRec) {
         const run = Ghost.finish(ghostRec, me.finish), old = Ghost.load(ghostRec.map);
@@ -595,9 +620,9 @@
       $('over-ghost').textContent = dd == null ? '' : ghostData && ghostName
         ? t(me.finish < prev ? 'fasterThan' : 'slowerThan', { d: dd, name: ghostName }) : t(me.finish < prev ? 'fasterBy' : 'slowerBy', { d: dd });
     } else if (mode === 'solo') {
-      const best = getBest();
-      const isBest = best[bestKey()] == null || me.score > best[bestKey()];
-      if (isBest) { best[bestKey()] = me.score; localStorage.setItem(BEST_KEY, JSON.stringify(best)); }
+      const best = getBest(), shown = shownBest(bestKey());
+      const isBest = shown == null || me.score > shown.v;
+      if (best[bestKey()] == null || me.score > best[bestKey()]) { best[bestKey()] = me.score; localStorage.setItem(BEST_KEY, JSON.stringify(best)); }
       $('over-best').classList.toggle('hidden', !isBest);
     } else {
       $('over-best').classList.add('hidden');
@@ -797,7 +822,16 @@
 
   // ---------- Knöpfe ----------
   $('btn-play').addEventListener('click', startGame);
-  $('btn-replay').addEventListener('click', () => startReplay(menuMap(), Ghost.load(raceKey(menuMap())), null, 'ov-menu'));
+  // schnellste eigene Fahrt: aus dem Browser oder online (von einem anderen Gerät)
+  $('btn-replay').addEventListener('click', async () => {
+    const btn = $('btn-replay'), d = MAPS.byId(menuMap()), key = raceKey(d.id);
+    btn.disabled = true;
+    try {
+      const r = await resolveGhost('me', key, d.id, d.rev || 1).catch(() => ({ data: Ghost.load(key) }));
+      if (!r.data) { toast(t('boardErr'), 'bad'); return; }
+      if (!$('ov-menu').classList.contains('hidden') && menuMap() === d.id) startReplay(d.id, r.data, null, 'ov-menu');
+    } finally { btn.disabled = false; }
+  });
   $('btn-again').addEventListener('click', () => { if (mode === 'mp') startMatch(); else startGame(); });
   $('btn-menu').addEventListener('click', () => { if (mode === 'mp') toLobby(); else toMenu(); });
   $('btn-quit').addEventListener('click', () => {
@@ -1100,12 +1134,11 @@
     for (const x of tags) { const sp = document.createElement('span'); sp.textContent = x; info.appendChild(sp); }
     // eigener Bestwert (nur im Menü, nicht in der Lobby)
     if (picker && picker.ctx === 'lobby') return;
-    const best = getBest();
-    const b = d.mode === 'race' ? best[`race-${raceKey(d.id)}`] : best[`${d.id}-${setup.bots}-${setup.skill}`];
+    const b = shownBest(d.mode === 'race' ? `race-${raceKey(d.id)}` : `${d.id}-${setup.bots}-${setup.skill}`);
     if (b != null) {
       const sp = document.createElement('span');
       sp.className = 'mc-best';
-      sp.textContent = d.mode === 'race' ? `${t('bestTime')} ${fmtTime(b)}` : `${t('best')} ${b}`;
+      sp.textContent = `${t(d.mode === 'race' ? 'bestTime' : 'best')} ${fmtBest(b, d.mode === 'race')}`;
       info.appendChild(sp);
     }
   }
@@ -1361,6 +1394,7 @@
   function accountChanged() {
     renderAccount();
     if (!$('ov-board').classList.contains('hidden')) loadBoard();
+    if (!$('ov-menu').classList.contains('hidden')) updateBest();
     syncNameField();
   }
   const dlgPlayer = $('dlg-player');
@@ -1388,6 +1422,7 @@
   function loggedIn(p) {
     dlgPlayer.close();
     submitLocalBests();
+    syncBest();
     accountChanged();
     toast(t('welcome') + p.name);
   }
@@ -1446,6 +1481,7 @@
   $('input-name').value = localStorage.getItem(NAME_KEY) || '';
   syncNameField();
   Online.flush().catch(() => {});
+  syncBest();
   // v14: Einträge haben jetzt ein Gerät – Bestwerte aus dem Browser einmal neu melden
   // v17: Geister gehen jetzt auch online – Bestfahrten aus dem Browser einmal hochladen
   if (Online.getPlayer() && !localStorage.getItem('baller.sync3')) {

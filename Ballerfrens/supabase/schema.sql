@@ -200,6 +200,22 @@ as $$
   order by m.device;
 $$;
 
+-- Eigene Bestwerte über alle Geräte (Abgleich der Bestzeit im Menü wie myBest bei den anderen Spielen):
+-- je Rennstrecke und Fassung die kleinste Zeit, je Arena-Karte/Gegnerzahl/Stärke die meisten Punkte, mit dem Gerät dazu.
+create or replace function public.baller_my_best(p_player uuid)
+returns table (kind text, map text, rev smallint, bots smallint, skill text, value int, device text)
+language sql stable security definer set search_path = ''
+as $$
+  select distinct on (s.kind, s.map, s.rev, case when s.kind = 'race' then 0 else s.bots end,
+                      case when s.kind = 'race' then '' else s.skill end)
+         s.kind, s.map, s.rev, s.bots, s.skill, s.value, s.device
+  from public.baller_scores s
+  where s.player_id = p_player
+  order by s.kind, s.map, s.rev, case when s.kind = 'race' then 0 else s.bots end,
+           case when s.kind = 'race' then '' else s.skill end,
+           case when s.kind = 'race' then s.value else -s.value end, s.created_at;
+$$;
+
 -- ---------- Geister ----------
 
 -- Bestfahrt hochladen; ersetzt die gespeicherte nur, wenn sie schneller ist. Prüft das Format grob:
@@ -391,6 +407,7 @@ revoke execute on function public.baller_player(uuid)                           
 revoke execute on function public.baller_submit(uuid, text, text, int, int, text, int, text) from public;
 revoke execute on function public.baller_leaderboard(text, text, int, int, text, int)   from public;
 revoke execute on function public.baller_my_rank(uuid, text, text, int, int, text)      from public;
+revoke execute on function public.baller_my_best(uuid)                                   from public;
 revoke execute on function public.baller_ghost_submit(uuid, text, int, text, jsonb)      from public;
 revoke execute on function public.baller_ghost_get(bigint)                                from public;
 revoke execute on function public.baller_ghost_best(text, int)                            from public;
@@ -400,6 +417,7 @@ grant execute on function public.baller_player(uuid)                            
 grant execute on function public.baller_submit(uuid, text, text, int, int, text, int, text) to anon;
 grant execute on function public.baller_leaderboard(text, text, int, int, text, int)   to anon;
 grant execute on function public.baller_my_rank(uuid, text, text, int, int, text)      to anon;
+grant execute on function public.baller_my_best(uuid)                                   to anon;
 grant execute on function public.baller_ghost_submit(uuid, text, int, text, jsonb)      to anon;
 grant execute on function public.baller_ghost_get(bigint)                                to anon;
 grant execute on function public.baller_ghost_best(text, int)                            to anon;

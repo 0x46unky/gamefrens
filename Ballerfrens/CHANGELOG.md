@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Ballerfrens vN�
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v57** | Bestzeiten über alle Geräte: angemeldet holt das Spiel beim Start und nach dem Anmelden die eigenen Bestwerte vom Server (wie die anderen Gamefrens-Spiele). Menü und Kartenauswahl zeigen den besten Wert von Handy und PC, von einem anderen Gerät mit 📱/🖥️ dahinter; „Neue Bestzeit“ zählt gegen alle Geräte. „Replay“ im Menü spielt auch die Bestfahrt vom anderen Gerät ab. Die Bestenliste bleibt je Gerät getrennt | `supabase/schema.sql`: neue Funktion `baller_my_best` – eingespielt |
 | **v56** | Spieler-Knopf am Handy hochkant nur als Symbol 👤 (der Name steht im Spieler-Fenster). Texte im Spieler-Fenster in allen Spielen gleich: der Spieler-Code gilt in allen Gamefrens-Spielen | – |
 | **v55** | Spieler-Fenster wie in Snekfrens und den anderen Spielen: 👤 öffnet dasselbe Fenster (Spieler anlegen, mit Code anmelden, Code kopieren, abmelden – gilt für alle Gamefrens-Spiele) statt der eigenen Spieler-Ansicht aus v54. In der Bestenliste steht für Gäste nur noch der Hinweis zum Anlegen | – |
 | **v54** | Spieler-Knopf 👤 in der Titelzeile wie in den anderen Spielen: zeigt den Namen (oder Gast) und öffnet die Spieler-Ansicht zum Anlegen, Anmelden mit Code, Code anzeigen und Abmelden – gilt für alle Gamefrens-Spiele | – |
