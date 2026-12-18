@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Turbofrens vN�
 
 | Version | Neu |
 |---|---|
+| **v29** | Spieler-Knopf 👤 in der Titelzeile wie in den anderen Spielen: zeigt den Namen (oder Gast) und öffnet die Spieler-Ansicht zum Anlegen, Anmelden mit Code, Code anzeigen und Abmelden – gilt für alle Gamefrens-Spiele | – |
 | **v28** | Ein Spielerprofil für ganz Gamefrens: alle Spiele lesen und schreiben denselben Eintrag im Browser. Anmelden, Abmelden und Spielerwechsel gelten sofort in allen Spielen; bestehende Profile werden beim ersten Öffnen automatisch übernommen | – |
 | **v27** | Spielerprofil aus allen Gamefrens-Spielen wird übernommen (auch aus Turbofrens und Ballerfrens): wer in einem Spiel einen Spielernamen hat, ist überall angemeldet | – |
 | **v26** | Geister über Supabase: die beste Zeitfahrt geht mit der Zeit online (eine je Spieler und Strecke, nur schnellere ersetzen). Im Menü „Geist: Meiner / Bester“ – „Meiner“ nimmt die eigene Bestfahrt auch von anderen Geräten, „Bester“ die schnellste aller Spieler. In der Bestenliste (Zeitfahren) wählt 👻 den Geist eines bestimmten Spielers; Anzeige und Ergebnis nennen dann seinen Namen („Anna um 1.20 s geschlagen!“). Bestfahrten aus dem Browser werden einmal hochgeladen. Behoben: Nachmelden direkt nach dem Laden blieb in der Warteschlange liegen. SQL: `supabase/schema.sql` (Tabelle `turbo_ghosts`, Funktionen `turbo_ghost_*`, `turbo_leaderboard` mit `ghost_id`) – eingespielt |

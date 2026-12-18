@@ -352,4 +352,20 @@ body.playing.touch .topbar, body.playing.touch .footer { display: none; }
 .board-account form { margin: 0; }
 .board-account input { width: 12rem; }
 .board-account summary { cursor: pointer; }
+#ov-player .board-account { min-width: min(24rem, 90vw); }
+.player-btn {
+  background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+  padding: .3rem .6rem; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer;
+  max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.player-btn:hover { background: var(--border); }
+@media (max-width: 600px) { .player-btn { max-width: 7rem; } }
 @media (max-height: 500px) { .board-list { max-height: 50vh; } }
+
+/* Schmale Handys: Titelzeile mit Spieler-Knopf passt in die Breite (Logo darf gekürzt werden) */
+@media (max-width: 520px) {
+  .topbar { gap: .5rem; }
+  .logo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; letter-spacing: .04em; }
+  .actions { gap: .3rem; flex-shrink: 0; }
+  .player-btn { max-width: 6.5rem; padding: 0 .45rem; }
+}

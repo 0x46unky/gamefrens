@@ -6,12 +6,13 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Ballerfrens</title>
-  <link rel="stylesheet" href="css/style.css?v=53">
+  <link rel="stylesheet" href="css/style.css?v=54">
 </head>
 <body>
   <header class="topbar">
     <h1 class="logo"><a href="../" title="Gamefrens">Ballerfrens</a></h1>
     <div class="actions">
+      <button type="button" id="btn-player" class="player-btn" data-i18n-title="player" title="Spieler">👤 <span id="player-name">Gast</span></button>
       <button type="button" id="btn-full" class="icon-btn hidden" data-i18n-title="fullscreen" title="Vollbild">⛶</button>
       <button type="button" id="btn-mute" class="icon-btn" data-i18n-title="sound" title="Sound">🔊</button>
       <button type="button" id="btn-board-top" class="icon-btn" data-i18n-title="board" title="Leaderboard">🏆</button>
@@ -218,6 +219,14 @@
         <button type="button" id="btn-board-back" class="secondary" data-i18n="back">‹ Back</button>
       </div>
 
+      <!-- Spieler (ein Profil für alle Gamefrens-Spiele) -->
+      <div id="ov-player" class="overlay hidden">
+        <h2 class="ov-title" data-i18n="player">Player</h2>
+        <div id="player-account" class="board-account"></div>
+        <p class="muted small" data-i18n="playerHint"></p>
+        <button type="button" id="btn-player-back" class="secondary" data-i18n="back">‹ Back</button>
+      </div>
+
       <!-- Pause -->
       <div id="ov-pause" class="overlay hidden">
         <h2 class="ov-title" data-i18n="paused">Paused</h2>
@@ -272,22 +281,22 @@
 
   <p id="footer" class="footer">Ballerfrens</p>
 
-  <script src="js/config.js?v=53"></script>
-  <script src="js/i18n.js?v=53"></script>
-  <script src="js/maps.js?v=53"></script>
-  <script src="js/custom.js?v=53"></script>
-  <script src="js/engine.js?v=53"></script>
-  <script src="js/gl.js?v=53"></script>
-  <script src="js/render.js?v=53"></script>
-  <script src="js/input.js?v=53"></script>
-  <script src="js/realtime.js?v=53"></script>
-  <script src="js/online.js?v=53"></script>
-  <script src="js/versus.js?v=53"></script>
-  <script src="js/net.js?v=53"></script>
-  <script src="js/ghost.js?v=53"></script>
-  <script src="js/preview.js?v=53"></script>
-  <script src="js/sound.js?v=53"></script>
-  <script src="js/music.js?v=53"></script>
-  <script src="js/app.js?v=53"></script>
+  <script src="js/config.js?v=54"></script>
+  <script src="js/i18n.js?v=54"></script>
+  <script src="js/maps.js?v=54"></script>
+  <script src="js/custom.js?v=54"></script>
+  <script src="js/engine.js?v=54"></script>
+  <script src="js/gl.js?v=54"></script>
+  <script src="js/render.js?v=54"></script>
+  <script src="js/input.js?v=54"></script>
+  <script src="js/realtime.js?v=54"></script>
+  <script src="js/online.js?v=54"></script>
+  <script src="js/versus.js?v=54"></script>
+  <script src="js/net.js?v=54"></script>
+  <script src="js/ghost.js?v=54"></script>
+  <script src="js/preview.js?v=54"></script>
+  <script src="js/sound.js?v=54"></script>
+  <script src="js/music.js?v=54"></script>
+  <script src="js/app.js?v=54"></script>
 </body>
 </html>

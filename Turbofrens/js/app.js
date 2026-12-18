@@ -1,6 +1,6 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 28;
+  const APP_VERSION = 29;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
@@ -142,6 +142,7 @@ const App = (() => {
   /** Bestenliste öffnen – aus dem Menü oder über 🏆 in der Titelzeile von überall (Solo-Rennen wird angehalten). */
   function openBoard() {
     if (!$('ov-board').classList.contains('hidden')) { closeBoard(); return; }
+    if (!$('ov-player').classList.contains('hidden')) closePlayer();
     if (picker) closeTracks(null);
     if (race && single() && !paused && !resultShown) setPaused(true);
     board.back = OVERLAYS.filter(id => !$(id).classList.contains('hidden'));
@@ -205,49 +206,85 @@ const App = (() => {
     }
   }
 
+  /** Spieler-Bereich: in der Bestenliste und in der Spieler-Ansicht (👤 in der Titelzeile); Name im Knopf oben. */
+  const ACCOUNT_BOXES = ['board-account', 'player-account'];
   function renderAccount(msg = '') {
-    const box = $('board-account'), p = Online.getPlayer();
-    if (p) {
-      box.innerHTML = `<div>${esc(t_('loggedAs'))} <b class="accent">${esc(p.name)}</b></div>`
-        + (board.codeShown ? `<div><code>${esc(p.id)}</code><br><small>${esc(t_('codeInfo'))}</small></div>` : '')
-        + `<div class="links"><button type="button" class="link" data-acc="code">${esc(t_('showCode'))}</button>`
-        + `<button type="button" class="link" data-acc="logout">${esc(t_('logout'))}</button></div>`;
-    } else {
-      box.innerHTML = `<div>${esc(t_('joinHint'))}</div>`
-        + `<form class="row" data-acc-form="join"><input name="v" maxlength="20" autocomplete="nickname" style="text-transform:none;letter-spacing:0"><button type="submit" class="primary">${esc(t_('joinBoard'))}</button></form>`
-        + `<details><summary class="link">${esc(t_('haveCode'))}</summary><form class="row" data-acc-form="login" style="margin-top:.4rem"><input name="v" autocomplete="off" spellcheck="false" style="text-transform:none;letter-spacing:0" placeholder="${esc(t_('codePh'))}"><button type="submit" class="secondary">${esc(t_('login'))}</button></form></details>`;
-      box.querySelector('[data-acc-form="join"] input').value = $('input-name').value.trim() || playerName();
+    const p = Online.getPlayer();
+    $('player-name').textContent = p ? p.name : t_('guest');
+    for (const id of ACCOUNT_BOXES) {
+      const box = $(id);
+      if (p) {
+        box.innerHTML = `<div>${esc(t_('loggedAs'))} <b class="accent">${esc(p.name)}</b></div>`
+          + (board.codeShown ? `<div><code>${esc(p.id)}</code><br><small>${esc(t_('codeInfo'))}</small></div>` : '')
+          + `<div class="links"><button type="button" class="link" data-acc="code">${esc(t_('showCode'))}</button>`
+          + `<button type="button" class="link" data-acc="logout">${esc(t_('logout'))}</button></div>`;
+      } else {
+        box.innerHTML = `<div>${esc(t_('joinHint'))}</div>`
+          + `<form class="row" data-acc-form="join"><input name="v" maxlength="20" autocomplete="nickname" style="text-transform:none;letter-spacing:0"><button type="submit" class="primary">${esc(t_('joinBoard'))}</button></form>`
+          + `<details><summary class="link">${esc(t_('haveCode'))}</summary><form class="row" data-acc-form="login" style="margin-top:.4rem"><input name="v" autocomplete="off" spellcheck="false" style="text-transform:none;letter-spacing:0" placeholder="${esc(t_('codePh'))}"><button type="submit" class="secondary">${esc(t_('login'))}</button></form></details>`;
+        box.querySelector('[data-acc-form="join"] input').value = $('input-name').value.trim() || playerName();
+      }
+      if (msg) { const e = document.createElement('div'); e.className = 'error'; e.textContent = msg; box.appendChild(e); }
     }
-    if (msg) { const e = document.createElement('div'); e.className = 'error'; e.textContent = msg; box.appendChild(e); }
+  }
+  /** Nach Anmelden/Abmelden: Bereich und Bestenliste (falls offen) neu. */
+  function accountChanged() {
+    renderAccount();
+    if (!$('ov-board').classList.contains('hidden')) loadBoard();
   }
 
   function bindAccount() {
-    const box = $('board-account');
-    box.addEventListener('click', e => {
-      const b = e.target.closest('[data-acc]');
-      if (!b) return;
-      if (b.dataset.acc === 'code') { board.codeShown = !board.codeShown; renderAccount(); }
-      if (b.dataset.acc === 'logout') { Online.clearPlayer(); board.codeShown = false; renderAccount(); loadBoard(); }
-    });
-    box.addEventListener('submit', async e => {
-      e.preventDefault();
-      const f = e.target, v = f.querySelector('input').value.trim();
-      try {
-        if (f.dataset.accForm === 'join') {
-          if (v.length < 2 || v.length > 20) { renderAccount(t_('nameShort')); return; }
-          await Online.register(v);
-          localStorage.setItem('turbo.name', v);
-          if (!$('input-name').value) $('input-name').value = v;
-        } else {
-          await Online.login(v);
+    for (const id of ACCOUNT_BOXES) {
+      const box = $(id);
+      box.addEventListener('click', e => {
+        const b = e.target.closest('[data-acc]');
+        if (!b) return;
+        if (b.dataset.acc === 'code') { board.codeShown = !board.codeShown; renderAccount(); }
+        if (b.dataset.acc === 'logout') { Online.clearPlayer(); board.codeShown = false; accountChanged(); }
+      });
+      box.addEventListener('submit', async e => {
+        e.preventDefault();
+        const f = e.target, v = f.querySelector('input').value.trim();
+        try {
+          if (f.dataset.accForm === 'join') {
+            if (v.length < 2 || v.length > 20) { renderAccount(t_('nameShort')); return; }
+            await Online.register(v);
+            localStorage.setItem('turbo.name', v);
+            if (!$('input-name').value) $('input-name').value = v;
+          } else {
+            await Online.login(v);
+          }
+          submitLocalBests();
+          accountChanged();
+        } catch (err) {
+          renderAccount(/name_taken|duplicate/i.test(err.message) ? t_('nameTaken') : /unknown_code/.test(err.message) ? t_('badCode') : t_('boardErr'));
         }
-        submitLocalBests();
-        renderAccount();
-        loadBoard();
-      } catch (err) {
-        renderAccount(/name_taken|duplicate/i.test(err.message) ? t_('nameTaken') : /unknown_code/.test(err.message) ? t_('badCode') : t_('boardErr'));
-      }
-    });
+      });
+    }
+    // in einem anderen Tab (anderes Spiel) an- oder abgemeldet
+    window.addEventListener('storage', e => { if (e.key === 'frens.player') accountChanged(); });
+    $('btn-player').addEventListener('click', openPlayer);
+    $('btn-player-back').addEventListener('click', closePlayer);
+    renderAccount();
+  }
+
+  /** Spieler-Ansicht über 👤 (Solo-Rennen wird angehalten); nochmal 👤 oder Zurück schließt sie. */
+  const playerView = { back: [] };
+  function openPlayer() {
+    if (!$('ov-player').classList.contains('hidden')) { closePlayer(); return; }
+    if (picker) closeTracks(null);
+    if (race && single() && !paused && !resultShown) setPaused(true);
+    playerView.back = [...OVERLAYS, 'ov-board'].filter(id => !$(id).classList.contains('hidden'));
+    playerView.back.forEach(id => show(id, false));
+    show('ov-player', true);
+    renderAccount();
+  }
+  function closePlayer() {
+    show('ov-player', false);
+    playerView.back.forEach(id => show(id, true));
+    if (playerView.back.includes('ov-menu')) buildMenu();
+    if (playerView.back.includes('ov-board')) loadBoard();
+    playerView.back = [];
   }
 
   /** Nach dem Anmelden: lokal gespeicherte Bestwerte nachmelden (der Server nimmt nur plausible Zeiten). */
@@ -353,7 +390,7 @@ const App = (() => {
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {});
     });
-    document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { I18n.set(b.dataset.lang); buildMenu(); renderLobby(); renderCraft(); }));
+    document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { I18n.set(b.dataset.lang); buildMenu(); renderLobby(); renderCraft(); renderAccount(); }));
   }
   // Empfindlichkeit der Neigung: 50–250 % (voller Einschlag bei 30° … 6°)
   let sens = Math.max(0.5, Math.min(2.5, Number(localStorage.getItem('turbo.sens')) || 1));

@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 53; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 54; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -21,7 +21,8 @@
     if (typeof syncSens === 'function' && document.querySelector('.sens-val')) try { syncSens(); } catch (_) { /* vor dem Start */ }
     if (setupReady) { showSetup(); updateBest(); }
     if (Versus.room) renderLobby();
-    if (!$('ov-board').classList.contains('hidden')) { renderAccount(); loadBoard(); }
+    if (!$('ov-board').classList.contains('hidden')) loadBoard();
+    renderAccount();
     document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
   }
   document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
@@ -232,7 +233,7 @@
   }
 
   // ---------- Overlays ----------
-  const overlays = ['ov-menu', 'ov-pause', 'ov-over', 'ov-lobby', 'ov-maps', 'ov-board'];
+  const overlays = ['ov-menu', 'ov-pause', 'ov-over', 'ov-lobby', 'ov-maps', 'ov-board', 'ov-player'];
   function show(id) { overlays.forEach(o => $(o).classList.toggle('hidden', o !== id)); }
 
   let toastTimer = 0;
@@ -1267,6 +1268,7 @@
   /** Bestenliste öffnen – aus dem Menü oder über 🏆 in der Titelzeile von überall (Solo-Spiel wird angehalten). */
   function openBoard() {
     if (!$('ov-board').classList.contains('hidden')) { closeBoard(); return; }
+    if (!$('ov-player').classList.contains('hidden')) closePlayer();
     if (picker) closeMaps();
     if (!demo && mode === 'solo' && !paused && !resultShown) setPause(true);
     board.back = overlays.find(o => !$(o).classList.contains('hidden')) || null;
@@ -1349,47 +1351,80 @@
     }
   }
 
+  /** Spieler-Bereich: in der Bestenliste und in der Spieler-Ansicht (👤 in der Titelzeile); Name im Knopf oben. */
+  const ACCOUNT_BOXES = ['board-account', 'player-account'];
   function renderAccount(msg = '') {
-    const box = $('board-account'), p = Online.getPlayer();
-    if (p) {
-      box.innerHTML = `<div>${esc(t('loggedAs'))} <b class="accent">${esc(p.name)}</b></div>`
-        + (board.codeShown ? `<div><code>${esc(p.id)}</code><br><small>${esc(t('codeInfo'))}</small></div>` : '')
-        + `<div class="links"><button type="button" class="link" data-acc="code">${esc(t('showCode'))}</button>`
-        + `<button type="button" class="link" data-acc="logout">${esc(t('logout'))}</button></div>`;
-    } else {
-      box.innerHTML = `<div class="muted">${esc(t('joinHint'))}</div>`
-        + `<form class="row-input" data-acc-form="join"><input name="v" maxlength="20" autocomplete="nickname"><button type="submit" class="primary">${esc(t('joinBoard'))}</button></form>`
-        + `<details><summary class="link">${esc(t('haveCode'))}</summary><form class="row-input" data-acc-form="login" style="margin-top:.4rem"><input name="v" autocomplete="off" spellcheck="false" placeholder="${esc(t('codePh'))}"><button type="submit" class="secondary">${esc(t('login'))}</button></form></details>`;
-      box.querySelector('[data-acc-form="join"] input').value = $('input-name').value.trim() || playerName() || '';
+    const p = Online.getPlayer();
+    $('player-name').textContent = p ? p.name : t('guest');
+    for (const id of ACCOUNT_BOXES) {
+      const box = $(id);
+      if (p) {
+        box.innerHTML = `<div>${esc(t('loggedAs'))} <b class="accent">${esc(p.name)}</b></div>`
+          + (board.codeShown ? `<div><code>${esc(p.id)}</code><br><small>${esc(t('codeInfo'))}</small></div>` : '')
+          + `<div class="links"><button type="button" class="link" data-acc="code">${esc(t('showCode'))}</button>`
+          + `<button type="button" class="link" data-acc="logout">${esc(t('logout'))}</button></div>`;
+      } else {
+        box.innerHTML = `<div class="muted">${esc(t('joinHint'))}</div>`
+          + `<form class="row-input" data-acc-form="join"><input name="v" maxlength="20" autocomplete="nickname"><button type="submit" class="primary">${esc(t('joinBoard'))}</button></form>`
+          + `<details><summary class="link">${esc(t('haveCode'))}</summary><form class="row-input" data-acc-form="login" style="margin-top:.4rem"><input name="v" autocomplete="off" spellcheck="false" placeholder="${esc(t('codePh'))}"><button type="submit" class="secondary">${esc(t('login'))}</button></form></details>`;
+        box.querySelector('[data-acc-form="join"] input').value = $('input-name').value.trim() || playerName() || '';
+      }
+      if (msg) { const el = document.createElement('div'); el.className = 'error'; el.textContent = msg; box.appendChild(el); }
     }
-    if (msg) { const el = document.createElement('div'); el.className = 'error'; el.textContent = msg; box.appendChild(el); }
+  }
+  /** Nach Anmelden/Abmelden: Bereich, Bestenliste (falls offen) und Namensfeld neu. */
+  function accountChanged() {
+    renderAccount();
+    if (!$('ov-board').classList.contains('hidden')) loadBoard();
+    syncNameField();
   }
 
-  $('board-account').addEventListener('click', e => {
-    const b = e.target.closest('[data-acc]');
-    if (!b) return;
-    if (b.dataset.acc === 'code') { board.codeShown = !board.codeShown; renderAccount(); }
-    if (b.dataset.acc === 'logout') { Online.clearPlayer(); board.codeShown = false; renderAccount(); loadBoard(); syncNameField(); }
-  });
-  $('board-account').addEventListener('submit', async e => {
-    e.preventDefault();
-    const f = e.target, v = f.querySelector('input').value.trim();
-    f.querySelector('button').disabled = true;
-    try {
-      if (f.dataset.accForm === 'join') {
-        if (v.length < 2 || v.length > 20) { renderAccount(t('nameShort')); return; }
-        await Online.register(v);
-      } else {
-        await Online.login(v);
+  for (const id of ACCOUNT_BOXES) {
+    $(id).addEventListener('click', e => {
+      const b = e.target.closest('[data-acc]');
+      if (!b) return;
+      if (b.dataset.acc === 'code') { board.codeShown = !board.codeShown; renderAccount(); }
+      if (b.dataset.acc === 'logout') { Online.clearPlayer(); board.codeShown = false; accountChanged(); }
+    });
+    $(id).addEventListener('submit', async e => {
+      e.preventDefault();
+      const f = e.target, v = f.querySelector('input').value.trim();
+      f.querySelector('button').disabled = true;
+      try {
+        if (f.dataset.accForm === 'join') {
+          if (v.length < 2 || v.length > 20) { renderAccount(t('nameShort')); return; }
+          await Online.register(v);
+        } else {
+          await Online.login(v);
+        }
+        submitLocalBests();
+        accountChanged();
+      } catch (err) {
+        renderAccount(/name_taken|duplicate/i.test(err.message) ? t('nameTaken') : /unknown_code/.test(err.message) ? t('badCode') : t('boardErr'));
       }
-      submitLocalBests();
-      renderAccount();
-      loadBoard();
-      syncNameField();
-    } catch (err) {
-      renderAccount(/name_taken|duplicate/i.test(err.message) ? t('nameTaken') : /unknown_code/.test(err.message) ? t('badCode') : t('boardErr'));
-    }
-  });
+    });
+  }
+  // in einem anderen Tab (anderes Spiel) an- oder abgemeldet
+  window.addEventListener('storage', e => { if (e.key === 'frens.player') accountChanged(); });
+
+  /** Spieler-Ansicht über 👤 (Solo-Spiel wird angehalten), nochmal 👤 oder Zurück schließt sie. */
+  const playerView = { back: null };
+  function openPlayer() {
+    if (!$('ov-player').classList.contains('hidden')) { closePlayer(); return; }
+    if (picker) closeMaps();
+    if (!demo && mode === 'solo' && !paused && !resultShown) setPause(true);
+    playerView.back = overlays.find(o => !$(o).classList.contains('hidden')) || null;
+    show('ov-player');
+    renderAccount();
+  }
+  function closePlayer() {
+    show(playerView.back);
+    if (playerView.back === 'ov-menu') { showSetup(); updateBest(); }
+    if (playerView.back === 'ov-lobby') renderLobby();
+    if (playerView.back === 'ov-board') loadBoard();
+  }
+  $('btn-player').addEventListener('click', openPlayer);
+  $('btn-player-back').addEventListener('click', closePlayer);
   $('btn-board').addEventListener('click', openBoard);
   $('btn-board-top').addEventListener('click', openBoard);
   $('btn-board-back').addEventListener('click', closeBoard);

@@ -38,6 +38,13 @@ body {
   font-size: 1.1rem; width: 2.2rem; height: 2.2rem; cursor: pointer;
 }
 .icon-btn:hover, .lang-switch button:hover:not(.active) { background: var(--border); }
+.player-btn {
+  background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 6px;
+  height: 2.2rem; padding: 0 .7rem; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer;
+  max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.player-btn:hover { background: var(--border); }
+@media (max-width: 600px) { .player-btn { max-width: 7rem; height: 2rem; } }
 
 /* ---------- Bühne ---------- */
 main { flex: 1; min-height: 0; display: flex; padding: .6rem; }
@@ -300,4 +307,12 @@ button.link { background: none; border: 0; color: var(--teal); text-decoration: 
   .panel { gap: .4rem; max-width: 30rem; }
   #ov-menu .ov-title { font-size: 1.6rem; }
   button.big { padding: .5rem 1rem; font-size: 1rem; }
+}
+
+/* Schmale Handys: Titelzeile mit Spieler-Knopf passt in die Breite (Logo darf gekürzt werden) */
+@media (max-width: 520px) {
+  .topbar { gap: .5rem; }
+  .logo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; letter-spacing: .04em; }
+  .actions { gap: .3rem; flex-shrink: 0; }
+  .player-btn { max-width: 6.5rem; padding: 0 .45rem; }
 }

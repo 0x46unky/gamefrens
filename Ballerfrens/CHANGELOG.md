@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Ballerfrens vN�
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v54** | Spieler-Knopf 👤 in der Titelzeile wie in den anderen Spielen: zeigt den Namen (oder Gast) und öffnet die Spieler-Ansicht zum Anlegen, Anmelden mit Code, Code anzeigen und Abmelden – gilt für alle Gamefrens-Spiele | – |
 | **v53** | Ein Spielerprofil für ganz Gamefrens: alle Spiele lesen und schreiben denselben Eintrag im Browser. Anmelden, Abmelden und Spielerwechsel gelten sofort in allen Spielen; bestehende Profile werden beim ersten Öffnen automatisch übernommen | – |
 | **v52** | **Replay im Ergebnis:** nach einem Solo-Rennen steht „Replay“ hinter der eigenen Zielzeit und zeigt genau diese Fahrt (auch wenn sie keine Bestzeit war). Danach – am Ende der Fahrt oder über Pause → Beenden – steht wieder das Ergebnis da (Nochmal, Menü, Hochladen wie vorher) | – |
 | **v51** | **Replay:** gespeicherte Fahrten (Geister) ansehen. Knopf „Replay“ hinter der Zeit in der Bestenliste (bei jedem Eintrag mit gespeicherter Fahrt) und im Menü hinter der eigenen Bestzeit (eigene Bestfahrt aus dem Browser). Die Strecke läuft ohne eigenen Ball mit, die Kamera folgt dem Geist; Tor-Zähler und Zeit laufen mit, Tor- und Zielton, Musik der Strecke. ↻ bzw. R startet neu, Pause → Beenden oder das Ende der Fahrt führt zurück ins Menü bzw. zur Bestenliste | – |

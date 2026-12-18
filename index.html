@@ -24,8 +24,29 @@
       padding: .7rem 1.2rem; background: var(--panel); border-bottom: 1px solid var(--border); }
     .logo { margin: 0; font-size: 1.5rem; letter-spacing: .12em; color: var(--accent); }
     .actions { display: flex; align-items: center; gap: .8rem; }
-    .player { color: var(--muted); font-size: .9rem; }
+    .player { background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 6px;
+      padding: .35rem .7rem; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer;
+      max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .player:hover { background: var(--border); }
     .player strong { color: var(--teal); font-weight: 600; }
+    .player.guest strong { color: var(--muted); }
+    dialog.pl { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 12px;
+      padding: 1.1rem 1.2rem 1.2rem; width: min(26rem, 92vw); }
+    dialog.pl::backdrop { background: rgba(0, 0, 0, .6); }
+    dialog.pl h2 { margin: 0 0 .7rem; font-size: 1.15rem; color: var(--accent); }
+    dialog.pl .x { position: absolute; top: .6rem; right: .6rem; background: transparent; color: var(--muted);
+      border: 0; font-size: 1.1rem; cursor: pointer; }
+    dialog.pl p { margin: .5rem 0; }
+    dialog.pl .muted, dialog.pl small { color: var(--muted); font-size: .85rem; }
+    dialog.pl .row { display: flex; gap: .4rem; margin: .3rem 0 .7rem; }
+    dialog.pl input { flex: 1; min-width: 0; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: .45rem .6rem; font: inherit; }
+    dialog.pl button.b { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 6px;
+      padding: .45rem .8rem; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    dialog.pl button.b2 { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    dialog.pl code { display: block; font-family: ui-monospace, Consolas, monospace; color: var(--teal); word-break: break-all;
+      user-select: all; margin: .3rem 0; }
+    dialog.pl .err { color: #ff8a8a; min-height: 1.2em; }
     .lang-switch { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
     .lang-switch button { background: transparent; color: var(--muted); border: 0; padding: .35rem .6rem;
       font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
@@ -52,15 +73,23 @@
     footer { color: var(--muted); font-size: .8rem; text-align: center; padding: 0 1rem 2rem; line-height: 1.6; }
     @media (max-width: 520px) {
       .topbar { padding: .6rem .8rem; }
-      .player { display: none; }
+      .player { max-width: 7rem; padding: .3rem .5rem; }
     }
   </style>
 </head>
 <body>
+  <!-- Spieler: ein Profil für alle Spiele (gleicher Eintrag 'frens.player' wie in den Spielen) -->
+  <dialog id="dlg-player" class="pl">
+    <button type="button" class="x" data-close aria-label="Schließen">✕</button>
+    <h2 data-i18n="player"></h2>
+    <div id="pl-body"></div>
+    <p id="pl-err" class="err" role="alert"></p>
+    <p class="muted" data-i18n="plHint"></p>
+  </dialog>
   <header class="topbar">
     <h1 class="logo">Gamefrens</h1>
     <div class="actions">
-      <span id="player" class="player" hidden>👤 <strong id="player-name"></strong></span>
+      <button type="button" id="player" class="player guest">👤 <strong id="player-name"></strong></button>
       <div class="lang-switch" role="group" aria-label="Sprache / Language">
         <button type="button" data-lang="de">DE</button>
         <button type="button" data-lang="en">EN</button>
@@ -304,6 +333,13 @@
           demo: 'Demo', video: 'Als Video speichern',
           solo: 'Solo', vs: 'VS-Modus', multi: '2–8 Spieler', multi8: '1–8 Spieler', board: 'Bestenliste', ghosts: 'Geister',
           footer: 'Gemeinsame Bestenlisten · Kein Tracking, keine Werbung, keine externen Schriften',
+          player: 'Spieler', guest: 'Gast', loggedAs: 'Angemeldet als', code: 'Spieler-Code', showCode: 'Code anzeigen',
+          copy: 'Kopieren', copied: 'Kopiert', codeInfo: 'Geheim halten – damit meldest du dich auf anderen Geräten an.',
+          logout: 'Abmelden', newPlayer: 'Neuer Spieler', namePh: 'Name (2–20 Zeichen)', create: 'Anlegen',
+          haveCode: 'Ich habe schon einen Code', codePh: 'Spieler-Code', login: 'Anmelden',
+          plHint: 'Ein Spieler für alle Gamefrens-Spiele: Anmelden, Abmelden und Wechseln gilt überall. Mit Spieler landen deine Bestwerte in den Bestenlisten.',
+          errName: 'Name: 2 bis 20 Zeichen.', errTaken: 'Name schon vergeben. Gehört er dir? Auf dem anderen Gerät den Code anzeigen und hier eingeben.',
+          errCode: 'Code unbekannt.', errNet: 'Gerade keine Verbindung – bitte später nochmal.',
         },
         en: {
           intro: 'Small games for you and your friends. One player code works in all of them.',
@@ -321,6 +357,13 @@
           demo: 'Demo', video: 'Save as video',
           solo: 'Solo', vs: 'VS mode', multi: '2–8 players', multi8: '1–8 players', board: 'Leaderboard', ghosts: 'Ghosts',
           footer: 'Shared leaderboards · No tracking, no ads, no external fonts',
+          player: 'Player', guest: 'Guest', loggedAs: 'Signed in as', code: 'Player code', showCode: 'Show code',
+          copy: 'Copy', copied: 'Copied', codeInfo: 'Keep it secret – it signs you in on other devices.',
+          logout: 'Sign out', newPlayer: 'New player', namePh: 'Name (2–20 characters)', create: 'Create',
+          haveCode: 'I already have a code', codePh: 'Player code', login: 'Sign in',
+          plHint: 'One player for all Gamefrens games: signing in, out or switching applies everywhere. With a player your best scores go to the leaderboards.',
+          errName: 'Name: 2 to 20 characters.', errTaken: 'Name already taken. Is it yours? Show the code on the other device and enter it here.',
+          errCode: 'Unknown code.', errNet: 'No connection right now – please try again later.',
         },
       };
       const LANG_KEY = 'frens.lang';
@@ -340,19 +383,87 @@
       }));
       apply();
 
-      // Gamefrens-Profil anzeigen (nur den Namen): gemeinsam für alle Spiele unter 'frens.player'; solange es den Eintrag
-      // noch nicht gibt (Spiele seitdem nicht geöffnet), aus den alten Einträgen je Spiel
-      const read = k => { try { const p = JSON.parse(localStorage.getItem(k)); return p && p.id && p.name ? p : null; } catch (_) { return null; } };
-      let me = read('frens.player');
-      if (!me && localStorage.getItem('frens.player') !== 'guest') {
-        for (const k of ['ratne.player', 'fren.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'jump.player', 'bomb.player', 'turbo.player', 'baller.player']) {
-          if ((me = read(k))) { localStorage.setItem('frens.player', JSON.stringify({ id: me.id, name: me.name })); break; }
+      // ---------- Spieler (ein Profil für alle Spiele) ----------
+      // Gemeinsamer Eintrag 'frens.player' ({ id, name } oder 'guest'); solange es ihn noch nicht gibt (Spiele seitdem nicht
+      // geöffnet), aus den alten Einträgen je Spiel übernehmen. Anlegen/Anmelden über dieselben Supabase-Funktionen wie die Spiele.
+      const API = 'https://nsagxgjqmulcmznhsxnk.supabase.co/rest/v1/rpc/';
+      const KEY = 'sb_publishable_SWXT8UiFcnfWFMWeB2wmsg_HETj430y';   // öffentlicher Schlüssel (für den Browser vorgesehen)
+      const FRENS_KEY = 'frens.player';
+      const rpc = async (fn, body) => {
+        const res = await fetch(API + fn, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const text = await res.text();
+        if (!res.ok) { let m = 'http_' + res.status; try { m = JSON.parse(text).message || m; } catch (_) { /* kein JSON */ } throw new Error(m); }
+        return text ? JSON.parse(text) : null;
+      };
+      const read = k => { try { const p = JSON.parse(localStorage.getItem(k)); return p && p.id && p.name ? { id: p.id, name: p.name } : null; } catch (_) { return null; } };
+      const getPlayer = () => {
+        let me = read(FRENS_KEY);
+        if (!me && localStorage.getItem(FRENS_KEY) !== 'guest') {
+          for (const k of ['ratne.player', 'fren.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'jump.player', 'bomb.player', 'turbo.player', 'baller.player']) {
+            if ((me = read(k))) { localStorage.setItem(FRENS_KEY, JSON.stringify(me)); break; }
+          }
         }
-      }
-      if (me) {
-        document.getElementById('player-name').textContent = me.name;
-        document.getElementById('player').hidden = false;
-      }
+        return me;
+      };
+      const T = k => TEXT[lang][k];
+      const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const dlg = document.getElementById('dlg-player'), body = document.getElementById('pl-body'), err = document.getElementById('pl-err');
+      let codeShown = false;
+      const renderPlayer = () => {
+        const me = getPlayer(), btn = document.getElementById('player');
+        document.getElementById('player-name').textContent = me ? me.name : T('guest');
+        btn.classList.toggle('guest', !me);
+        btn.title = T('player');
+        if (me) {
+          body.innerHTML = `<p>${esc(T('loggedAs'))} <strong style="color:var(--teal)">${esc(me.name)}</strong></p>`
+            + (codeShown ? `<p><small>${esc(T('code'))}</small><code>${esc(me.id)}</code><small>${esc(T('codeInfo'))}</small></p>`
+              + `<div class="row"><button type="button" class="b b2" data-act="copy">${esc(T('copy'))}</button></div>`
+              : `<div class="row"><button type="button" class="b b2" data-act="code">${esc(T('showCode'))}</button></div>`)
+            + `<div class="row"><button type="button" class="b b2" data-act="logout">${esc(T('logout'))}</button></div>`;
+        } else {
+          body.innerHTML = `<form data-form="join"><small>${esc(T('newPlayer'))}</small><div class="row"><input name="v" maxlength="20" autocomplete="nickname" placeholder="${esc(T('namePh'))}"><button type="submit" class="b">${esc(T('create'))}</button></div></form>`
+            + `<form data-form="login"><small>${esc(T('haveCode'))}</small><div class="row"><input name="v" autocomplete="off" spellcheck="false" placeholder="${esc(T('codePh'))}"><button type="submit" class="b b2">${esc(T('login'))}</button></div></form>`;
+        }
+      };
+      const setPlayer = p => { localStorage.setItem(FRENS_KEY, JSON.stringify(p)); codeShown = false; err.textContent = ''; renderPlayer(); };
+      document.getElementById('player').addEventListener('click', () => { err.textContent = ''; renderPlayer(); dlg.showModal(); });
+      dlg.querySelector('[data-close]').addEventListener('click', () => dlg.close());
+      dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });   // Klick neben das Fenster
+      body.addEventListener('click', async e => {
+        const b = e.target.closest('[data-act]');
+        if (!b) return;
+        if (b.dataset.act === 'code') { codeShown = true; renderPlayer(); }
+        if (b.dataset.act === 'logout') { localStorage.setItem(FRENS_KEY, 'guest'); codeShown = false; renderPlayer(); }
+        if (b.dataset.act === 'copy') {
+          try { await navigator.clipboard.writeText(getPlayer().id); b.textContent = T('copied'); } catch (_) { /* Code markieren geht immer */ }
+        }
+      });
+      body.addEventListener('submit', async e => {
+        e.preventDefault();
+        const f = e.target, v = f.querySelector('input').value.trim();
+        err.textContent = '';
+        try {
+          if (f.dataset.form === 'join') {
+            if (v.length < 2 || v.length > 20) { err.textContent = T('errName'); return; }
+            f.querySelector('button').disabled = true;
+            setPlayer({ id: await rpc('register_player', { p_name: v }), name: v });
+          } else {
+            const id = v.toLowerCase();
+            if (!/^[0-9a-f-]{36}$/.test(id)) { err.textContent = T('errCode'); return; }
+            f.querySelector('button').disabled = true;
+            const name = await rpc('fren_player', { p_player: id });   // Name zum Code (gleiche Spielertabelle für alle Spiele)
+            if (!name) { err.textContent = T('errCode'); f.querySelector('button').disabled = false; return; }
+            setPlayer({ id, name });
+          }
+        } catch (ex) {
+          f.querySelector('button').disabled = false;
+          err.textContent = /name_taken|duplicate/i.test(ex.message) ? T('errTaken') : /players_name_check|check constraint/i.test(ex.message) ? T('errName') : T('errNet');
+        }
+      });
+      // in einem anderen Tab (in einem Spiel) an- oder abgemeldet
+      window.addEventListener('storage', e => { if (e.key === FRENS_KEY) renderPlayer(); });
+      document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', renderPlayer));
+      renderPlayer();
     })();
   </script>
 </body>
