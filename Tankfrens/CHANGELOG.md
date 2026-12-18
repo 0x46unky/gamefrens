@@ -5,6 +5,7 @@ und im Namen zugehöriger SQL-Dateien (`supabase/vN_….sql`).
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v5** | Spielerprofil aus allen Gamefrens-Spielen wird übernommen (auch aus Turbofrens und Ballerfrens): wer in einem Spiel einen Spielernamen hat, ist überall angemeldet | – |
 | **v4** | Statusanzeigen auf dem Handy in einer einzigen, flacheren Zeile; dadurch mehr Platz fürs Spielfeld | – |
 | **v3** | Spielfeld wird auf großen Bildschirmen deutlich größer dargestellt (höherer Maximalzoom, weniger Rand) | – |
 | **v2** | Ergebnisse werden wieder zuverlässig gesendet (die Warteschlange hing nach dem Start fest und schickte nichts mehr) | – |

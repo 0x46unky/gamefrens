@@ -3,7 +3,7 @@ const Online = (() => {
   const API = `https://${SUPABASE_PROJECT}.supabase.co/rest/v1/rpc/`;
   const PLAYER_KEY = 'jump.player';
   // gleicher Spieler wie in den anderen Spielen (gleiche Adresse)
-  const SHARED_PLAYER_KEYS = ['fren.player', 'ratne.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'fren3d.player'];
+  const SHARED_PLAYER_KEYS = ['fren.player', 'ratne.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'bomb.player', 'turbo.player', 'baller.player'];
   const PENDING_KEY = 'jump.pending';
   const RETRY_DELAY = 3500;                // Server erlaubt ein Ergebnis alle 3 Sekunden
 

@@ -3,7 +3,7 @@ const Online = (() => {
   const API = `https://${SUPABASE_PROJECT}.supabase.co/rest/v1/rpc/`;
   const PLAYER_KEY = 'bomb.player';
   // gleicher Spieler wie in den anderen Gamefrens-Spielen (gleiche Adresse)
-  const SHARED_PLAYER_KEYS = ['fren.player', 'ratne.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'jump.player', 'fren3d.player'];
+  const SHARED_PLAYER_KEYS = ['fren.player', 'ratne.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'jump.player', 'turbo.player', 'baller.player'];
   const PENDING_KEY = 'bomb.pending';
   const RETRY_DELAY = 10500;               // Server erlaubt ein Ergebnis alle 10 Sekunden
 

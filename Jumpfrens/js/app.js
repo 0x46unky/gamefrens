@@ -1,6 +1,6 @@
 // Oberfläche: verbindet Lauf, Zeichnen, Eingabe, Geister und Bestenliste.
 (() => {
-  const APP_VERSION = 1; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 2; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const LANG_KEY = 'jump.lang';
   const LOCAL_KEY = 'jump.local';       // + .<spieler|guest>
   const GHOSTS_KEY = 'jump.ghosts';     // Geister zeigen an/aus

@@ -3,7 +3,7 @@ const Online = (() => {
   const API = `https://${SUPABASE_PROJECT}.supabase.co/rest/v1/rpc/`;
   const PLAYER_KEY = 'fren3d.player';
   // Gleicher Spieler wie in Blockfrens/Wrdfrens (wenn unter derselben Adresse gespielt)
-  const SHARED_PLAYER_KEYS = ['fren.player', 'ratne.player'];
+  const SHARED_PLAYER_KEYS = ['fren.player', 'ratne.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'jump.player', 'bomb.player', 'turbo.player', 'baller.player'];
   const PENDING_KEY = 'fren3d.pending';
   const RETRY_DELAY = 10500;               // Server erlaubt ein Ergebnis alle 10 Sekunden
 

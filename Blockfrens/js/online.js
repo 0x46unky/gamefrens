@@ -2,7 +2,8 @@
 const Online = (() => {
   const API = `https://${SUPABASE_PROJECT}.supabase.co/rest/v1/rpc/`;
   const PLAYER_KEY = 'fren.player';
-  const RATNE_PLAYER_KEY = 'ratne.player'; // gleicher Spieler wie in Wrdfrens (gleiche Adresse)
+  // gleicher Spieler wie in den anderen Gamefrens-Spielen (gleiche Adresse = gleicher Speicher)
+  const SHARED_PLAYER_KEYS = ['ratne.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'jump.player', 'bomb.player', 'turbo.player', 'baller.player'];
   const PENDING_KEY = 'fren.pending';
   const RETRY_DELAY = 10500;               // Server erlaubt ein Ergebnis alle 10 Sekunden
 
@@ -35,12 +36,14 @@ const Online = (() => {
     const own = readPlayer(PLAYER_KEY);
     if (own) return own;
     if (localStorage.getItem(PLAYER_KEY) === 'guest') return null;
-    const ratne = readPlayer(RATNE_PLAYER_KEY);
-    if (ratne) setPlayer(ratne);
-    return ratne;
+    for (const key of SHARED_PLAYER_KEYS) {
+      const shared = readPlayer(key);
+      if (shared) { setPlayer(shared); return shared; }
+    }
+    return null;
   }
   const setPlayer = p => localStorage.setItem(PLAYER_KEY, JSON.stringify(p));
-  /** Abmelden: bewusst als Gast (auch den Wrdfrens-Spieler nicht wieder übernehmen). */
+  /** Abmelden: bewusst als Gast (andere Spiele nicht wieder übernehmen). */
   const clearPlayer = () => localStorage.setItem(PLAYER_KEY, 'guest');
 
   async function register(name) {

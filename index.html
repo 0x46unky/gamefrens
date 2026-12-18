@@ -341,7 +341,7 @@
       apply();
 
       // Angemeldeten Spieler aus einem der Spiele anzeigen (nur den Namen; gleiche Adresse = gleicher Speicher)
-      const PLAYER_KEYS = ['ratne.player', 'fren.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'jump.player', 'bomb.player'];
+      const PLAYER_KEYS = ['ratne.player', 'fren.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'jump.player', 'bomb.player', 'turbo.player', 'baller.player'];
       for (const key of PLAYER_KEYS) {
         try {
           const p = JSON.parse(localStorage.getItem(key));

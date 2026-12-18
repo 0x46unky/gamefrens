@@ -1,10 +1,10 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 26;
+  const APP_VERSION = 27;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
-  const SHARED_KEYS = ['bomb.player', 'fren.player', 'ratne.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'jump.player', 'fren3d.player'];
+  const SHARED_KEYS = ['fren.player', 'ratne.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'jump.player', 'bomb.player', 'baller.player'];
   const isTouch = Input.hasTouch();
 
   const settings = {

@@ -3,8 +3,7 @@ const Online = (() => {
   const API = `https://${SUPABASE_PROJECT}.supabase.co/rest/v1/rpc/`;
   const PLAYER_KEY = 'turbo.player';
   // gleicher Spieler wie in den anderen Spielen (gleiche Adresse)
-  const SHARED_PLAYER_KEYS = ['fren.player', 'ratne.player', 'snek.player', 'curve.player', 'space.player', 'tank.player',
-    'jump.player', 'fren3d.player', 'bomb.player'];
+  const SHARED_PLAYER_KEYS = ['fren.player', 'ratne.player', 'fren3d.player', 'snek.player', 'curve.player', 'space.player', 'tank.player', 'jump.player', 'bomb.player', 'baller.player'];
   const PENDING_KEY = 'turbo.pending';
   const SENT_KEY = 'turbo.sent';           // schon gemeldete Bestzeiten: { 'track:mode': ms }
   const GHOST_PENDING_KEY = 'turbo.ghostPending';  // offene Geister: { track: { player, data } }
