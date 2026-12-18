@@ -1,6 +1,6 @@
 // Oberfläche: verbindet Spiel, Zeichnen, Zielen, Bestenliste und Mehrspieler.
 (() => {
-  const APP_VERSION = 1; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 2; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const LANG_KEY = 'billard.lang';
   const GUEST_NAME_KEY = 'billard.guestName';
   const BOTS_KEY = 'billard.bots';      // { n, level }
@@ -40,7 +40,6 @@
   let boardTab = 'solo';
   let lastFrame = performance.now();
   let lastTurnKey = '';
-  const preview = new Game({ mode: 'serie', seed: 7 }); // ruhender Tisch hinter dem Menü
 
   const t = (key, vars = {}) => String(I18N[lang][key] ?? key).replace(/\{(\w+)\}/g, (_, v) => vars[v] ?? '');
   const locale = () => (lang === 'de' ? 'de-DE' : 'en-GB');
@@ -135,6 +134,8 @@
   const OVERLAYS = ['ov-menu', 'ov-over', 'ov-lobby', 'ov-result'];
   function showOverlay(id) {
     for (const o of OVERLAYS) $(o).classList.toggle('hidden', o !== id);
+    // Das Menü ist eine eigene Seite: Spielfeld und Leisten sind dann ausgeblendet
+    document.body.classList.toggle('in-menu', id === 'ov-menu');
     if (!id && document.activeElement && document.activeElement.blur) document.activeElement.blur();
     $('controls').classList.toggle('hidden', !!id || !game);
   }
@@ -228,7 +229,7 @@
       if (myTurn()) { shownAim = aim; mine = true; }
       else if (remoteAim) shownAim = remoteAim;
     }
-    Render.draw(canvas, game || preview, view, {
+    Render.draw(canvas, game, view, {
       aim: shownAim, mine, hand: !!game && !!game.hand && (mine || !!remoteAim || (game.current && game.current.bot)),
       now: performance.now(), dt: dt / 1000,
     });
@@ -1009,7 +1010,6 @@
   $('footer').textContent = `Billardfrens v${APP_VERSION}`;
   applyTexts();
   renderStats();
-  // Vorschau: ein ruhender Tisch hinter dem Menü
   showOverlay('ov-menu');
   layout();
   syncStats();

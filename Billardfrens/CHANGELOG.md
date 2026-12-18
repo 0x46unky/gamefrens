@@ -5,6 +5,7 @@ und im Namen zugehöriger SQL-Dateien (`supabase/vN_….sql`).
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v2** | Das Menü ist eine eigene Seite und nicht mehr im Spielfeld: es ist immer vollständig zu sehen (auf kleinen Bildschirmen lässt es sich normal scrollen) | – |
 | **v1** | Billard von oben mit Bällen, die Augen haben. Serie (solo, Bestenliste): Tisch mit möglichst wenigen Stößen abräumen, Kombo-Punkte. Jeder gegen jeden: gegen 1–5 Computer-Gegner (drei Stärken) oder Mehrspieler 2–8 (nur der Stoß wird gesendet, alle rechnen bitgenau gleich; Gastgeber ist Schiedsrichter, 40 s je Stoß). Zielen mit Maus, Touch (Kraftleiste, Feinzielen) oder Tastatur; Hilfslinie mit Geisterkugel; Tisch am Handy hochkant gedreht; eigene Töne | `schema.sql` (Grundlage) |
 
 ## Neue Version veröffentlichen

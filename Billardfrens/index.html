@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
   <title>Billardfrens</title>
-  <link rel="stylesheet" href="css/style.css?v=1">
+  <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body class="serie">
   <header class="topbar">
@@ -25,7 +25,43 @@
     </div>
   </header>
 
+  <div id="toast" class="toast" role="status"></div>
+
   <main>
+    <!-- Menü -->
+    <div id="ov-menu" class="menu">
+      <h2 class="ov-title">Billardfrens</h2>
+      <p class="muted tagline" data-i18n="tagline"></p>
+      <button type="button" id="btn-serie" class="primary big" data-i18n="playSerie">Play a run</button>
+      <p class="muted small hint" data-i18n="serieHint"></p>
+      <hr>
+      <h3 data-i18n="vsBots">Against the computer</h3>
+      <div class="choice" id="choice-bots" role="group">
+        <span class="choice-label" data-i18n="opponents">Opponents</span>
+        <button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="5">5</button>
+      </div>
+      <div class="choice" id="choice-level" role="group">
+        <span class="choice-label" data-i18n="strength">Strength</span>
+        <button type="button" data-v="1" data-i18n="easy">Easy</button><button type="button" data-v="2" data-i18n="medium">Medium</button><button type="button" data-v="3" data-i18n="hard">Hard</button>
+      </div>
+      <button type="button" id="btn-bots" class="secondary" data-i18n="playBots">Play</button>
+      <hr>
+      <h3 data-i18n="vsTitle">Multiplayer</h3>
+      <label id="guest-name-field" class="field hidden">
+        <span data-i18n="yourName">Your name</span>
+        <input id="input-guest-name" maxlength="20" autocomplete="nickname">
+      </label>
+      <button type="button" id="btn-create-room" class="secondary" data-i18n="createRoom">Create room</button>
+      <form id="form-join" class="row-input">
+        <input id="input-room" maxlength="6" autocomplete="off" spellcheck="false" data-i18n-placeholder="roomCode" placeholder="Room code">
+        <button type="submit" class="secondary" data-i18n="joinRoom">Join</button>
+      </form>
+      <p id="menu-error" class="error" role="alert"></p>
+      <p class="controls-hint mouse-only" data-i18n="controlsMouse"></p>
+      <p class="controls-hint touch-only" data-i18n="controlsTouch"></p>
+      <p class="controls-hint" data-i18n="rules"></p>
+    </div>
+
     <div class="play">
       <aside class="side left" id="side-left">
         <div class="box num serie-only"><span class="box-label" data-i18n="score">Score</span><span id="val-score">0</span></div>
@@ -39,41 +75,6 @@
 
       <div class="well">
         <canvas id="board" aria-label="Billiard table"></canvas>
-        <div id="toast" class="toast" role="status"></div>
-
-        <!-- Menü -->
-        <div id="ov-menu" class="overlay">
-          <h2 class="ov-title">Billardfrens</h2>
-          <p class="muted tagline" data-i18n="tagline"></p>
-          <button type="button" id="btn-serie" class="primary big" data-i18n="playSerie">Play a run</button>
-          <p class="muted small hint" data-i18n="serieHint"></p>
-          <hr>
-          <h3 data-i18n="vsBots">Against the computer</h3>
-          <div class="choice" id="choice-bots" role="group">
-            <span class="choice-label" data-i18n="opponents">Opponents</span>
-            <button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="5">5</button>
-          </div>
-          <div class="choice" id="choice-level" role="group">
-            <span class="choice-label" data-i18n="strength">Strength</span>
-            <button type="button" data-v="1" data-i18n="easy">Easy</button><button type="button" data-v="2" data-i18n="medium">Medium</button><button type="button" data-v="3" data-i18n="hard">Hard</button>
-          </div>
-          <button type="button" id="btn-bots" class="secondary" data-i18n="playBots">Play</button>
-          <hr>
-          <h3 data-i18n="vsTitle">Multiplayer</h3>
-          <label id="guest-name-field" class="field hidden">
-            <span data-i18n="yourName">Your name</span>
-            <input id="input-guest-name" maxlength="20" autocomplete="nickname">
-          </label>
-          <button type="button" id="btn-create-room" class="secondary" data-i18n="createRoom">Create room</button>
-          <form id="form-join" class="row-input">
-            <input id="input-room" maxlength="6" autocomplete="off" spellcheck="false" data-i18n-placeholder="roomCode" placeholder="Room code">
-            <button type="submit" class="secondary" data-i18n="joinRoom">Join</button>
-          </form>
-          <p id="menu-error" class="error" role="alert"></p>
-          <p class="controls-hint mouse-only" data-i18n="controlsMouse"></p>
-          <p class="controls-hint touch-only" data-i18n="controlsTouch"></p>
-          <p class="controls-hint" data-i18n="rules"></p>
-        </div>
 
         <!-- Ende Serie -->
         <div id="ov-over" class="overlay hidden">
@@ -182,14 +183,14 @@
 
   <p id="footer" class="footer">Billardfrens</p>
 
-  <script src="js/config.js?v=1"></script>
-  <script src="js/i18n.js?v=1"></script>
-  <script src="js/engine.js?v=1"></script>
-  <script src="js/render.js?v=1"></script>
-  <script src="js/sound.js?v=1"></script>
-  <script src="js/online.js?v=1"></script>
-  <script src="js/realtime.js?v=1"></script>
-  <script src="js/versus.js?v=1"></script>
-  <script src="js/app.js?v=1"></script>
+  <script src="js/config.js?v=2"></script>
+  <script src="js/i18n.js?v=2"></script>
+  <script src="js/engine.js?v=2"></script>
+  <script src="js/render.js?v=2"></script>
+  <script src="js/sound.js?v=2"></script>
+  <script src="js/online.js?v=2"></script>
+  <script src="js/realtime.js?v=2"></script>
+  <script src="js/versus.js?v=2"></script>
+  <script src="js/app.js?v=2"></script>
 </body>
 </html>
