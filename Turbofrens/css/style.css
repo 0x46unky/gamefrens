@@ -179,10 +179,6 @@ body.racing .stage { border: 0; border-radius: 0; }
 .board-list li .nm { gap: .5rem; }
 .board-list li .cr { font-size: .72rem; color: var(--muted); font-style: italic; letter-spacing: .06em; }
 .board-list li.info { justify-content: center; color: var(--muted); border: 0; }
-.board-account { display: flex; flex-direction: column; gap: .4rem; width: 100%; font-size: .85rem; color: var(--muted); }
-.board-account .row button { flex: none; }
-.board-account code { font-family: ui-monospace, Consolas, monospace; color: var(--teal); font-size: .78rem; word-break: break-all; user-select: all; }
-.board-account .links { display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; }
 .stat-row .stat-reset { font-size: .75rem; flex: none; color: var(--muted); }
 .stat-row .stat-reset.armed { color: #ff8a8a; font-weight: 700; }
 .controls-hint { font-size: .72rem; color: var(--muted); }
@@ -308,6 +304,30 @@ button.link { background: none; border: 0; color: var(--teal); text-decoration: 
   #ov-menu .ov-title { font-size: 1.6rem; }
   button.big { padding: .5rem 1rem; font-size: 1rem; }
 }
+
+/* ---------- Spieler-Fenster (Vorlage Snekfrens) ---------- */
+dialog {
+  background: var(--panel); color: var(--text);
+  border: 1px solid var(--border); border-radius: 10px;
+  padding: 1.2rem 1.4rem; width: min(92vw, 32rem);
+}
+dialog::backdrop { background: rgba(10, 4, 20, .7); }
+dialog h2 { margin: 0 0 1rem; color: var(--accent); }
+.dlg-close { position: absolute; top: .6rem; right: .6rem; margin: 0; }
+.dlg-close .icon-btn { width: 2rem; height: 2rem; font-size: 1rem; }
+#dlg-player .field { gap: .35rem; margin: 0 0 1rem; font-size: 1rem; color: var(--text); }
+#dlg-player .field small { color: var(--muted); font-size: .8rem; }
+.row-input { display: flex; gap: .5rem; }
+.row-input input { flex: 1; min-width: 0; }
+#dlg-player hr { border: 0; border-top: 1px solid var(--border); margin: .6rem 0; }
+#dlg-player .error { min-height: 1.2em; margin: 0; }
+#player-code { font-family: ui-monospace, Consolas, monospace; font-size: .8rem; }
+#dlg-player .row-input input { flex: 1; min-width: 0; width: auto; }
+#dlg-player button.primary, #dlg-player button.secondary { border-radius: 6px; font-size: 1rem; font-weight: 600; }
+#dlg-player button.primary { padding: .6rem 1.4rem; }
+#dlg-player button.secondary { padding: .55rem 1rem; }
+.privacy { font-size: .75rem; color: var(--muted); margin: 0 0 .8rem; line-height: 1.4; }
+#dlg-player button.link { color: var(--muted); font-size: .85rem; padding: 0; }
 
 /* Schmale Handys: Titelzeile mit Spieler-Knopf passt in die Breite (Logo darf gekürzt werden) */
 @media (max-width: 520px) {

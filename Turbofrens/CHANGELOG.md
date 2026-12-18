@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Turbofrens vN�
 
 | Version | Neu |
 |---|---|
+| **v30** | Spieler-Fenster wie in Snekfrens und den anderen Spielen: 👤 öffnet dasselbe Fenster (Spieler anlegen, mit Code anmelden, Code kopieren, abmelden – gilt für alle Gamefrens-Spiele) statt der eigenen Spieler-Ansicht aus v29. In der Bestenliste steht für Gäste nur noch der Hinweis zum Anlegen | – |
 | **v29** | Spieler-Knopf 👤 in der Titelzeile wie in den anderen Spielen: zeigt den Namen (oder Gast) und öffnet die Spieler-Ansicht zum Anlegen, Anmelden mit Code, Code anzeigen und Abmelden – gilt für alle Gamefrens-Spiele | – |
 | **v28** | Ein Spielerprofil für ganz Gamefrens: alle Spiele lesen und schreiben denselben Eintrag im Browser. Anmelden, Abmelden und Spielerwechsel gelten sofort in allen Spielen; bestehende Profile werden beim ersten Öffnen automatisch übernommen | – |
 | **v27** | Spielerprofil aus allen Gamefrens-Spielen wird übernommen (auch aus Turbofrens und Ballerfrens): wer in einem Spiel einen Spielernamen hat, ist überall angemeldet | – |

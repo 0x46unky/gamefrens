@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Ballerfrens vN�
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v55** | Spieler-Fenster wie in Snekfrens und den anderen Spielen: 👤 öffnet dasselbe Fenster (Spieler anlegen, mit Code anmelden, Code kopieren, abmelden – gilt für alle Gamefrens-Spiele) statt der eigenen Spieler-Ansicht aus v54. In der Bestenliste steht für Gäste nur noch der Hinweis zum Anlegen | – |
 | **v54** | Spieler-Knopf 👤 in der Titelzeile wie in den anderen Spielen: zeigt den Namen (oder Gast) und öffnet die Spieler-Ansicht zum Anlegen, Anmelden mit Code, Code anzeigen und Abmelden – gilt für alle Gamefrens-Spiele | – |
 | **v53** | Ein Spielerprofil für ganz Gamefrens: alle Spiele lesen und schreiben denselben Eintrag im Browser. Anmelden, Abmelden und Spielerwechsel gelten sofort in allen Spielen; bestehende Profile werden beim ersten Öffnen automatisch übernommen | – |
 | **v52** | **Replay im Ergebnis:** nach einem Solo-Rennen steht „Replay“ hinter der eigenen Zielzeit und zeigt genau diese Fahrt (auch wenn sie keine Bestzeit war). Danach – am Ende der Fahrt oder über Pause → Beenden – steht wieder das Ergebnis da (Nochmal, Menü, Hochladen wie vorher) | – |

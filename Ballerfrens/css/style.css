@@ -344,15 +344,6 @@ body.playing.touch .topbar, body.playing.touch .footer { display: none; }
 #btn-replay { height: 1.6rem; margin-left: .3rem; }
 .board-list .rnone { flex: none; width: 3.65rem; }
 #board-me { white-space: pre-line; }
-.board-account { display: flex; flex-direction: column; gap: .4rem; align-items: center; font-size: .9rem; max-width: 24rem; }
-.board-account code { font-family: ui-monospace, Consolas, monospace; color: var(--teal); word-break: break-all; -webkit-user-select: all; user-select: all; }
-.board-account small { color: var(--muted); }
-.board-account .links { display: flex; gap: 1rem; justify-content: center; }
-.board-account .error { color: #ff8a8a; }
-.board-account form { margin: 0; }
-.board-account input { width: 12rem; }
-.board-account summary { cursor: pointer; }
-#ov-player .board-account { min-width: min(24rem, 90vw); }
 .player-btn {
   background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 8px;
   padding: .3rem .6rem; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer;
@@ -361,6 +352,28 @@ body.playing.touch .topbar, body.playing.touch .footer { display: none; }
 .player-btn:hover { background: var(--border); }
 @media (max-width: 600px) { .player-btn { max-width: 7rem; } }
 @media (max-height: 500px) { .board-list { max-height: 50vh; } }
+
+/* ---------- Spieler-Fenster (Vorlage Snekfrens) ---------- */
+dialog {
+  background: var(--panel); color: var(--text);
+  border: 1px solid var(--border); border-radius: 10px;
+  padding: 1.2rem 1.4rem; width: min(92vw, 32rem);
+}
+dialog::backdrop { background: rgba(10, 4, 20, .7); }
+dialog h2 { margin: 0 0 1rem; color: var(--accent); }
+.dlg-close { position: absolute; top: .6rem; right: .6rem; margin: 0; }
+.dlg-close .icon-btn { width: 2rem; height: 2rem; font-size: 1rem; }
+#dlg-player .field { position: static; overflow: visible; background: none; touch-action: auto;
+  display: flex; flex-direction: column; gap: .35rem; margin: 0 0 1rem; }
+#dlg-player .field small { color: var(--muted); }
+#dlg-player hr { max-width: none; margin: .6rem 0; }
+#dlg-player .error { color: #ff8a8a; min-height: 1.2em; margin: 0; font-size: .85rem; }
+#player-code { font-family: ui-monospace, Consolas, monospace; font-size: .8rem; }
+#dlg-player .row-input input { flex: 1; min-width: 0; width: auto; }
+#dlg-player button.primary, #dlg-player button.secondary { border-radius: 6px; font-size: 1rem; font-weight: 600; }
+#dlg-player button.primary { padding: .6rem 1.4rem; }
+#dlg-player button.secondary { padding: .55rem 1rem; }
+.privacy { font-size: .75rem; color: var(--muted); margin: 0 0 .8rem; line-height: 1.4; }
 
 /* Schmale Handys: Titelzeile mit Spieler-Knopf passt in die Breite (Logo darf gekürzt werden) */
 @media (max-width: 520px) {

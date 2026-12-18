@@ -25,28 +25,35 @@
     .logo { margin: 0; font-size: 1.5rem; letter-spacing: .12em; color: var(--accent); }
     .actions { display: flex; align-items: center; gap: .8rem; }
     .player { background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 6px;
-      padding: .35rem .7rem; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer;
+      height: 2.2rem; padding: 0 .7rem; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer;
       max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .player:hover { background: var(--border); }
-    .player strong { color: var(--teal); font-weight: 600; }
-    .player.guest strong { color: var(--muted); }
-    dialog.pl { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 12px;
-      padding: 1.1rem 1.2rem 1.2rem; width: min(26rem, 92vw); }
-    dialog.pl::backdrop { background: rgba(0, 0, 0, .6); }
-    dialog.pl h2 { margin: 0 0 .7rem; font-size: 1.15rem; color: var(--accent); }
-    dialog.pl .x { position: absolute; top: .6rem; right: .6rem; background: transparent; color: var(--muted);
-      border: 0; font-size: 1.1rem; cursor: pointer; }
-    dialog.pl p { margin: .5rem 0; }
-    dialog.pl .muted, dialog.pl small { color: var(--muted); font-size: .85rem; }
-    dialog.pl .row { display: flex; gap: .4rem; margin: .3rem 0 .7rem; }
-    dialog.pl input { flex: 1; min-width: 0; background: var(--bg); color: var(--text); border: 1px solid var(--border);
-      border-radius: 6px; padding: .45rem .6rem; font: inherit; }
-    dialog.pl button.b { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 6px;
-      padding: .45rem .8rem; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
-    dialog.pl button.b2 { background: transparent; color: var(--text); border: 1px solid var(--border); }
-    dialog.pl code { display: block; font-family: ui-monospace, Consolas, monospace; color: var(--teal); word-break: break-all;
-      user-select: all; margin: .3rem 0; }
-    dialog.pl .err { color: #ff8a8a; min-height: 1.2em; }
+    /* Spieler-Fenster (Vorlage Snekfrens) */
+    dialog { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 10px;
+      padding: 1.2rem 1.4rem; width: min(92vw, 32rem); }
+    dialog::backdrop { background: rgba(10, 4, 20, .7); }
+    dialog h2 { margin: 0 0 1rem; color: var(--accent); }
+    .dlg-close { position: absolute; top: .6rem; right: .6rem; margin: 0; }
+    .icon-btn { background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 6px;
+      width: 2rem; height: 2rem; font-size: 1rem; cursor: pointer; }
+    .icon-btn:hover { background: var(--border); }
+    dialog .field { display: flex; flex-direction: column; gap: .35rem; margin-bottom: 1rem; }
+    dialog .field small { color: var(--muted); }
+    .row-input { display: flex; gap: .5rem; }
+    .row-input input { flex: 1; min-width: 0; }
+    dialog input { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px;
+      padding: .5rem .7rem; font-size: 1rem; }
+    dialog input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+    .primary, .secondary { border: 0; border-radius: 6px; padding: .55rem 1rem; font: inherit; font-weight: 700; cursor: pointer; }
+    .primary { background: var(--accent); color: var(--accent-ink); }
+    .secondary { background: var(--key, var(--border)); color: var(--text); }
+    .secondary:hover, .primary:hover { filter: brightness(1.15); }
+    .link { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 0; font-size: .85rem; }
+    .hidden { display: none !important; }
+    .error { color: #ff8a8a; min-height: 1.2em; margin: 0; font-size: .85rem; }
+    dialog hr { border: 0; border-top: 1px solid var(--border); margin: .6rem 0; }
+    #player-code { font-family: ui-monospace, Consolas, monospace; font-size: .8rem; }
+    .privacy { font-size: .75rem; color: var(--muted); margin: 0 0 .8rem; line-height: 1.4; }
     .lang-switch { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
     .lang-switch button { background: transparent; color: var(--muted); border: 0; padding: .35rem .6rem;
       font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
@@ -78,18 +85,49 @@
   </style>
 </head>
 <body>
-  <!-- Spieler: ein Profil für alle Spiele (gleicher Eintrag 'frens.player' wie in den Spielen) -->
-  <dialog id="dlg-player" class="pl">
-    <button type="button" class="x" data-close aria-label="Schließen">✕</button>
-    <h2 data-i18n="player"></h2>
-    <div id="pl-body"></div>
-    <p id="pl-err" class="err" role="alert"></p>
-    <p class="muted" data-i18n="plHint"></p>
+  <!-- Spieler (Vorlage Snekfrens; ein Profil für alle Spiele, gleicher Eintrag 'frens.player' wie in den Spielen) -->
+  <dialog id="dlg-player">
+    <form method="dialog" class="dlg-close"><button class="icon-btn" aria-label="Close">✕</button></form>
+    <h2 data-i18n="player">Player</h2>
+
+    <section id="player-current" class="hidden">
+      <p><span data-i18n="loggedInAs">Playing as</span> <strong id="player-current-name"></strong></p>
+      <label class="field">
+        <span data-i18n="playerCode">Player code</span>
+        <span class="row-input">
+          <input id="player-code" readonly>
+          <button type="button" id="btn-copy-code" class="secondary" data-i18n="copy">Copy</button>
+        </span>
+        <small data-i18n="playerCodeHint"></small>
+      </label>
+      <button type="button" id="btn-logout" class="secondary" data-i18n="logout">Sign out</button>
+      <hr>
+    </section>
+
+    <form id="form-register" class="field">
+      <span data-i18n="newPlayer">New player</span>
+      <span class="row-input">
+        <input id="input-player-name" maxlength="20" autocomplete="nickname" data-i18n-placeholder="namePlaceholder">
+        <button type="submit" class="primary" data-i18n="create">Create</button>
+      </span>
+    </form>
+
+    <form id="form-login" class="field">
+      <span data-i18n="haveCode">Already have a player code?</span>
+      <span class="row-input">
+        <input id="input-code" autocomplete="off" spellcheck="false" data-i18n-placeholder="codePlaceholder">
+        <button type="submit" class="secondary" data-i18n="login">Sign in</button>
+      </span>
+    </form>
+
+    <p id="player-error" class="error" role="alert"></p>
+    <p class="privacy" data-i18n="privacy"></p>
+    <form method="dialog"><button class="link" data-i18n="playAsGuest">Play as guest</button></form>
   </dialog>
   <header class="topbar">
     <h1 class="logo">Gamefrens</h1>
     <div class="actions">
-      <button type="button" id="player" class="player guest">👤 <strong id="player-name"></strong></button>
+      <button type="button" id="player" class="player">👤 <span id="player-name"></span></button>
       <div class="lang-switch" role="group" aria-label="Sprache / Language">
         <button type="button" data-lang="de">DE</button>
         <button type="button" data-lang="en">EN</button>
@@ -333,13 +371,15 @@
           demo: 'Demo', video: 'Als Video speichern',
           solo: 'Solo', vs: 'VS-Modus', multi: '2–8 Spieler', multi8: '1–8 Spieler', board: 'Bestenliste', ghosts: 'Geister',
           footer: 'Gemeinsame Bestenlisten · Kein Tracking, keine Werbung, keine externen Schriften',
-          player: 'Spieler', guest: 'Gast', loggedAs: 'Angemeldet als', code: 'Spieler-Code', showCode: 'Code anzeigen',
-          copy: 'Kopieren', copied: 'Kopiert', codeInfo: 'Geheim halten – damit meldest du dich auf anderen Geräten an.',
-          logout: 'Abmelden', newPlayer: 'Neuer Spieler', namePh: 'Name (2–20 Zeichen)', create: 'Anlegen',
-          haveCode: 'Ich habe schon einen Code', codePh: 'Spieler-Code', login: 'Anmelden',
-          plHint: 'Ein Spieler für alle Gamefrens-Spiele: Anmelden, Abmelden und Wechseln gilt überall. Mit Spieler landen deine Bestwerte in den Bestenlisten.',
-          errName: 'Name: 2 bis 20 Zeichen.', errTaken: 'Name schon vergeben. Gehört er dir? Auf dem anderen Gerät den Code anzeigen und hier eingeben.',
-          errCode: 'Code unbekannt.', errNet: 'Gerade keine Verbindung – bitte später nochmal.',
+          player: 'Spieler', guest: 'Gast', loggedInAs: 'Du spielst als', playerCode: 'Spieler-Code',
+          playerCodeHint: 'Bewahre diesen Code auf, um auf einem anderen Gerät zu spielen. Er gilt in allen Gamefrens-Spielen.',
+          copy: 'Kopieren', copied: 'Kopiert!', logout: 'Abmelden (als Gast spielen)',
+          newPlayer: 'Neuer Spieler', namePlaceholder: 'Dein Name', create: 'Anlegen',
+          haveCode: 'Du hast schon einen Spieler-Code (aus einem Gamefrens-Spiel)?', codePlaceholder: 'Spieler-Code', login: 'Anmelden',
+          playAsGuest: 'Als Gast spielen (ohne Bestenliste)',
+          privacy: 'Datenschutz: Für Spieler werden nur der gewählte Name und die Spielergebnisse gespeichert (Supabase, Frankfurt). Gäste spielen nur im Browser. Kein Tracking, keine Werbung.',
+          errName: 'Der Name muss 2–20 Zeichen lang sein.', errTaken: 'Dieser Name ist schon vergeben.', errCode: 'Unbekannter Spieler-Code.',
+          errNetwork: 'Keine Verbindung zur Bestenliste. Bitte später erneut versuchen.', welcome: 'Willkommen, ',
         },
         en: {
           intro: 'Small games for you and your friends. One player code works in all of them.',
@@ -357,13 +397,15 @@
           demo: 'Demo', video: 'Save as video',
           solo: 'Solo', vs: 'VS mode', multi: '2–8 players', multi8: '1–8 players', board: 'Leaderboard', ghosts: 'Ghosts',
           footer: 'Shared leaderboards · No tracking, no ads, no external fonts',
-          player: 'Player', guest: 'Guest', loggedAs: 'Signed in as', code: 'Player code', showCode: 'Show code',
-          copy: 'Copy', copied: 'Copied', codeInfo: 'Keep it secret – it signs you in on other devices.',
-          logout: 'Sign out', newPlayer: 'New player', namePh: 'Name (2–20 characters)', create: 'Create',
-          haveCode: 'I already have a code', codePh: 'Player code', login: 'Sign in',
-          plHint: 'One player for all Gamefrens games: signing in, out or switching applies everywhere. With a player your best scores go to the leaderboards.',
-          errName: 'Name: 2 to 20 characters.', errTaken: 'Name already taken. Is it yours? Show the code on the other device and enter it here.',
-          errCode: 'Unknown code.', errNet: 'No connection right now – please try again later.',
+          player: 'Player', guest: 'Guest', loggedInAs: 'Playing as', playerCode: 'Player code',
+          playerCodeHint: 'Keep this code to play on another device. It works in all Gamefrens games.',
+          copy: 'Copy', copied: 'Copied!', logout: 'Sign out (play as guest)',
+          newPlayer: 'New player', namePlaceholder: 'Your name', create: 'Create',
+          haveCode: 'Already have a player code (from any Gamefrens game)?', codePlaceholder: 'Player code', login: 'Sign in',
+          playAsGuest: 'Play as guest (no leaderboard)',
+          privacy: 'Privacy: For players, only the chosen name and game results are stored (Supabase, Frankfurt). Guests play entirely in the browser. No tracking, no ads.',
+          errName: 'Name must be 2–20 characters.', errTaken: 'This name is already taken.', errCode: 'Unknown player code.',
+          errNetwork: 'No connection to the leaderboard. Please try again later.', welcome: 'Welcome, ',
         },
       };
       const LANG_KEY = 'frens.lang';
@@ -374,6 +416,8 @@
       const apply = () => {
         document.documentElement.lang = lang;
         document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = TEXT[lang][el.dataset.i18n]; });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = TEXT[lang][el.dataset.i18nPlaceholder]; });
+        document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = TEXT[lang][el.dataset.i18nTitle]; });
         document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
       };
       document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
@@ -406,59 +450,48 @@
         return me;
       };
       const T = k => TEXT[lang][k];
-      const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-      const dlg = document.getElementById('dlg-player'), body = document.getElementById('pl-body'), err = document.getElementById('pl-err');
-      let codeShown = false;
+      const $ = id => document.getElementById(id);
+      const dlg = $('dlg-player');
       const renderPlayer = () => {
-        const me = getPlayer(), btn = document.getElementById('player');
-        document.getElementById('player-name').textContent = me ? me.name : T('guest');
-        btn.classList.toggle('guest', !me);
-        btn.title = T('player');
-        if (me) {
-          body.innerHTML = `<p>${esc(T('loggedAs'))} <strong style="color:var(--teal)">${esc(me.name)}</strong></p>`
-            + (codeShown ? `<p><small>${esc(T('code'))}</small><code>${esc(me.id)}</code><small>${esc(T('codeInfo'))}</small></p>`
-              + `<div class="row"><button type="button" class="b b2" data-act="copy">${esc(T('copy'))}</button></div>`
-              : `<div class="row"><button type="button" class="b b2" data-act="code">${esc(T('showCode'))}</button></div>`)
-            + `<div class="row"><button type="button" class="b b2" data-act="logout">${esc(T('logout'))}</button></div>`;
-        } else {
-          body.innerHTML = `<form data-form="join"><small>${esc(T('newPlayer'))}</small><div class="row"><input name="v" maxlength="20" autocomplete="nickname" placeholder="${esc(T('namePh'))}"><button type="submit" class="b">${esc(T('create'))}</button></div></form>`
-            + `<form data-form="login"><small>${esc(T('haveCode'))}</small><div class="row"><input name="v" autocomplete="off" spellcheck="false" placeholder="${esc(T('codePh'))}"><button type="submit" class="b b2">${esc(T('login'))}</button></div></form>`;
-        }
+        const me = getPlayer();
+        $('player-name').textContent = me ? me.name : T('guest');
+        $('player').title = T('player');
       };
-      const setPlayer = p => { localStorage.setItem(FRENS_KEY, JSON.stringify(p)); codeShown = false; err.textContent = ''; renderPlayer(); };
-      document.getElementById('player').addEventListener('click', () => { err.textContent = ''; renderPlayer(); dlg.showModal(); });
-      dlg.querySelector('[data-close]').addEventListener('click', () => dlg.close());
-      dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });   // Klick neben das Fenster
-      body.addEventListener('click', async e => {
-        const b = e.target.closest('[data-act]');
-        if (!b) return;
-        if (b.dataset.act === 'code') { codeShown = true; renderPlayer(); }
-        if (b.dataset.act === 'logout') { localStorage.setItem(FRENS_KEY, 'guest'); codeShown = false; renderPlayer(); }
-        if (b.dataset.act === 'copy') {
-          try { await navigator.clipboard.writeText(getPlayer().id); b.textContent = T('copied'); } catch (_) { /* Code markieren geht immer */ }
-        }
+      const errorText = ex => /name_taken|duplicate/i.test(ex.message) ? T('errTaken')
+        : /players_name_check|check constraint/i.test(ex.message) ? T('errName')
+        : /unknown_code|invalid input syntax/i.test(ex.message) ? T('errCode') : T('errNetwork');
+      const loggedIn = p => { localStorage.setItem(FRENS_KEY, JSON.stringify(p)); dlg.close(); renderPlayer(); };
+      $('player').addEventListener('click', () => {
+        const me = getPlayer();
+        $('player-error').textContent = '';
+        $('player-current').classList.toggle('hidden', !me);
+        if (me) { $('player-current-name').textContent = me.name; $('player-code').value = me.id; }
+        $('input-player-name').value = '';
+        $('input-code').value = '';
+        dlg.showModal();
       });
-      body.addEventListener('submit', async e => {
+      $('form-register').addEventListener('submit', async e => {
         e.preventDefault();
-        const f = e.target, v = f.querySelector('input').value.trim();
-        err.textContent = '';
+        const name = $('input-player-name').value.trim();
+        if (name.length < 2 || name.length > 20) { $('player-error').textContent = T('errName'); return; }
+        try { loggedIn({ id: await rpc('register_player', { p_name: name }), name }); } catch (ex) { $('player-error').textContent = errorText(ex); }
+      });
+      $('form-login').addEventListener('submit', async e => {
+        e.preventDefault();
+        const id = $('input-code').value.trim().toLowerCase();
+        if (!id) return;
         try {
-          if (f.dataset.form === 'join') {
-            if (v.length < 2 || v.length > 20) { err.textContent = T('errName'); return; }
-            f.querySelector('button').disabled = true;
-            setPlayer({ id: await rpc('register_player', { p_name: v }), name: v });
-          } else {
-            const id = v.toLowerCase();
-            if (!/^[0-9a-f-]{36}$/.test(id)) { err.textContent = T('errCode'); return; }
-            f.querySelector('button').disabled = true;
-            const name = await rpc('fren_player', { p_player: id });   // Name zum Code (gleiche Spielertabelle für alle Spiele)
-            if (!name) { err.textContent = T('errCode'); f.querySelector('button').disabled = false; return; }
-            setPlayer({ id, name });
-          }
-        } catch (ex) {
-          f.querySelector('button').disabled = false;
-          err.textContent = /name_taken|duplicate/i.test(ex.message) ? T('errTaken') : /players_name_check|check constraint/i.test(ex.message) ? T('errName') : T('errNet');
-        }
+          if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error('unknown_code');
+          const name = await rpc('fren_player', { p_player: id });   // Name zum Code (gleiche Spielertabelle für alle Spiele)
+          if (!name) throw new Error('unknown_code');
+          loggedIn({ id, name });
+        } catch (ex) { $('player-error').textContent = errorText(ex); }
+      });
+      $('btn-logout').addEventListener('click', () => { localStorage.setItem(FRENS_KEY, 'guest'); dlg.close(); renderPlayer(); });
+      $('btn-copy-code').addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(getPlayer().id); $('btn-copy-code').textContent = T('copied'); }
+        catch (_) { $('player-code').select(); }
+        setTimeout(() => { $('btn-copy-code').textContent = T('copy'); }, 1500);
       });
       // in einem anderen Tab (in einem Spiel) an- oder abgemeldet
       window.addEventListener('storage', e => { if (e.key === FRENS_KEY) renderPlayer(); });
