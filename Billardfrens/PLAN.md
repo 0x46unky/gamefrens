@@ -33,12 +33,27 @@ Räume über Realtime-Broadcast), Deutsch/Englisch.
 | Hilfslinie | Ziellinie bis zum ersten Ball, Geisterkugel und Laufrichtung des getroffenen Balls | Freundesspiel, kein Profi-Simulator |
 | Computer-Gegner | Kandidaten (Ball × Tasche über Geisterkugel), die besten mit der echten Physik durchgerechnet und bewertet; Stärke = Zielfehler | Spielt sinnvoll, Stärke leicht einstellbar |
 
+## 3D-Ansicht (ab v3)
+Umschaltbar im Menü (2D/3D, wird gespeichert); Physik, Regeln, Modi, Bestenliste und Räume bleiben gleich.
+Im selben Raum kann jeder seine Ansicht wählen.
+
+| Thema | Entscheidung | Grund |
+|---|---|---|
+| Technik | Eigenes WebGL wie in Ballerfrens (`js/gl.js`), keine Bibliothek | Bauweise aller Gamefrens-Spiele |
+| Darstellung | Tisch aus Quadern (Tuch mit Rautenmuster, Banden, Rahmen), Löcher als dunkle Scheiben, Kugeln mit Augen und weichem Schatten, Queue als Stab | Gleiche Optik wie 2D, nur räumlich |
+| Kamera | **Queue-Kamera** hinter der Weißen in Stoßrichtung (Höhe per Ziehen nach oben/unten) oder **Übersicht** schräg von oben; während die Kugeln rollen immer Übersicht; weiche Übergänge | Zielen fühlt sich wie am echten Tisch an, das Ergebnis sieht man trotzdem |
+| Zielen in der Queue-Kamera | Seitlich ziehen dreht die Queue, Mausrad/◀ ▶ fein; Stoß über Kraftleiste oder Leertaste | Zeigen auf einen Punkt passt nicht, wenn sich die Kamera mitdreht |
+| Zielen in der Übersicht | Wie in 2D (Punkt auf dem Tisch zeigen, Maus zurückziehen) | Gewohnt und genau |
+| Weiße hinlegen | Weiße antippen und ziehen; die Kamera bleibt dabei stehen | Sonst wandert der Punkt unter dem Finger |
+| Ohne WebGL | Nur 2D, Umschalter ausgeblendet | Läuft überall |
+
 ## Stand
 - ✅ Node-Test: Physik bitgenau wiederholbar; Serien mit Computer (stark: 2–3 Tische); Jeder gegen jeden mit 2–8 Computer-Gegnern endet sauber
 - ✅ Im Browser getestet (Headless Chrome): Serie mit Maus, Handy hochkant mit Kraftleiste, gegen Computer
 - ✅ Mehrspieler mit zwei Browsern über Supabase Realtime: nach jedem Stoß bitgenau gleiche Lage aller Bälle, Zugwechsel stimmt
 - ✅ `supabase/schema.sql` in Supabase ausgeführt und als `anon` geprüft (Eintragen, Plausibilität, Bestenlisten, Tabellen gesperrt)
 - ✅ Im Hauptmenü eingetragen
+- ✅ 3D-Ansicht im Browser getestet: Queue-Kamera und Blick von oben am Rechner und hochkant am Handy, Stoß über die Kraftleiste, Spiel gegen Computer
 
 ## Ideen
 - Effet (Vor- und Rückläufer)

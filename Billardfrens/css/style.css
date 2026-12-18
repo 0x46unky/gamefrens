@@ -75,7 +75,10 @@ main {
 .box.num span:last-child { font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 .well { position: relative; border: 2px dashed var(--border); border-radius: 6px; line-height: 0; }
-#board { display: block; border-radius: 4px; touch-action: none; }
+#board, #board3d { display: block; border-radius: 4px; touch-action: none; }
+#board.hidden, #board3d.hidden { display: none; }
+body:not(.v3d) .v3d-only { display: none !important; }
+.controls .cam { width: 2.6rem; font-size: 1.1rem; }
 
 .overlay {
   position: absolute; inset: 0;

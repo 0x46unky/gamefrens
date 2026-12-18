@@ -1,6 +1,6 @@
 // Oberfläche: verbindet Spiel, Zeichnen, Zielen, Bestenliste und Mehrspieler.
 (() => {
-  const APP_VERSION = 2; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 3; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const LANG_KEY = 'billard.lang';
   const GUEST_NAME_KEY = 'billard.guestName';
   const BOTS_KEY = 'billard.bots';      // { n, level }
@@ -11,6 +11,13 @@
 
   const $ = id => document.getElementById(id);
   const canvas = $('board');
+  const canvas3d = $('board3d');
+  const VIEW_KEY = 'billard.view';     // '2d' | '3d'
+  const CAM_KEY = 'billard.cam';       // 'cue' | 'top'
+  const has3d = Render3D.init(canvas3d);
+  let view3d = has3d && localStorage.getItem(VIEW_KEY) === '3d';
+  let cam3d = localStorage.getItem(CAM_KEY) === 'top' ? 'top' : 'cue';
+  let camH = 0.35;                     // Höhe der Queue-Kamera (0 = flach, 1 = hoch)
 
   const storedLang = localStorage.getItem(LANG_KEY);
   let lang = storedLang ? (storedLang === 'de' ? 'de' : 'en')
@@ -153,6 +160,14 @@
     const availH = window.innerHeight - document.querySelector('.topbar').offsetHeight - ctrH - sidesH - 40;
     const sidesW = narrow ? 0 : left.offsetWidth + (matchView ? right.offsetWidth : 0) + 40;
     const availW = window.innerWidth - sidesW - 20;
+    document.body.classList.toggle('v3d', view3d);
+    canvas.classList.toggle('hidden', view3d);
+    canvas3d.classList.toggle('hidden', !view3d);
+    if (view3d) {
+      Render3D.resize(Math.max(260, Math.floor(availW)), Math.max(240, Math.floor(availH)), Math.min(2, window.devicePixelRatio || 1));
+      draw(0);
+      return;
+    }
     const { w: W, h: H, rail } = TABLE;
     const ww = W + 2 * rail, hh = H + 2 * rail;
     const sFlat = Math.min(availW / ww, availH / hh);
@@ -229,10 +244,15 @@
       if (myTurn()) { shownAim = aim; mine = true; }
       else if (remoteAim) shownAim = remoteAim;
     }
-    Render.draw(canvas, game, view, {
-      aim: shownAim, mine, hand: !!game && !!game.hand && (mine || !!remoteAim || (game.current && game.current.bot)),
-      now: performance.now(), dt: dt / 1000,
-    });
+    const hand = !!game && !!game.hand && (mine || !!remoteAim || (game.current && game.current.bot));
+    if (view3d) {
+      Render3D.frame(game, {
+        aim: shownAim, mine, hand, now: performance.now(), dt: dt / 1000,
+        cam: cam3d, camH, freeze: !!drag && drag.kind === 'cue',
+      });
+    } else {
+      Render.draw(canvas, game, view, { aim: shownAim, mine, hand, now: performance.now(), dt: dt / 1000 });
+    }
     const fill = $('power-fill');
     const p = myTurn() ? aim.p : (remoteAim ? remoteAim.p || 0 : 0);
     fill.style.width = (p * 100).toFixed(1) + '%';
@@ -324,7 +344,7 @@
     else if (s.kind === 'pot') {
       Sound.play.pot();
       const b = game.balls[s.i];
-      if (b) Render.burst(s.x, s.y, colorOf(b), 14, 35);
+      if (b) (view3d ? Render3D : Render).burst(s.x, s.y, colorOf(b), 14, 35);
     }
   }
 
@@ -707,18 +727,24 @@
   }
 
   // ---------- Zielen und Stoßen ----------
+  /** Zeiger -> Punkt auf dem Tisch (oder null, wenn er in 3D daneben zeigt). */
   function eventWorld(e) {
-    const r = canvas.getBoundingClientRect();
-    return Render.toWorld(view, e.clientX - r.left, e.clientY - r.top);
+    const cv = view3d ? canvas3d : canvas;
+    const r = cv.getBoundingClientRect();
+    return view3d ? Render3D.pick(e.clientX - r.left, e.clientY - r.top) : Render.toWorld(view, e.clientX - r.left, e.clientY - r.top);
   }
+  /** 3D mit Kamera hinter der Weißen: Ziehen dreht die Queue statt auf einen Punkt zu zeigen. */
+  const orbitAim = () => view3d && cam3d === 'cue';
 
-  canvas.addEventListener('pointerdown', e => {
+  function onDown(e) {
     Sound.unlock();
     if (!myTurn()) return;
     const w = eventWorld(e);
     const cue = game.cue;
-    const near = Math.hypot(w.x - cue.x, w.y - cue.y) < TABLE.r * 3.2;
+    const near = !!w && Math.hypot(w.x - cue.x, w.y - cue.y) < TABLE.r * 3.2;
     if (game.hand && near) drag = { kind: 'cue' };
+    else if (orbitAim()) drag = { kind: 'orbit', px: e.clientX, py: e.clientY };
+    else if (!w) return;
     else if (e.pointerType === 'mouse') {
       if (e.button !== 0) return;
       setAimTo(w);
@@ -727,15 +753,23 @@
       drag = { kind: 'aim' };
       setAimTo(w);
     }
-    canvas.setPointerCapture(e.pointerId);
+    e.currentTarget.setPointerCapture(e.pointerId);
     e.preventDefault();
-  });
+  }
 
-  canvas.addEventListener('pointermove', e => {
+  function onMove(e) {
     if (!myTurn()) return;
+    if (drag && drag.kind === 'orbit') {
+      const dx = e.clientX - drag.px, dy = e.clientY - drag.py;
+      drag.px = e.clientX; drag.py = e.clientY;
+      rotateAim(dx * (e.shiftKey ? 0.0007 : 0.0035));
+      camH = Math.max(0, Math.min(1, camH - dy * 0.004));
+      return;
+    }
     const w = eventWorld(e);
+    if (!w) return;
     if (!drag) {
-      if (e.pointerType === 'mouse') setAimTo(w);
+      if (e.pointerType === 'mouse' && !orbitAim()) setAimTo(w);
       return;
     }
     if (drag.kind === 'cue') {
@@ -745,7 +779,7 @@
       const back = -((w.x - drag.x) * aim.dx + (w.y - drag.y) * aim.dy);
       setPower(back / PULL_CM);
     } else if (drag.kind === 'aim') setAimTo(w);
-  });
+  }
 
   function endDrag() {
     if (!drag) return;
@@ -753,9 +787,19 @@
     drag = null;
     if (kind === 'pull') shoot();
   }
-  canvas.addEventListener('pointerup', endDrag);
-  canvas.addEventListener('pointercancel', () => { if (drag && drag.kind === 'pull') setPower(0); drag = null; });
-  canvas.addEventListener('contextmenu', e => { e.preventDefault(); if (drag && drag.kind === 'pull') { setPower(0); drag = null; } });
+  for (const cv of [canvas, canvas3d]) {
+    cv.addEventListener('pointerdown', onDown);
+    cv.addEventListener('pointermove', onMove);
+    cv.addEventListener('pointerup', endDrag);
+    cv.addEventListener('pointercancel', () => { if (drag && drag.kind === 'pull') setPower(0); drag = null; });
+    cv.addEventListener('contextmenu', e => { e.preventDefault(); if (drag && drag.kind === 'pull') { setPower(0); drag = null; } });
+    // Mausrad: fein zielen
+    cv.addEventListener('wheel', e => {
+      if (!myTurn()) return;
+      e.preventDefault();
+      rotateAim(Math.sign(e.deltaY) * (e.shiftKey ? 0.006 : 0.0015));
+    }, { passive: false });
+  }
 
   // Kraftleiste
   const power = $('power');
@@ -835,6 +879,21 @@
   } catch (_) { /* Standard */ }
   setChoice('choice-bots', botCount);
   setChoice('choice-level', botLevel);
+
+  function setView(v3) {
+    view3d = has3d && v3;
+    localStorage.setItem(VIEW_KEY, view3d ? '3d' : '2d');
+    document.querySelectorAll('#choice-view button').forEach(b => b.classList.toggle('active', (b.dataset.view === '3d') === view3d));
+    layout();
+  }
+  document.querySelectorAll('#choice-view button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view === '3d')));
+  $('choice-view').classList.toggle('hidden', !has3d);
+  setView(view3d);
+  $('btn-cam').addEventListener('click', () => {
+    cam3d = cam3d === 'cue' ? 'top' : 'cue';
+    localStorage.setItem(CAM_KEY, cam3d);
+    toast(t(cam3d === 'cue' ? 'camCue' : 'camTop'));
+  });
 
   $('btn-serie').addEventListener('click', startSerie);
   $('btn-again').addEventListener('click', startSerie);
