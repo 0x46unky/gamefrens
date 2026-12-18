@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 57; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 58; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -240,11 +240,14 @@
     $('btn-replay').classList.toggle('hidden', !(raceGm() && d && !Versus.room
       && (Ghost.load(raceKey(d.id)) || (!offline(d) && Online.bestAll()[bestKey()]))));
   }
-  /** Eigene Bestwerte von allen Geräten holen (vorher Offenes melden), dann die Anzeige auffrischen. */
+  /**
+   * Abgleich mit dem Server (beim Start und wenn ein Spieler dazukommt): Offenes melden, eigene Bestwerte aller Geräte
+   * holen, dann Bestwerte aus dem Browser nachmelden, die dem Server für dieses Gerät fehlen (z. B. als Gast gefahren).
+   */
   function syncBest() {
     if (!Online.getPlayer()) return;
     Online.flush().then(() => Online.syncBest())
-      .then(changed => { if (changed && !$('ov-menu').classList.contains('hidden')) updateBest(); })
+      .then(changed => { submitLocalBests(); if (changed && !$('ov-menu').classList.contains('hidden')) updateBest(); })
       .catch(err => console.warn('Ballerfrens: Bestwerte nicht abgeglichen', err));
   }
   /** Zeit als 0:31,42 (de) bzw. 0:31.42 (en). */
@@ -1319,12 +1322,14 @@
   }
 
   /** Karten der Bestenliste (ohne Testgelände) */
-  const boardMaps = () => MAPS.list.filter(d => !offline(d) && !d.guest);
+  // Reihenfolge und Nummern wie in der Kartenauswahl: erst die Rennstrecken, dann die Arenen, dann der Eigenbau
+  const boardMaps = () => [...MAPS.forMode('race'), ...MAPS.forMode('battle'), ...MAPS.pool()].filter(d => !offline(d) && !d.guest);
+  const pickerNum = d => (d.custom ? MAPS.pool() : MAPS.forMode(d.mode)).indexOf(d) + 1;
 
   async function loadBoard() {
     const seq = ++board.seq;
     const e = entryFor(board.map, board.bots, board.skill);
-    $('board-map').textContent = `${boardMaps().findIndex(d => d.id === board.map) + 1}. ${mapName(board.map)}`;
+    $('board-map').textContent = `${pickerNum(MAPS.byId(board.map))}. ${mapName(board.map)}`;
     $('board-kind').textContent = t(e.kind === 'race' ? 'boardRace' : 'boardBattle');
     $('board-opts').classList.toggle('hidden', e.kind === 'race');
     document.querySelectorAll('[data-bbots]').forEach(b => b.classList.toggle('active', +b.dataset.bbots === board.bots));
@@ -1421,7 +1426,6 @@
   /** Angemeldet: Fenster zu, lokale Bestwerte nachmelden, Willkommen. */
   function loggedIn(p) {
     dlgPlayer.close();
-    submitLocalBests();
     syncBest();
     accountChanged();
     toast(t('welcome') + p.name);
@@ -1451,7 +1455,7 @@
     setTimeout(() => { $('btn-copy-code').textContent = t('copy'); }, 1500);
   });
   // in einem anderen Tab (anderes Spiel) an- oder abgemeldet
-  window.addEventListener('storage', e => { if (e.key === 'frens.player') accountChanged(); });
+  window.addEventListener('storage', e => { if (e.key === 'frens.player') { syncBest(); accountChanged(); } });
 
   $('btn-board').addEventListener('click', openBoard);
   $('btn-board-top').addEventListener('click', openBoard);
@@ -1481,12 +1485,7 @@
   $('input-name').value = localStorage.getItem(NAME_KEY) || '';
   syncNameField();
   Online.flush().catch(() => {});
-  syncBest();
-  // v14: Einträge haben jetzt ein Gerät – Bestwerte aus dem Browser einmal neu melden
-  // v17: Geister gehen jetzt auch online – Bestfahrten aus dem Browser einmal hochladen
-  if (Online.getPlayer() && !localStorage.getItem('baller.sync3')) {
-    localStorage.setItem('baller.sync2', '1'); localStorage.setItem('baller.sync3', '1'); submitLocalBests();
-  }
+  syncBest();   // meldet auch fehlende Bestwerte und Bestfahrten aus dem Browser nach (früher einmalig: baller.sync3)
   // Einladungslink ?raum=ABCD
   // ---------- Strecken-Editor ----------
   const toEditor = id => {

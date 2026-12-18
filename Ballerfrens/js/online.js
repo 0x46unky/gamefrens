@@ -108,17 +108,24 @@ const Online = (() => {
   // Nachmelden als PC-Zeiten in die Bestenliste gehen. Gleiche Schlüssel wie baller.best, Wert { v, d (Gerät) }.
   const BEST_ALL_KEY = 'baller.bestAll';
   const bestAll = () => { const b = readJSON(BEST_ALL_KEY, {}); return b.player === (getPlayer() || {}).id ? b.best || {} : {}; };
-  /** Bestwerte des Spielers vom Server holen und merken. true, wenn sich etwas geändert hat. */
+  /**
+   * Bestwerte des Spielers vom Server holen (je Gerät) und merken: der beste über alle Geräte für die Anzeige.
+   * „Schon gemeldet“ dieses Geräts wird auf den Stand des Servers gesetzt – so meldet submit() danach genau die
+   * Bestwerte aus dem Browser nach, die dem Server fehlen. true, wenn sich die Anzeige geändert hat.
+   */
   async function syncBest() {
     const p = getPlayer();
     if (!p) return false;
     const rows = (await rpc('baller_my_best', { p_player: p.id })) || [];
     if ((getPlayer() || {}).id !== p.id) return false;
-    const best = {};
+    const best = {}, sent = {};
     for (const r of rows) {
-      const k = r.kind === 'race' ? `race-${r.map}.r${r.rev}` : `${r.map}-${r.bots}-${r.skill}`;
-      best[k] = { v: r.kind === 'race' ? r.value / 1000 : r.value, d: r.device };
+      const race = r.kind === 'race';
+      const k = race ? `race-${r.map}.r${r.rev}` : `${r.map}-${r.bots}-${r.skill}`, v = race ? r.value / 1000 : r.value;
+      if (!best[k] || (race ? v < best[k].v : v > best[k].v)) best[k] = { v, d: r.device };
+      if (r.device === DEVICE) sent[keyOf({ kind: r.kind, map: r.map, rev: r.rev, bots: r.bots, skill: r.skill })] = r.value;
     }
+    localStorage.setItem(SENT_KEY, JSON.stringify(sent));
     const before = localStorage.getItem(BEST_ALL_KEY), now = JSON.stringify({ player: p.id, best });
     localStorage.setItem(BEST_ALL_KEY, now);
     return before !== now;

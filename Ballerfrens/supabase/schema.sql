@@ -200,19 +200,20 @@ as $$
   order by m.device;
 $$;
 
--- Eigene Bestwerte über alle Geräte (Abgleich der Bestzeit im Menü wie myBest bei den anderen Spielen):
--- je Rennstrecke und Fassung die kleinste Zeit, je Arena-Karte/Gegnerzahl/Stärke die meisten Punkte, mit dem Gerät dazu.
+-- Eigene Bestwerte je Gerät (Abgleich der Bestzeit im Menü wie myBest bei den anderen Spielen; das Spiel nimmt daraus
+-- den besten über alle Geräte und meldet Bestwerte aus dem Browser nach, die dem Server für dieses Gerät fehlen):
+-- je Rennstrecke und Fassung die kleinste Zeit, je Arena-Karte/Gegnerzahl/Stärke die meisten Punkte.
 create or replace function public.baller_my_best(p_player uuid)
 returns table (kind text, map text, rev smallint, bots smallint, skill text, value int, device text)
 language sql stable security definer set search_path = ''
 as $$
   select distinct on (s.kind, s.map, s.rev, case when s.kind = 'race' then 0 else s.bots end,
-                      case when s.kind = 'race' then '' else s.skill end)
+                      case when s.kind = 'race' then '' else s.skill end, s.device)
          s.kind, s.map, s.rev, s.bots, s.skill, s.value, s.device
   from public.baller_scores s
   where s.player_id = p_player
   order by s.kind, s.map, s.rev, case when s.kind = 'race' then 0 else s.bots end,
-           case when s.kind = 'race' then '' else s.skill end,
+           case when s.kind = 'race' then '' else s.skill end, s.device,
            case when s.kind = 'race' then s.value else -s.value end, s.created_at;
 $$;
 
