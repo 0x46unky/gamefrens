@@ -359,7 +359,7 @@ const Render3D = (() => {
   const EYE_DIR = [-1, 1].map(s => nrm([s * 0.42, 0.42, 0.8]));
   const PUPIL_DIR = EYE_DIR.map(d => nrm([d[0] * 0.55, d[1] * 0.55, d[2] * 0.55 + 0.45]));
   const WHITE = [1, 1, 1], PUPIL = [0.07, 0.04, 0.12];
-  const colorOf = b => hex(b.owner === -2 ? CUE_COLOR : b.c < 0 ? NEUTRAL_COLOR : BALL_COLORS[b.c % BALL_COLORS.length]);
+  const colorOf = b => hex(ballHex(b));
 
   function drawBall(game, b, i, now) {
     const R = TABLE.r;

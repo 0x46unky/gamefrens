@@ -10,6 +10,7 @@ Räume über Realtime-Broadcast), Deutsch/Englisch.
 | **Serie** (Solo) | 15 bunte Bälle abräumen. Start mit 10 Stößen; ein Stoß ohne Treffer kostet 1, ein Foul 2, jeder weitere Ball im selben Stoß gibt 1 Stoß zurück. Jeder Ball zählt 10 × Kombo (Kombo steigt mit jedem Ball, ein Fehlstoß setzt sie zurück). Tisch abgeräumt: neuer Tisch und +5 Stöße | Solo (Punkte) |
 | **Gegen Computer** | Jeder gegen jeden mit 1–5 Computer-Gegnern, drei Stärken | – |
 | **Mehrspieler 2–8** | Jeder gegen jeden im Raum | Mehrspieler (Siege) |
+| **8-Ball 1 gegen 1** (ab v4) | Magenta gegen Cyan: gegen den Computer, zu zweit an einem Gerät oder im Raum (Gastgeber wählt die Spielart) | Mehrspieler (Siege, nur im Raum) |
 
 ## Regeln „Jeder gegen jeden“
 - Jeder Spieler bekommt eigene Bälle in seiner Farbe (2 Spieler: 7, 3: 5, 4–5: 3, 6–8: 2). Übrige Bälle bis 15
@@ -21,6 +22,16 @@ Räume über Realtime-Broadcast), Deutsch/Englisch.
 - Foul (weiße Kugel versenkt oder keinen Ball getroffen): der Nächste darf die Weiße frei hinlegen.
 - Anstoß: die Weiße liegt hinter der Kopflinie (linkes Viertel) und darf dort verschoben werden.
 - Zeit je Stoß im Mehrspieler: 40 s, danach ist der Nächste dran (wie ein Foul).
+
+## Regeln „8-Ball“
+- 7 Magenta, 7 Cyan, eine Schwarze; die Schwarze liegt in der Mitte des Dreiecks, die hinteren Ecken sind verschiedenfarbig.
+- Nach dem Anstoß ist der Tisch offen. Wer danach als Erster korrekt eine Farbe versenkt, spielt diese Farbe.
+- Immer zuerst eine eigene Kugel treffen (offener Tisch: nicht die Schwarze; eigene Farbe leer: die Schwarze).
+- Wer eine eigene Kugel versenkt (beim Anstoß: irgendeine), ist nochmal dran.
+- Foul (Weiße versenkt, nichts getroffen, falsche Kugel zuerst): der Gegner legt die Weiße frei hin.
+- Schwarze: gewinnt, wenn die eigene Farbe vorher leer war und kein Foul passiert; sonst verloren. Beim Anstoß
+  versenkt, wird sie auf den Fußpunkt zurückgelegt.
+- Vereinfacht gegenüber Turnierregeln: keine Ansage der Tasche, keine Bandenpflicht nach dem Treffer.
 
 ## Entscheidungen
 | Thema | Entscheidung | Grund |
@@ -53,10 +64,10 @@ Im selben Raum kann jeder seine Ansicht wählen.
 - ✅ Mehrspieler mit zwei Browsern über Supabase Realtime: nach jedem Stoß bitgenau gleiche Lage aller Bälle, Zugwechsel stimmt
 - ✅ `supabase/schema.sql` in Supabase ausgeführt und als `anon` geprüft (Eintragen, Plausibilität, Bestenlisten, Tabellen gesperrt)
 - ✅ Im Hauptmenü eingetragen
+- ✅ 8-Ball: Node-Test der Regelfälle (Anstoß, Farbzuteilung, Fouls, Schwarze zu früh/korrekt) und 30 Partien Computer gegen Computer; im Browser gegen Computer, zu zweit an einem Gerät und im Raum mit zwei Browsern (gleiche Kugellage und Farbzuteilung)
 - ✅ 3D-Ansicht im Browser getestet: Queue-Kamera und Blick von oben am Rechner und hochkant am Handy, Stoß über die Kraftleiste, Spiel gegen Computer
 
 ## Ideen
 - Effet (Vor- und Rückläufer)
 - Computer-Gegner im Mehrspieler-Raum
-- Klassische Regel für zwei Spieler (volle/halbe, schwarze Kugel zuletzt)
 - Tagestisch: gleiche Startaufstellung für alle, wenigste Stöße gewinnen

@@ -16,6 +16,17 @@ const BALL_COLORS = ['#7bd389', '#e8577e', '#f4b942', '#4d8ef0', '#a77bf3', '#f0
 const NEUTRAL_COLOR = '#8a7aa8';
 const CUE_COLOR = '#f7f3ff';
 const MAX_PLAYERS = 8;
+// 8-Ball: zwei Gruppen (k = 0 Magenta, k = 1 Cyan) und die Schwarze (k = 8)
+const EIGHT = { colors: ['#e04fd0', '#36cfe6'], black: '#231a33' };
+
+/** Farbe einer Kugel (für 2D, 3D und Funken). */
+function ballHex(b) {
+  if (b.owner === -2) return CUE_COLOR;
+  if (b.k === 8) return EIGHT.black;
+  if (b.k === 0 || b.k === 1) return EIGHT.colors[b.k];
+  if (b.c < 0) return NEUTRAL_COLOR;
+  return BALL_COLORS[b.c % BALL_COLORS.length];
+}
 
 const PHYS = {
   hz: 480,             // Schritte je Sekunde
@@ -247,9 +258,14 @@ class Game {
    * @param {number} o.seed
    * @param {function} [o.onEvent]  ({type, ...})
    */
-  constructor({ mode = 'match', players = [], seed = 1, onEvent = null }) {
+  constructor({ mode = 'match', rules = 'ffa', players = [], seed = 1, onEvent = null }) {
     this.mode = mode;
     this.serie = mode === 'serie';
+    // 8-Ball nur für genau zwei Spieler
+    this.eight = !this.serie && rules === 'eight' && players.length === 2;
+    this.rules = this.serie ? 'serie' : this.eight ? 'eight' : 'ffa';
+    this.groups = null;     // 8-Ball: Gruppe je Spieler [k0, k1], null = Tisch offen
+    this.breakShot = true;  // nächster Stoß ist der Anstoß
     this.seed = seed >>> 0;
     this.rng = mulberry32(this.seed);
     this.onEvent = onEvent;
@@ -280,6 +296,19 @@ class Game {
     const { h: H, r: R } = TABLE;
     const n = this.players.length;
     const owners = [];
+    if (this.eight) {
+      // 7 Magenta, 7 Cyan; Schwarze in der Mitte, hintere Ecken verschiedenfarbig
+      const g = [];
+      for (let i = 0; i < 7; i++) g.push(0, 1);
+      for (let i = g.length - 1; i > 0; i--) {
+        const j = Math.floor(this.rng() * (i + 1));
+        [g[i], g[j]] = [g[j], g[i]];
+      }
+      g.splice(4, 0, 8);
+      if (g[10] === g[14]) { const j = g.findIndex((k, i) => i > 10 && i < 14 && k !== g[10]); [g[14], g[j]] = [g[j], g[14]]; }
+      this.setupBalls(g.map(k => ({ owner: -1, c: 0, k })));
+      return;
+    }
     if (this.serie) {
       for (let i = 0; i < 15; i++) owners.push(-1);
     } else {
@@ -292,19 +321,23 @@ class Game {
       const j = Math.floor(this.rng() * (i + 1));
       [owners[i], owners[j]] = [owners[j], owners[i]];
     }
+    this.setupBalls(owners.map((owner, i) => ({ owner, c: this.serie ? i % BALL_COLORS.length : owner })));
+  }
+
+  /** Dreieck aufbauen; list: je Kugel { owner, c, k? } in Reihenfolge von der Spitze. */
+  setupBalls(list) {
+    const { h: H, r: R } = TABLE;
     const gap = 0.02;
     const rowDx = (2 * R + gap) * 0.8660254037844386;
     const balls = [{ x: TABLE.w * 0.2, y: H / 2, vx: 0, vy: 0, on: true, owner: -2, c: -1 }];
     let placed = 0;
-    for (let row = 0; placed < owners.length; row++) {
-      const inRow = Math.min(row + 1, owners.length - placed);
+    for (let row = 0; placed < list.length; row++) {
+      const inRow = Math.min(row + 1, list.length - placed);
       for (let j = 0; j < inRow; j++) {
-        const owner = owners[placed];
         balls.push({
           x: TABLE.foot + row * rowDx,
           y: H / 2 + (j - (inRow - 1) / 2) * (2 * R + gap),
-          vx: 0, vy: 0, on: true, owner,
-          c: this.serie ? placed % BALL_COLORS.length : owner,
+          vx: 0, vy: 0, on: true, ...list[placed],
         });
         placed++;
       }
@@ -316,7 +349,14 @@ class Game {
   get cue() { return this.balls[0]; }
   get current() { return this.players[this.turn]; }
   /** Bälle eines Spielers auf dem Tisch. */
-  ballsLeft(p) { let n = 0; for (const b of this.balls) if (b.on && b.owner === p) n++; return n; }
+  ballsLeft(p) {
+    if (this.eight) return this.groups ? this.groupLeft(this.groups[p]) : null;
+    let n = 0; for (const b of this.balls) if (b.on && b.owner === p) n++; return n;
+  }
+  /** 8-Ball: Kugeln einer Gruppe (k) auf dem Tisch. */
+  groupLeft(k) { let n = 0; for (let i = 1; i < this.balls.length; i++) if (this.balls[i].on && this.balls[i].k === k) n++; return n; }
+  /** 8-Ball: Farbe eines Spielers (null = Tisch offen). */
+  groupOf(p) { return this.groups ? this.groups[p] : null; }
   objectsLeft() { let n = 0; for (let i = 1; i < this.balls.length; i++) if (this.balls[i].on) n++; return n; }
   active() { return this.players.filter(p => !p.out); }
 
@@ -424,6 +464,8 @@ class Game {
       return;
     }
 
+    if (this.eight) return this.resolveEight(rec, result);
+
     // Jeder gegen jeden
     const me = this.turn;
     let good = false;
@@ -440,6 +482,42 @@ class Game {
       this.hand = 'all';
     } else {
       if (!result.good || this.players[me].out) this.nextTurn();
+      this.hand = null;
+    }
+    this.lastShot = result;
+    this.emit('settled', result);
+    if (this.phase === 'over') this.emit('over');
+  }
+
+  resolveEight(rec, result) {
+    const me = this.turn;
+    const j = eightJudge(this, rec, this.balls);
+    Object.assign(result, { foul: j.foul, why: j.why, own: j.own, opp: j.opp, respot: j.respot, isBreak: j.isBreak });
+    if (j.assign !== null) {
+      this.groups = [0, 0];
+      this.groups[me] = j.assign;
+      this.groups[1 - me] = 1 - j.assign;
+      result.assign = j.assign;
+    }
+    if (j.respot) {
+      const b8 = this.balls.find(b => b.k === 8);
+      const spot = freeCueSpot(this.balls, TABLE.foot, TABLE.h / 2, 'all');
+      Object.assign(b8, { x: spot.x, y: spot.y, vx: 0, vy: 0, on: true });
+    }
+    if (!this.cue.on) this.respawnCue();
+    this.breakShot = false;
+    if (j.win || j.lose) {
+      const w = j.win ? me : 1 - me;
+      this.players.forEach((p, i) => { p.out = true; p.place = i === w ? 1 : 2; });
+      this.phase = 'over';
+      this.hand = null;
+      result.winner = w;
+      result.win = j.win;
+    } else if (j.foul) {
+      this.nextTurn();
+      this.hand = 'all';
+    } else {
+      if (!j.cont) this.nextTurn();
       this.hand = null;
     }
     this.lastShot = result;
@@ -474,6 +552,7 @@ class Game {
     if (this.phase !== 'aim' || this.serie) return;
     this.shotNo++;
     this.turnTime = 0;
+    this.breakShot = false;
     this.nextTurn();
     this.hand = 'all';
     this.lastShot = { timeout: true, by: this.turn };
@@ -514,6 +593,7 @@ class Game {
       b: this.balls.map(b => (b.on ? [b.x, b.y, b.owner] : 0)),
       p: this.players.map(p => [p.out ? 1 : 0, p.left ? 1 : 0, p.place]),
       ls: this.lastShot,
+      g: this.groups, br: this.breakShot ? 1 : 0,
     };
   }
 
@@ -528,7 +608,7 @@ class Game {
       b.vx = 0; b.vy = 0;
       if (Array.isArray(v)) {
         b.on = true; b.x = Number(v[0]); b.y = Number(v[1]);
-        if (i > 0 && Number.isInteger(v[2])) { b.owner = v[2]; if (v[2] < 0) b.c = -1; }
+        if (i > 0 && Number.isInteger(v[2])) { b.owner = v[2]; if (v[2] < 0 && b.k === undefined) b.c = -1; }
       } else b.on = false;
     });
     if (Array.isArray(s.p)) s.p.forEach((v, i) => {
@@ -536,12 +616,73 @@ class Game {
       if (p && Array.isArray(v)) { p.out = !!v[0]; p.left = !!v[1]; p.place = v[2] | 0; }
     });
     this.lastShot = s.ls || null;
+    if (this.eight) {
+      this.groups = Array.isArray(s.g) && s.g.length === 2 ? [s.g[0] ? 1 : 0, s.g[1] ? 1 : 0] : null;
+      this.breakShot = !!s.br;
+    }
     const wasOver = this.phase === 'over';
     this.phase = s.over ? 'over' : 'aim';
     this.rec = null;
     if (this.phase === 'over' && !wasOver) this.emit('over');
     return true;
   }
+}
+
+/**
+ * 8-Ball: Stoß beurteilen, ohne etwas zu ändern. balls = Lage nach dem Stoß, rec = erster Kontakt und versenkte.
+ * Regeln: Anstoß lässt den Tisch offen. Danach legt die erste korrekt versenkte Farbe die Gruppen fest.
+ * Foul: Weiße versenkt, nichts getroffen oder zuerst eine falsche Kugel (bei offenem Tisch: die Schwarze).
+ * Schwarze: gewinnt, wenn die eigene Gruppe vorher leer war und kein Foul; sonst verloren. Beim Anstoß wird sie
+ * zurückgelegt. Weiter ist dran, wer eine eigene Kugel versenkt (Anstoß: irgendeine).
+ */
+function eightJudge(game, rec, balls) {
+  const me = game.turn;
+  const isBreak = !!game.breakShot;
+  const mine = game.groups ? game.groups[me] : null;
+  const pots = rec.potted.filter(i => i !== 0).map(i => balls[i]);
+  const eightIn = pots.some(b => b.k === 8);
+  const left = k => { let n = 0; for (let i = 1; i < balls.length; i++) if (balls[i].on && balls[i].k === k) n++; return n; };
+  const potsOf = k => pots.filter(b => b.k === k).length;
+  const mineBefore = mine === null ? 1 : left(mine) + potsOf(mine);
+  let foul = !balls[0].on || rec.first < 0;
+  let why = !balls[0].on ? 'cue' : rec.first < 0 ? 'miss' : '';
+  if (!foul && !isBreak) {
+    const fk = balls[rec.first].k;
+    if (mine === null ? fk === 8 : (mineBefore > 0 ? fk !== mine : fk !== 8)) { foul = true; why = 'wrong'; }
+  }
+  let win = false, lose = false, respot = false;
+  if (eightIn) {
+    if (isBreak) respot = true;
+    else if (mine !== null && mineBefore === 0 && !foul) win = true;
+    else lose = true;
+  }
+  let assign = null;
+  if (mine === null && !foul && !isBreak && !eightIn) {
+    const first = pots.find(b => b.k === 0 || b.k === 1);
+    if (first) assign = first.k;
+  }
+  const g = mine !== null ? mine : assign;
+  const own = g !== null ? potsOf(g) : 0;
+  const opp = g !== null ? potsOf(1 - g) : 0;
+  const cont = !foul && !lose && !win && (isBreak ? pots.length > 0 : own > 0);
+  return { foul, why, win, lose, respot, assign, own, opp, cont, isBreak, eightIn };
+}
+
+/** Kugeln, die der Spieler am Zug zuerst treffen darf (Indizes). */
+function legalTargets(game) {
+  const balls = game.balls;
+  const on = [];
+  for (let i = 1; i < balls.length; i++) if (balls[i].on) on.push(i);
+  if (game.serie) return on;
+  if (game.eight) {
+    if (game.breakShot) return on;
+    const mine = game.groups ? game.groups[game.turn] : null;
+    if (mine === null) return on.filter(i => balls[i].k !== 8);
+    const own = on.filter(i => balls[i].k === mine);
+    return own.length ? own : on.filter(i => balls[i].k === 8);
+  }
+  const t = on.filter(i => balls[i].owner !== game.turn);
+  return t.length ? t : on;
 }
 
 // ---------- Computer-Gegner ----------
@@ -590,13 +731,8 @@ const AI = (() => {
     const balls = game.balls;
     const me = game.turn;
     const list = [];
-    let targets = [];
-    for (let i = 1; i < balls.length; i++) {
-      const b = balls[i];
-      if (!b.on) continue;
-      if (game.serie || b.owner !== me) targets.push(i);
-    }
-    if (!targets.length) targets = balls.map((b, i) => i).filter(i => i > 0 && balls[i].on);
+    const targets = legalTargets(game);
+    void me;
     for (const ti of targets) {
       const t = balls[ti];
       for (const pk of POCKETS) {
@@ -618,7 +754,7 @@ const AI = (() => {
         const vHit = vObj / (cut * (1 + PHYS.ballE) / 2);
         const v0 = needSpeed(vHit, d1) * 1.05;
         const p = Math.max(0.05, Math.min(1, (v0 - PHYS.minSpeed) / (PHYS.maxSpeed - PHYS.minSpeed)));
-        const value = (game.serie || t.owner >= 0 ? 1 : 0.7) * cut * cut / (1 + (d1 + d2) / 250);
+        const value = (game.serie || game.eight || t.owner >= 0 ? 1 : 0.7) * cut * cut / (1 + (d1 + d2) / 250);
         list.push({ dx, dy, p, value, target: ti });
       }
     }
@@ -628,6 +764,13 @@ const AI = (() => {
 
   /** Ergebnis eines Stoßes bewerten (höher = besser). */
   function evaluate(game, rec, balls) {
+    if (game.eight) {
+      const j = eightJudge(game, rec, balls);
+      if (j.lose) return -100;
+      if (j.win) return 100;
+      if (j.foul) return -30;
+      return j.own * 10 - j.opp * 4 + (j.cont ? 2 : 0);
+    }
     const me = game.turn;
     const cueIn = !balls[0].on;
     if (cueIn || rec.first < 0) return -30 - rec.potted.length;
@@ -711,12 +854,7 @@ const AI = (() => {
       }
       if (!best || bestScore < 1) {
         // Kein guter Stoß: direkt auf einen erlaubten Ball, der die Weiße nicht versenkt
-        const targets = [];
-        for (let i = 1; i < game.balls.length; i++) {
-          const b = game.balls[i];
-          if (b.on && (game.serie || b.owner !== game.turn)) targets.push(b);
-        }
-        if (!targets.length) for (let i = 1; i < game.balls.length; i++) if (game.balls[i].on) targets.push(game.balls[i]);
+        const targets = legalTargets(game).map(i => game.balls[i]);
         for (const t of targets) {
           const dx = t.x - cx, dy = t.y - cy, d = Math.sqrt(dx * dx + dy * dy);
           if (d < 0.01) continue;
@@ -744,5 +882,5 @@ const AI = (() => {
 })();
 
 if (typeof module !== 'undefined') {
-  module.exports = { TABLE, PHYS, RULES, POCKETS, SEGMENTS, BALL_COLORS, MAX_PLAYERS, Game, AI, stepPhysics, runShot, castAim, cueSpotOk, freeCueSpot, cloneBalls, ballsPerPlayer, speedOf };
+  module.exports = { EIGHT, ballHex, eightJudge, legalTargets, TABLE, PHYS, RULES, POCKETS, SEGMENTS, BALL_COLORS, MAX_PLAYERS, Game, AI, stepPhysics, runShot, castAim, cueSpotOk, freeCueSpot, cloneBalls, ballsPerPlayer, speedOf };
 }

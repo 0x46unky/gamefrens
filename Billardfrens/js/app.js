@@ -1,6 +1,6 @@
 // Oberfläche: verbindet Spiel, Zeichnen, Zielen, Bestenliste und Mehrspieler.
 (() => {
-  const APP_VERSION = 3; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 4; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const LANG_KEY = 'billard.lang';
   const GUEST_NAME_KEY = 'billard.guestName';
   const BOTS_KEY = 'billard.bots';      // { n, level }
@@ -40,6 +40,8 @@
   let bot = null;                      // { t, shot, from } – Computer am Zug
   let botLevel = 2;
   let botCount = 1;
+  let botRules = 'eight';               // Gegen Computer: 'eight' | 'ffa'
+  let lastLocal = false;               // letztes lokales Spiel war zu zweit an einem Gerät
   let lastStateSent = 0;
   let lastAimSent = 0;
   let aimDirty = false;
@@ -56,7 +58,14 @@
     const sec = Math.ceil(Math.max(0, ms || 0) / 1000);
     return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   }
-  const colorOf = b => (b.owner === -2 ? CUE_COLOR : b.c < 0 ? NEUTRAL_COLOR : BALL_COLORS[b.c % BALL_COLORS.length]);
+  const colorOf = b => ballHex(b);
+  /** Farbe eines Spielers: Spielerfarbe, bei 8-Ball seine Gruppe (grau, solange der Tisch offen ist). */
+  function playerHex(i) {
+    if (!game || !game.eight) return BALL_COLORS[i % BALL_COLORS.length];
+    const g = game.groupOf(i);
+    return g === null ? NEUTRAL_COLOR : EIGHT.colors[g];
+  }
+  const groupName = k => t(k === 0 ? 'magenta' : 'cyan');
 
   // ---------- Takt ----------
   // Ein Worker gibt den Takt vor: Timer im Worker werden in Hintergrund-Tabs kaum gebremst,
@@ -152,6 +161,7 @@
     const matchView = !!game && !game.serie;
     document.body.classList.toggle('serie', !matchView);
     document.body.classList.toggle('match', matchView);
+    document.body.classList.toggle('nogame', !game);
     const narrow = window.innerWidth <= 700;
     const ctr = $('controls');
     const ctrH = ctr.classList.contains('hidden') ? 0 : ctr.offsetHeight + 10;
@@ -185,16 +195,18 @@
     if (!game || game.phase !== 'aim') return false;
     if (game.serie) return mode === 'serie';
     const cur = game.current;
-    return !!cur && cur.id === myId && !cur.bot && (mode === 'bots' || mode === 'mp');
+    if (!cur || cur.bot) return false;
+    // zu zweit an einem Gerät: beide Spieler sind Menschen hier
+    return mode === 'mp' ? cur.id === myId : mode === 'bots';
   }
 
   /** Neue Queue für einen neuen Stoß: auf den nächsten erlaubten Ball. */
   function freshAim() {
     const cue = game.cue;
     let best = null, bd = Infinity;
+    const legal = new Set(legalTargets(game));
     game.balls.forEach((b, i) => {
-      if (i === 0 || !b.on) return;
-      if (!game.serie && b.owner === game.turn) return;
+      if (!legal.has(i)) return;
       const d = (b.x - cue.x) ** 2 + (b.y - cue.y) ** 2;
       if (d < bd) { bd = d; best = b; }
     });
@@ -267,9 +279,13 @@
       const cur = game.current;
       const turn = $('val-turn');
       turn.textContent = cur ? (cur.id === myId ? t('you') : cur.name) : '–';
-      turn.style.color = cur ? BALL_COLORS[cur.color] : '';
-      const mi = myIndex();
-      $('val-mine').textContent = mi >= 0 ? fmt(game.ballsLeft(mi)) : '–';
+      turn.style.color = cur ? playerHex(cur.color) : '';
+      // zu zweit an einem Gerät: Bälle des Spielers am Zug
+      const mi = lastLocal && mode === 'bots' ? game.turn : myIndex();
+      const left = mi >= 0 ? game.ballsLeft(mi) : null;
+      const mine = $('val-mine');
+      mine.textContent = mi < 0 ? '–' : left === null ? t('open') : fmt(left);
+      mine.style.color = mi >= 0 && game.eight ? playerHex(mi) : '';
       $('val-clock').textContent = mode === 'mp' && game.phase === 'aim' ? fmtClock(RULES.shotMs - game.turnTime) : '–';
     }
   }
@@ -288,7 +304,7 @@
       li.classList.toggle('me', p.id === myId);
       li.classList.toggle('dead', p.out && p.place !== 1);
       li.classList.toggle('turn', game.phase !== 'over' && game.turn === p.color);
-      li.style.setProperty('--c', BALL_COLORS[p.color]);
+      li.style.setProperty('--c', playerHex(p.color));
       const dot = document.createElement('span');
       dot.className = 'dot';
       const name = document.createElement('span');
@@ -297,7 +313,8 @@
       const info = document.createElement('span');
       info.className = 'pinfo';
       const left = game.ballsLeft(p.color);
-      info.textContent = p.out ? (p.place === 1 ? '🏆' : `#${p.place}`) : '●'.repeat(Math.min(7, left));
+      info.textContent = p.out ? (p.place === 1 ? '🏆' : `#${p.place}`)
+        : left === null ? t('open') : left === 0 && game.eight ? '🎱' : '●'.repeat(Math.min(7, left));
       li.append(dot, name, info);
       list.appendChild(li);
     }
@@ -354,6 +371,14 @@
       else if (r.pots) { toast(t('potted', { n: fmt(r.points) })); Sound.play.good(game.combo); }
       else toast(t('miss'));
       if (r.rack) { toast(t('rackToast', { n: RULES.rackBonus })); Sound.play.rack(); }
+    } else if (game.eight) {
+      const by = game.players[r.by];
+      const name = by ? (by.id === myId ? t('you') : by.name) : '';
+      if (r.winner !== undefined) toast(r.win ? t('eightWin', { name }) : t('eightLose', { name }), !r.win);
+      else if (r.foul) { toast(r.why === 'wrong' ? t('foulWrong') : r.why === 'cue' ? t('foulCue') : t('foulMiss'), true); Sound.play.foul(); }
+      else if (r.assign !== undefined) toast(t('groupToast', { name, group: groupName(r.assign) }));
+      if (r.respot) setTimeout(() => toast(t('eightRespot')), 1200);
+      if (hosting) sendState();
     } else {
       if (r.foul) { toast(r.cueIn ? t('foulCue') : t('foulMiss'), true); Sound.play.foul(); }
       if (hosting) sendState();
@@ -371,7 +396,7 @@
     if (myTurn()) {
       freshAim();
       if (!game.serie) {
-        toast(t('yourTurn'));
+        toast(lastLocal && mode === 'bots' ? t('turnName', { name: game.current.name }) : t('yourTurn'));
         Sound.play.turn();
       }
       if (game.hand === 'kitchen') banner(t('breakShot'));
@@ -426,17 +451,21 @@
   }
 
   // ---------- Gegen den Computer ----------
-  function startBots() {
+  /** Gegen den Computer (local = false) oder 8-Ball zu zweit an einem Gerät (local = true). */
+  function startBots(local = false) {
     myId = 'me';
     hosting = false;
-    const players = [{ id: 'me', name: player ? player.name : t('you') }];
-    for (let i = 1; i <= botCount; i++) players.push({ id: 'bot' + i, name: t('computer', { n: i }), bot: botLevel });
+    lastLocal = local === true;
+    const rules = lastLocal ? 'eight' : botRules;
+    const players = [{ id: 'me', name: player ? player.name : t(lastLocal ? 'player1' : 'you') }];
+    if (lastLocal) players.push({ id: 'p2', name: t('player2') });
+    else for (let i = 1; i <= (rules === 'eight' ? 1 : botCount); i++) players.push({ id: 'bot' + i, name: t('computer', { n: i }), bot: botLevel });
     // Reihenfolge auslosen
     for (let i = players.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [players[i], players[j]] = [players[j], players[i]];
     }
-    game = new Game({ mode: 'match', players, seed: randomSeed(), onEvent });
+    game = new Game({ mode: 'match', rules, players, seed: randomSeed(), onEvent });
     mode = 'bots';
     lastTurnKey = '';
     bot = null;
@@ -496,6 +525,7 @@
     $('btn-start').classList.add('hidden');
     try {
       const room = await Versus.join(code, name);
+      Versus.setRules(localStorage.getItem(ROOM_RULES_KEY) === 'ffa' ? 'ffa' : 'eight');
       const url = new URL(location.href);
       url.searchParams.set('raum', room);
       history.replaceState(null, '', url);
@@ -559,7 +589,7 @@
       const tags = [];
       if (i === 0) tags.push(t('host'));
       if (m.id === Versus.me.id) tags.push(t('you'));
-      if (i >= Versus.MAX_PLAYERS) tags.push(t('spectator'));
+      if (i >= Versus.maxPlayers()) tags.push(t('spectator'));
       else if (m.matchId) tags.push(t('inGame'));
       const tag = document.createElement('span');
       tag.className = 'tag';
@@ -567,10 +597,14 @@
       li.append(name, tag);
       list.appendChild(li);
     });
-    const n = Math.max(2, Math.min(Versus.MAX_PLAYERS, members.length));
-    $('lobby-field').textContent = t('fieldInfo', { n, k: ballsPerPlayer(n) })
-      + (members.length > Versus.MAX_PLAYERS ? ' · ' + t('tooMany') : '');
+    const eight = Versus.rules() === 'eight';
+    const n = Math.max(2, Math.min(Versus.maxPlayers(), members.length));
+    $('lobby-field').textContent = (eight ? t('fieldInfo8') : t('fieldInfo', { n, k: ballsPerPlayer(n) }))
+      + (members.length > Versus.maxPlayers() ? ' · ' + t(eight ? 'tooMany8' : 'tooMany') : '');
     const host = Versus.isHost();
+    $('choice-room-rules').classList.toggle('hidden', !host);
+    $('lobby-rules').textContent = t(eight ? 'rules8' : 'rules');
+    document.querySelectorAll('#choice-room-rules button').forEach(b => b.classList.toggle('active', b.dataset.rules === Versus.rules()));
     const busy = Versus.busy;
     const enough = members.length >= 2;
     $('btn-start').classList.toggle('hidden', !host);
@@ -617,7 +651,9 @@
     const wasMode = mode;
     mode = 'result';
     const mine = standings.find(s => s.isMe);
-    $('result-title').textContent = mine && mine.place === 1 ? t('winner') : t('results');
+    const first = standings[0];
+    $('result-title').textContent = mine && mine.place === 1 ? t('winner')
+      : lastLocal && first ? t('winsName', { name: first.name }) : t('results');
     if (mine && mine.place === 1) Sound.play.win(); else Sound.play.over();
     const list = $('result-list');
     list.innerHTML = '';
@@ -651,7 +687,8 @@
   Versus.on('start', match => {
     myId = Versus.me.id;
     hosting = match.host === myId;
-    game = new Game({ mode: 'match', players: match.players, seed: match.seed, onEvent });
+    lastLocal = false;
+    game = new Game({ mode: 'match', rules: match.rules, players: match.players, seed: match.seed, onEvent });
     mode = 'mp';
     lastTurnKey = '';
     pendingState = null;
@@ -866,7 +903,19 @@
   function setChoice(groupId, value) {
     document.querySelectorAll(`#${groupId} button`).forEach(b => b.classList.toggle('active', Number(b.dataset.v) === value));
   }
-  function saveBots() { localStorage.setItem(BOTS_KEY, JSON.stringify({ n: botCount, level: botLevel })); }
+  function saveBots() { localStorage.setItem(BOTS_KEY, JSON.stringify({ n: botCount, level: botLevel, rules: botRules })); }
+  function setBotRules(r) {
+    botRules = r === 'ffa' ? 'ffa' : 'eight';
+    document.querySelectorAll('#choice-rules button').forEach(b => b.classList.toggle('active', b.dataset.rules === botRules));
+    $('choice-bots').classList.toggle('hidden', botRules === 'eight');
+  }
+  document.querySelectorAll('#choice-rules button').forEach(b => b.addEventListener('click', () => { setBotRules(b.dataset.rules); saveBots(); }));
+  // Gastgeber wählt die Spielart im Raum (gilt auch für die nächste Runde, wird gespeichert)
+  const ROOM_RULES_KEY = 'billard.roomRules';
+  document.querySelectorAll('#choice-room-rules button').forEach(b => b.addEventListener('click', () => {
+    localStorage.setItem(ROOM_RULES_KEY, b.dataset.rules);
+    Versus.setRules(b.dataset.rules);
+  }));
   document.querySelectorAll('#choice-bots button').forEach(b => b.addEventListener('click', () => {
     botCount = Number(b.dataset.v); setChoice('choice-bots', botCount); saveBots();
   }));
@@ -875,10 +924,11 @@
   }));
   try {
     const s = JSON.parse(localStorage.getItem(BOTS_KEY));
-    if (s) { botCount = Math.max(1, Math.min(5, s.n | 0)) || 1; botLevel = Math.max(1, Math.min(3, s.level | 0)) || 2; }
+    if (s) { botCount = Math.max(1, Math.min(5, s.n | 0)) || 1; botLevel = Math.max(1, Math.min(3, s.level | 0)) || 2; botRules = s.rules === 'ffa' ? 'ffa' : 'eight'; }
   } catch (_) { /* Standard */ }
   setChoice('choice-bots', botCount);
   setChoice('choice-level', botLevel);
+  setBotRules(botRules);
 
   function setView(v3) {
     view3d = has3d && v3;
@@ -898,7 +948,8 @@
   $('btn-serie').addEventListener('click', startSerie);
   $('btn-again').addEventListener('click', startSerie);
   $('btn-menu').addEventListener('click', toMenu);
-  $('btn-bots').addEventListener('click', startBots);
+  $('btn-bots').addEventListener('click', () => startBots(false));
+  $('btn-local').addEventListener('click', () => startBots(true));
   $('btn-create-room').addEventListener('click', () => enterRoom(null));
   $('form-join').addEventListener('submit', e => {
     e.preventDefault();
@@ -908,7 +959,7 @@
   $('btn-start').addEventListener('click', () => Versus.start());
   $('btn-leave').addEventListener('click', leaveRoom);
   $('btn-rematch').addEventListener('click', () => {
-    if ($('ov-result').dataset.local) { startBots(); return; }
+    if ($('ov-result').dataset.local) { startBots(lastLocal); return; }
     // Die anderen melden ihr Spielende spätestens mit dem nächsten Lebenszeichen (max. 2 s)
     $('btn-rematch').disabled = true;
     const tryStart = (n = 0) => {

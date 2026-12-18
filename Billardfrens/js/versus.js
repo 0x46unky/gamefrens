@@ -35,7 +35,7 @@ const Versus = (() => {
   async function join(code, name) {
     await leave();
     room = normalizeCode(code) || newCode();
-    me = { id: uuid(), name: String(name).slice(0, 20), joinedAt: Date.now() };
+    me = { id: uuid(), name: String(name).slice(0, 20), joinedAt: Date.now(), rules: me ? me.rules : 'eight' };
     peers.clear();
     match = null;
     channel = new Realtime.Channel('billard-room-' + room);
@@ -72,7 +72,7 @@ const Versus = (() => {
 
   function hello() {
     if (!channel) return;
-    channel.send('hello', { id: me.id, name: me.name, joinedAt: me.joinedAt, matchId: match && !match.ended ? match.id : null });
+    channel.send('hello', { id: me.id, name: me.name, joinedAt: me.joinedAt, rules: me.rules, matchId: match && !match.ended ? match.id : null });
   }
 
   function onHello(p) {
@@ -81,9 +81,10 @@ const Versus = (() => {
     if (!known && peers.size + 1 >= MAX_PLAYERS * 2) return;
     peers.set(p.id, {
       id: String(p.id), name: String(p.name || '?').slice(0, 20), joinedAt: Number(p.joinedAt) || Date.now(),
-      lastSeen: Date.now(), matchId: p.matchId || null,
+      lastSeen: Date.now(), matchId: p.matchId || null, rules: p.rules === 'ffa' ? 'ffa' : 'eight',
     });
-    if (!known) { hello(); emit('change'); } // Neuling: sofort antworten, damit er uns sieht
+    if (!known || known.rules !== peers.get(p.id).rules) emit('change');
+    if (!known) hello(); // Neuling: sofort antworten, damit er uns sieht
   }
 
   function dropPeer(id) {
@@ -115,20 +116,25 @@ const Versus = (() => {
     return all.sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));
   }
   const isHost = () => !!me && members()[0].id === me.id;
+  /** Spielart, die der Gastgeber gewählt hat: 'eight' (1 gegen 1) oder 'ffa'. */
+  const rules = () => (me ? members()[0].rules || 'eight' : 'eight');
+  function setRules(r) { if (!me) return; me.rules = r === 'ffa' ? 'ffa' : 'eight'; hello(); emit('change'); }
+  /** Wie viele mitspielen dürfen. */
+  const maxPlayers = () => (rules() === 'eight' ? 2 : MAX_PLAYERS);
   /** Läuft gerade ein Spiel (bei uns oder laut den anderen)? */
   const busyPeers = () => (match && !match.ended) || [...peers.values()].some(p => p.matchId);
 
   // ---------- Spiel ----------
   function start() {
     if (!isHost() || busyPeers()) return false;
-    const players = members().slice(0, MAX_PLAYERS).map(p => ({ id: p.id, name: p.name }));
+    const players = members().slice(0, maxPlayers()).map(p => ({ id: p.id, name: p.name }));
     if (players.length < 2) return false;
     // Reihenfolge am Tisch auslosen
     for (let i = players.length - 1; i > 0; i--) {
       const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
       [players[i], players[j]] = [players[j], players[i]];
     }
-    const msg = { matchId: uuid(), seed: crypto.getRandomValues(new Uint32Array(1))[0], players, host: me.id };
+    const msg = { matchId: uuid(), seed: crypto.getRandomValues(new Uint32Array(1))[0], players, host: me.id, rules: me.rules };
     channel.send('start', msg);
     onStart(msg);
     return true;
@@ -137,12 +143,13 @@ const Versus = (() => {
   function onStart(p) {
     if (!p || !p.matchId || !Array.isArray(p.players) || !p.host) return;
     if (match && match.id === p.matchId) return;
-    const players = p.players.slice(0, MAX_PLAYERS)
+    const r = p.rules === 'ffa' ? 'ffa' : 'eight';
+    const players = p.players.slice(0, r === 'eight' ? 2 : MAX_PLAYERS)
       .filter(x => x && x.id)
       .map(x => ({ id: String(x.id), name: String(x.name || '?').slice(0, 20) }));
     if (players.length < 2) return;
     match = {
-      id: p.matchId, seed: Number(p.seed) >>> 0, players, host: String(p.host),
+      id: p.matchId, seed: Number(p.seed) >>> 0, players, host: String(p.host), rules: r,
       spectator: !players.some(x => x.id === me.id), ended: false,
       lastState: Date.now(),
     };
@@ -206,7 +213,7 @@ const Versus = (() => {
   }
 
   return {
-    join, leave, start, sendState, sendShot, sendAim, endMatch, isHost, members, normalizeCode,
+    join, leave, start, sendState, sendShot, sendAim, endMatch, isHost, members, normalizeCode, rules, setRules, maxPlayers,
     MAX_PLAYERS,
     on(event, fn) { listeners[event] = fn; },
     get room() { return room; },

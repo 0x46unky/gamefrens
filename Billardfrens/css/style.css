@@ -157,6 +157,7 @@ body.in-menu .play, body.in-menu .controls { display: none !important; }
 .small { font-size: .75rem; }
 
 body.serie .side.right { display: none; }
+body.nogame .side { display: none; }
 body.match .serie-only { display: none; }
 body.serie .match-only { display: none; }
 .players li.turn { border-color: var(--c); box-shadow: 0 0 0 1px var(--c); }

@@ -126,11 +126,7 @@ const Render = (() => {
     ctx.beginPath(); ctx.arc(TABLE.foot, H / 2, 0.7, 0, Math.PI * 2); ctx.fill();
   }
 
-  function ballColor(game, b) {
-    if (b.owner === -2) return CUE_COLOR;
-    if (b.c < 0) return NEUTRAL_COLOR;
-    return BALL_COLORS[b.c % BALL_COLORS.length];
-  }
+  const ballColor = (game, b) => ballHex(b);
 
   function drawBall(ctx, game, b, i, now) {
     const R = TABLE.r;
@@ -141,6 +137,12 @@ const Render = (() => {
     // Körper
     ctx.fillStyle = color;
     ctx.beginPath(); ctx.arc(b.x, b.y, R, 0, Math.PI * 2); ctx.fill();
+    if (b.k === 8) {
+      // Schwarze: heller Rand, damit sie auf dem dunklen Tuch sichtbar bleibt
+      ctx.strokeStyle = 'rgba(167, 123, 243, .7)';
+      ctx.lineWidth = 0.35;
+      ctx.stroke();
+    }
     ctx.fillStyle = 'rgba(255, 255, 255, .28)';
     ctx.beginPath(); ctx.arc(b.x - R * 0.35, b.y - R * 0.38, R * 0.38, 0, Math.PI * 2); ctx.fill();
     if (i === 0) return;

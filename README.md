@@ -17,7 +17,7 @@ Supabase-Projekt, daher gilt ein Spieler-Code überall.
 | Spacefrens | Weltraum-Arena, Mehrspieler 2–8 | [Spacefrens/](Spacefrens/) |
 | Jumpfrens | Endlos-Läufer mit Doppelsprung, Tageslauf gegen die Geister der Freunde | [Jumpfrens/](Jumpfrens/) |
 | Bombfrens | Bomben-Labyrinth mit Extras, solo gegen Computer oder Mehrspieler 2–8 | [Bombfrens/](Bombfrens/) |
-| Billardfrens | Billard von oben mit Bällen, die Augen haben: Serie solo, jeder gegen jeden gegen Computer oder Mehrspieler 2–8 | [Billardfrens/](Billardfrens/) |
+| Billardfrens | Billard mit Bällen, die Augen haben, in 2D oder 3D: Serie solo, 8-Ball 1 gegen 1 (Magenta gegen Cyan) und jeder gegen jeden, gegen Computer oder Mehrspieler | [Billardfrens/](Billardfrens/) |
 | 10 Jahre Die Unternehmensberater | Grußvideo als Retro-3D-Demo (kein Spiel), lässt sich als Video speichern | [Berater/](Berater/) |
 
 ## Inaktiv
