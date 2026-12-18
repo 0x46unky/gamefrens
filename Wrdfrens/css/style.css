@@ -231,3 +231,9 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 1rem 0; }
   #dlg-board { padding: 1rem .7rem; }
   #dlg-board h2 { font-size: 1.15rem; padding-right: 2rem; }
 }
+
+/* Handy hochkant: Spieler-Knopf nur als Symbol (der Name steht im Spieler-Fenster) */
+@media (orientation: portrait) and (max-width: 600px) {
+  #player-name { display: none; }
+  .player-btn { max-width: none; padding: 0 .55rem; }
+}

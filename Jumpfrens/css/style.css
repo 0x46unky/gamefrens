@@ -194,3 +194,9 @@ dialog h2 { margin: 0 0 1rem; color: var(--accent); }
   .hud .box { min-width: 4.2rem; padding: .2rem .4rem; }
   .mode-btn { width: 11rem; padding: .5rem .7rem; }
 }
+
+/* Handy hochkant: Spieler-Knopf nur als Symbol (der Name steht im Spieler-Fenster) */
+@media (orientation: portrait) and (max-width: 600px) {
+  #player-name { display: none; }
+  .player-btn { max-width: none; padding: 0 .55rem; }
+}

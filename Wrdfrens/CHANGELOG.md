@@ -5,6 +5,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Wrdfrens vN“)
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v22** | Spieler-Knopf am Handy hochkant nur als Symbol 👤 (der Name steht im Spieler-Fenster). Texte im Spieler-Fenster in allen Spielen gleich: der Spieler-Code gilt in allen Gamefrens-Spielen | – |
 | **v21** | Ein Spielerprofil für ganz Gamefrens: alle Spiele lesen und schreiben denselben Eintrag im Browser. Anmelden, Abmelden und Spielerwechsel gelten sofort in allen Spielen; bestehende Profile werden beim ersten Öffnen automatisch übernommen | – |
 | **v20** | Bestenliste wieder ohne Verteilungen; Antippen eines Namens blendet dessen Verteilung der Versuche darunter ein (erneutes Antippen blendet sie aus) | – |
 | **v19** | Bestenliste zeigt unter jedem Spieler dessen Verteilung der Versuche (1–6, verloren) mit Prozenten, jetzt auch auf dem Handy | – |

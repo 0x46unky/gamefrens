@@ -148,7 +148,7 @@ const I18N = {
     name: 'Name', points: 'Punkte', wins: 'Siege', played: 'Gespielt', winPct: 'Siege %', avgPlace: 'Ø Platz',
     loggedInAs: 'Du spielst als',
     playerCode: 'Spieler-Code',
-    playerCodeHint: 'Bewahre diesen Code auf, um auf einem anderen Gerät zu spielen. Er gilt für alle Gamefrens-Spiele.',
+    playerCodeHint: 'Bewahre diesen Code auf, um auf einem anderen Gerät zu spielen. Er gilt in allen Gamefrens-Spielen.',
     copy: 'Kopieren',
     logout: 'Abmelden (als Gast spielen)',
     newPlayer: 'Neuer Spieler',

@@ -216,3 +216,9 @@ dialog h2 { margin: 0 0 1rem; color: var(--accent); }
   .opp-name { max-width: 4.4rem; font-size: .65rem; }
   .opp-info { display: none; }
 }
+
+/* Handy hochkant: Spieler-Knopf nur als Symbol (der Name steht im Spieler-Fenster) */
+@media (orientation: portrait) and (max-width: 600px) {
+  #player-name { display: none; }
+  .player-btn { max-width: none; padding: 0 .55rem; }
+}

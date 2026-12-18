@@ -92,7 +92,7 @@ const I18N = {
     name: 'Name', runs: 'Läufe',
     loggedInAs: 'Du spielst als',
     playerCode: 'Spieler-Code',
-    playerCodeHint: 'Bewahre diesen Code auf, um auf einem anderen Gerät zu spielen. Er gilt für alle Gamefrens-Spiele.',
+    playerCodeHint: 'Bewahre diesen Code auf, um auf einem anderen Gerät zu spielen. Er gilt in allen Gamefrens-Spielen.',
     copy: 'Kopieren', copied: 'Kopiert!',
     logout: 'Abmelden (als Gast spielen)',
     newPlayer: 'Neuer Spieler',
