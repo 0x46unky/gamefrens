@@ -1,6 +1,6 @@
 // Verbindet alles: Menü mit Demo-Fahrt, Streckenwahl, Countdown, Spielschleife, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 2; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 3; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'downhill.best2';    // { 'strecke.rN': { t: Sekunden, splits: [...], crashes } } – je Fassung der Strecke
@@ -263,6 +263,9 @@
     $('over-line').textContent = r.old != null && !r.isBest ? t('bestTime', { time: fmtTime(r.old) }) : '';
     $('over-crashes').textContent = r.crashes === 0 ? t('crashes0') : r.crashes === 1 ? t('crashes1') : t('crashesN', { n: r.crashes });
     $('over-online').textContent = r.online;
+    const lv = Portrait.level(r.crashes);
+    $('over-diag').textContent = t('diag').split('|')[lv];
+    requestAnimationFrame(() => Portrait.show($('over-portrait'), r.crashes, TRACKS.get(r.track).theme));
     const k = TRACKS.DEFS.findIndex(d => d.id === r.track);
     $('btn-next').classList.toggle('hidden', k >= TRACKS.DEFS.length - 1);
   }

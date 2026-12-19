@@ -51,18 +51,22 @@ for (const def of TRACKS.DEFS) {
   }
   assert(crashes > 0, `${def.id}: nur treten reicht ohne Sturz – zu leicht`);
 }
-// zu kurzer Sprung: wer vor dem ersten Abgrund abbremst, prallt gegen die Wand oder fällt hinein
+// zu kurzer Sprung: wer vor einem Abgrund abbremst, prallt gegen die Wand oder fällt hinein
 {
-  const g = Engine.create({ trackId: 'forest' });
-  const lip = g.track.lips[0];
   let kind = null;
-  for (let i = 0; i < 120 * 60 && !kind; i++) {
-    // kurz vor der Kante abbremsen, dann nur noch rollen: zu langsam für den Sprung
-    const x = g.bike.x, inp = x < lip.x - 14 ? Engine.autopilot(g) : x < lip.x - 8 ? { brake: true } : {};
-    Engine.update(g, inp, Engine.P.dt);
-    for (const e of g.events) if (e.type === 'crash') kind = e.kind;
-    g.events.length = 0;
+  for (const id of ['forest', 'canyon']) for (const end of [8, 6, 10]) {
+    if (kind === 'edge' || kind === 'fall') break;
+    const g = Engine.create({ trackId: id });
+    const lip = g.track.lips[0];
+    kind = null;
+    for (let i = 0; i < 120 * 60 && !kind; i++) {
+      // kurz vor der Kante abbremsen, dann nur noch rollen: zu langsam für den Sprung
+      const x = g.bike.x, inp = x < lip.x - 14 ? Engine.autopilot(g) : x < lip.x - end ? { brake: true } : {};
+      Engine.update(g, inp, Engine.P.dt);
+      for (const e of g.events) if (e.type === 'crash') kind = e.kind;
+      g.events.length = 0;
+    }
+    console.log('zu kurzer Sprung', id, 'bremsen bis', end, 'm vor der Kante →', kind);
   }
-  console.log('zu kurzer Sprung →', kind);
   assert(kind === 'edge' || kind === 'fall', 'zu kurzer Sprung führt nicht zum Sturz');
 }

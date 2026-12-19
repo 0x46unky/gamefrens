@@ -22,8 +22,9 @@ Test: `node test/engine.test.js` (der Autopilot fährt jede Strecke ins Ziel).
   Vorderseite: wer nicht rechtzeitig hüpft, fährt dagegen.
 - **Sturz**, wenn man gegen eine Kante fährt (auch: Sprung zu kurz und gegen die Wand gegenüber), auf dem Kopf
   landet, sich überschlägt oder in einen Abgrund fällt. Dann fliegt Schmidti vom Rad, das Rad fliegt in Einzelteile
-  auseinander (mit Zeichentrick-Geräusch und Fahrradklingel). Nach gut 2 s geht es am letzten Fähnchen weiter, die
+  auseinander (mit Schrei, Zeichentrick-Geräusch und Fahrradklingel). Nach gut 2 s geht es am letzten Fähnchen weiter, die
   Zeit läuft weiter.
+- **Nach der Fahrt** steht Schmidti neben dem Rad: ohne Sturz jubelnd, mit jedem Sturz mehr verarztet (Pflaster, Verband, Gips, Krücken …) und das Rad immer kaputter – bis zum Totalschaden ab 7 Stürzen.
 - Fähnchen (Kontrollpunkte) zeigen die Zwischenzeit und den Abstand zur eigenen Bestfahrt.
 
 ## Musik

@@ -35,15 +35,15 @@ const TRACKS = (() => {
   // rev: Fassung der Strecke – bei jeder Änderung erhöhen, dann beginnt die Bestenliste der Strecke neu
   const DEFS = [
     {
-      id: 'forest', theme: 'forest', level: 1, rev: 1, seed: 11, name: { de: 'Waldweg', en: 'Forest Trail' },
+      id: 'forest', theme: 'forest', level: 1, rev: 2, seed: 11, name: { de: 'Waldweg', en: 'Forest Trail' },
       segs: [
-        ['run', 20, -0.12], ['run', 25, -0.25], ['logs', 12, 2], ['run', 20, -0.2], ['tree', 6], ['run', 15, -0.25],
-        ['kick', 4, 0.6], ['gap', 5, -1, -0.3], ['run', 20, -0.25], ['cp'],
+        ['run', 20, -0.12], ['run', 25, -0.25], ['logs', 12, 2], ['run', 20, -0.2], ['tree', 6], ['run', 22, -0.3],
+        ['kick', 4, 0.6], ['gap', 4.5, -1.5, -0.35], ['run', 20, -0.25], ['cp'],
         ['rocks', 10, 3, 0.35], ['run', 20, -0.3], ['roll', 24, 3, 0.6], ['run', 15, -0.15], ['up', 0.45], ['run', 12, -0.2],
         ['drop', 1.2], ['run', 20, -0.25], ['tree', 6], ['run', 10, -0.2], ['cp'],
-        ['run', 25, -0.35], ['kick', 5, 0.8], ['gap', 7, -1.5, -0.35], ['run', 20, -0.25], ['boulder', 6, 0.5],
+        ['run', 25, -0.35], ['kick', 5, 0.7], ['gap', 5.5, -2, -0.4], ['run', 20, -0.25], ['boulder', 6, 0.5],
         ['run', 15, -0.2], ['rocks', 12, 4, 0.4], ['run', 25, -0.3], ['cp'],
-        ['run', 20, -0.2], ['roll', 30, 4, 0.8], ['kick', 4, 0.7], ['gap', 6, -1, -0.3], ['run', 20, -0.25], ['logs', 10, 2],
+        ['run', 20, -0.2], ['roll', 30, 4, 0.8], ['kick', 4, 0.7], ['gap', 4.5, -1.6, -0.35], ['run', 20, -0.25], ['logs', 10, 2],
         ['run', 10, -0.25], ['tree', 6], ['run', 20, -0.15],
       ],
     },

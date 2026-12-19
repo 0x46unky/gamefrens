@@ -231,3 +231,16 @@ dialog input { background: #150d26; color: var(--text); border: 1px solid var(--
   .player-btn { max-width: none; padding: .3rem .5rem; font-size: 1rem; }
   .logo-pre { display: none; }
 }
+
+/* ---------- Ergebnisbild (Schmidti nach der Fahrt) ---------- */
+.over-body { display: flex; align-items: center; justify-content: center; gap: 1.2rem; flex-wrap: wrap; }
+.over-info { display: flex; flex-direction: column; gap: .4rem; align-items: center; min-width: 12rem; }
+.over-pic { margin: 0; display: flex; flex-direction: column; align-items: center; gap: .3rem; }
+#over-portrait { position: static; display: block; width: min(260px, 70vw); height: auto; aspect-ratio: 260 / 190; border-radius: 14px;
+  border: 2px dashed var(--border); }
+#over-diag { color: var(--yellow); font-weight: 700; }
+@media (max-height: 500px) {
+  #over-portrait { width: min(200px, 34vw); }
+  .over-body { flex-wrap: nowrap; gap: .8rem; }
+  .big-time { font-size: 1.9rem; }
+}

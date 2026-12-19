@@ -474,6 +474,7 @@ const Render = (() => {
   const COL = {
     frame: rgb('#7bd389'), frame2: rgb('#4f9e5c'), jersey: rgb('#e8577e'), pants: rgb('#3a2c5a'), skin: rgb('#f2c6a0'),
     helmet: rgb('#f4b942'), shoe: rgb('#1c1230'), white: rgb('#ffffff'), pupil: rgb('#150d26'), bar: rgb('#2b2233'),
+    hair: rgb('#7a4a26'), hair2: rgb('#5a341a'),
   };
 
   function drawBike(v) {
@@ -523,6 +524,16 @@ const Render = (() => {
     }
     capGroup = 1;   // Kopf mit Helm und Augen bleibt beim Sturz ein Stück
     const hp = P(HEAD);
+    // lange braune Haare kommen hinten aus dem Helm und wehen mit dem Tempo nach hinten
+    const sp = Math.min(1, Math.hypot(v.vx || 0, v.vy || 0) / 14), ph = performance.now() / 1000 * 14;
+    for (const [z, k, col] of [[-0.11, 0, COL.hair2], [0.0, 1, COL.hair], [0.11, 2, COL.hair]]) {
+      const root = [HEAD[0] - 0.14, HEAD[1] + 0.02 - k * 0.02];
+      const flap = Math.sin(ph + k * 1.3) * 0.035 * sp;
+      const mid = [root[0] - 0.08 - 0.16 * sp, root[1] - 0.2 + 0.12 * sp + flap];
+      const end = [mid[0] - 0.06 - 0.2 * sp, mid[1] - 0.2 + 0.14 * sp + flap * 2];
+      limb(P(root, z), P(mid, z), 0.07, col, 0.07);
+      limb(P(mid, z), P(end, z), 0.055, col, 0.06);
+    }
     ball(hp, 0.2, COL.skin);
     ball(P([HEAD[0] - 0.03, HEAD[1] + 0.07]), 0.225, COL.helmet, 0.17, 0.215);
     limb(P([HEAD[0] + 0.12, HEAD[1] + 0.12]), P([HEAD[0] + 0.3, HEAD[1] + 0.08]), 0.025, COL.helmet, 0.3);   // Schirm

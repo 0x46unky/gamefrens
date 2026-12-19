@@ -61,6 +61,7 @@ Kontrollpunkt) und mit festem Zufallswert gebaut – gleiche Strecke auf allen G
 - ✅ v2: Online-Bestenliste (Schema eingespielt und als `anon` mit Rollback geprüft; Ablauf im Browser mit
   abgefangenen Server-Anfragen getestet), schwerere Hindernisse, Sturz an Kanten mit zerfallendem Rad, Chiptune
 - ✅ Node-Test v2: Autopilot sturzfrei auf allen Strecken; wer nur tritt, stürzt überall; zu kurzer Sprung → Sturz
+- ✅ v3: Schrei beim Sturz, Ergebnisbild mit Verletzungen und Radschäden (Stufe = Zahl der Stürze, höchstens 7), lange Haare; Waldweg-Abgründe entschärft (nötiges Tempo an der Kante überall ≈ 9 m/s statt bis 15,5 m/s)
   an der Wand; vor jedem Hüpf-Hindernis mindestens 8 m Anlauf
 
 ## Entscheidungen

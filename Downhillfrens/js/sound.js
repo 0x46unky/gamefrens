@@ -98,6 +98,35 @@ const Sound = (() => {
     }
   }
 
+  /** Schrei „Aaaaah!“: Sägezahn mit Vibrato durch drei Formantfilter (Vokal a → o), Tonhöhe hoch und wieder runter. */
+  function scream(t0) {
+    const c = ensure();
+    if (!c) return;
+    const dur = 0.85 + Math.random() * 0.2, base = 290 + Math.random() * 90;
+    const src = c.createOscillator(), env = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+    src.type = 'sawtooth';
+    const f = src.frequency;
+    f.setValueAtTime(base * 0.85, t0);
+    f.exponentialRampToValueAtTime(base * 1.75, t0 + 0.1);
+    f.linearRampToValueAtTime(base * 1.6, t0 + dur * 0.55);
+    f.exponentialRampToValueAtTime(base * 0.75, t0 + dur);
+    lfo.frequency.value = 6.5 + Math.random() * 2; lg.gain.value = base * 0.07;
+    lfo.connect(lg).connect(f);
+    env.gain.setValueAtTime(0.0001, t0);
+    env.gain.exponentialRampToValueAtTime(1, t0 + 0.04);
+    env.gain.setValueAtTime(1, t0 + dur * 0.6);
+    env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(env);
+    for (const [f1, f2, q, v] of [[850, 600, 6, 0.9], [1250, 950, 8, 0.55], [2800, 2600, 10, 0.25]]) {
+      const bp = c.createBiquadFilter(), g = c.createGain();
+      bp.type = 'bandpass'; bp.Q.value = q;
+      bp.frequency.setValueAtTime(f1, t0); bp.frequency.linearRampToValueAtTime(f2, t0 + dur);
+      g.gain.value = v;
+      env.connect(bp).connect(g).connect(out);
+    }
+    src.start(t0); lfo.start(t0); src.stop(t0 + dur + 0.05); lfo.stop(t0 + dur + 0.05);
+  }
+
   /** Dauerrauschen fürs Rollen (wird über setRoll laut/leise gestellt). */
   function ensureRoll() {
     const c = ensure();
@@ -117,19 +146,20 @@ const Sound = (() => {
   const play = {
     hop() { tone(300, 0.12, 'triangle', 0.05, 0, 520); },
     land(v) { if (limit('land', 120)) { noise(0.18, Math.min(0.5, 0.08 + v * 0.03), 500); tone(110, 0.12, 'sine', Math.min(0.12, v * 0.012), 0, 60); } },
-    /** Sturz wie im Zeichentrick: Pfeife nach unten, Boing, Scheppern der Teile, zum Schluss die Fahrradklingel. */
+    /** Sturz wie im Zeichentrick: Schrei, Pfeife nach unten, Boing, Scheppern der Teile, zum Schluss die Fahrradklingel. */
     crash() {
       const c = ensure();
       if (!c) return;
       const t0 = c.currentTime;
-      // Lotusflöte abwärts mit Vibrato
-      wobble(1500, 260, 0.6, 'sine', 0.07, t0, 9, 45);
+      scream(t0);
+      // Lotusflöte abwärts mit Vibrato (leiser, damit der Schrei durchkommt)
+      wobble(1500, 260, 0.6, 'sine', 0.035, t0 + 0.15, 9, 45);
       // Boing
       wobble(150, 120, 0.55, 'triangle', 0.13, t0 + 0.08, 16, 70);
       // Scheppern
       for (let i = 0; i < 7; i++) setTimeout(() => clank(0.5 + Math.random() * 0.5), 60 + i * 55 + Math.random() * 40);
       // Klingel: ding-ding
-      [0.75, 0.93].forEach(d => { bell(t0 + d); });
+      [1.0, 1.18].forEach(d => { bell(t0 + d); });
     },
     /** Ein Teil schlägt auf. */
     clonk(v, kind) {
