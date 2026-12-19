@@ -2,7 +2,8 @@
 // und ein Rollgeräusch (gefiltertes Rauschen), das mit dem Tempo lauter und heller wird. Stumm wird gespeichert.
 const Sound = (() => {
   const MUTE_KEY = 'downhill.mute';
-  let ctx = null, out = null, roll = null;
+  const MUSIC_GAIN = 0.55;   // Musik unter den Spielgeräuschen
+  let ctx = null, out = null, roll = null, music = null;
   let muted = localStorage.getItem(MUTE_KEY) === '1';
   const last = {};
 
@@ -14,6 +15,9 @@ const Sound = (() => {
       out = ctx.createDynamicsCompressor();
       out.threshold.value = -6; out.ratio.value = 12;
       out.connect(ctx.destination);
+      music = ctx.createGain();
+      music.gain.value = muted ? 0 : MUSIC_GAIN;
+      music.connect(out);
     }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
@@ -51,6 +55,49 @@ const Sound = (() => {
     src.start();
   }
 
+  /** Ton mit Gleiten und Vibrato (Frequenz-Modulation). */
+  function wobble(f0, f1, dur, type, vol, t0, rate, depth) {
+    const c = ensure();
+    if (!c) return;
+    const osc = c.createOscillator(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(f0, t0);
+    osc.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    lfo.frequency.value = rate; lg.gain.setValueAtTime(depth, t0); lg.gain.linearRampToValueAtTime(depth * 0.3, t0 + dur);
+    lfo.connect(lg).connect(osc.frequency);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g).connect(out);
+    osc.start(t0); lfo.start(t0); osc.stop(t0 + dur + 0.05); lfo.stop(t0 + dur + 0.05);
+  }
+  /** Metallisches Scheppern: kurzes Rauschen durch einen Bandpass. */
+  function clank(vol) {
+    const c = ensure();
+    if (!c) return;
+    const len = Math.round(c.sampleRate * 0.09), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 1500 + Math.random() * 3500; f.Q.value = 6; g.gain.value = vol;
+    src.connect(f).connect(g).connect(out);
+    src.start();
+    tone(700 + Math.random() * 900, 0.08, 'square', vol * 0.04);
+  }
+  /** Fahrradklingel. */
+  function bell(t0) {
+    const c = ensure();
+    if (!c) return;
+    for (const [f, v] of [[2300, 0.05], [3460, 0.025], [5100, 0.012]]) {
+      const o = c.createOscillator(), g = c.createGain();
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(v, t0 + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.5);
+      o.connect(g).connect(out);
+      o.start(t0); o.stop(t0 + 0.55);
+    }
+  }
+
   /** Dauerrauschen fürs Rollen (wird über setRoll laut/leise gestellt). */
   function ensureRoll() {
     const c = ensure();
@@ -70,7 +117,27 @@ const Sound = (() => {
   const play = {
     hop() { tone(300, 0.12, 'triangle', 0.05, 0, 520); },
     land(v) { if (limit('land', 120)) { noise(0.18, Math.min(0.5, 0.08 + v * 0.03), 500); tone(110, 0.12, 'sine', Math.min(0.12, v * 0.012), 0, 60); } },
-    crash() { noise(0.5, 0.5, 1200); tone(400, 0.5, 'sawtooth', 0.04, 0, 70); },
+    /** Sturz wie im Zeichentrick: Pfeife nach unten, Boing, Scheppern der Teile, zum Schluss die Fahrradklingel. */
+    crash() {
+      const c = ensure();
+      if (!c) return;
+      const t0 = c.currentTime;
+      // Lotusflöte abwärts mit Vibrato
+      wobble(1500, 260, 0.6, 'sine', 0.07, t0, 9, 45);
+      // Boing
+      wobble(150, 120, 0.55, 'triangle', 0.13, t0 + 0.08, 16, 70);
+      // Scheppern
+      for (let i = 0; i < 7; i++) setTimeout(() => clank(0.5 + Math.random() * 0.5), 60 + i * 55 + Math.random() * 40);
+      // Klingel: ding-ding
+      [0.75, 0.93].forEach(d => { bell(t0 + d); });
+    },
+    /** Ein Teil schlägt auf. */
+    clonk(v, kind) {
+      if (!limit('clonk', 70)) return;
+      if (kind === 'head') tone(520 + Math.random() * 80, 0.12, 'triangle', Math.min(0.07, 0.02 + v * 0.006), 0, 380);
+      else if (kind === 'wheel') tone(260, 0.1, 'square', Math.min(0.04, 0.01 + v * 0.004), 0, 180);
+      else clank(Math.min(0.6, 0.15 + v * 0.05));
+    },
     cp() { [784, 1175].forEach((f, i) => tone(f, 0.14, 'triangle', 0.06, i * 0.07)); },
     finish() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.16, 'square', 0.04, i * 0.08)); },
     count: (go = false) => tone(go ? 880 : 440, go ? 0.35 : 0.12, 'square', 0.05),
@@ -90,12 +157,16 @@ const Sound = (() => {
   return {
     play, setRoll,
     unlock: ensure,
+    ctx: getCtx,
+    musicOut: () => (getCtx(), music),
+    musicLevel: () => (muted ? 0 : MUSIC_GAIN),
     get muted() { return muted; },
     toggle() {
       muted = !muted;
       localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
       if (!muted) ensure();
       else if (roll) roll.g.gain.value = 0;
+      if (music) music.gain.setTargetAtTime(muted ? 0 : MUSIC_GAIN, ctx.currentTime, 0.02);
       return muted;
     },
   };

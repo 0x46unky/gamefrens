@@ -22,8 +22,10 @@ const Engine = (() => {
     hop: 5.4,           // Hüpfer
     hopBuffer: 0.16,    // so lange wirkt ein zu früh gedrückter Hüpfer nach
     hopCd: 0.35,
-    crashTime: 1.1,
+    crashTime: 2.2,
     headR: 0.22,
+    edgeNx: -0.72,      // Kante: Stoß kommt fast waagerecht von vorn …
+    edgeV: 3.2,         // … mit mindestens dieser Geschwindigkeit (m/s)
     susp: 0.45,         // Federung (Anteil der Drehung bei Stößen an den Rädern)
   };
   // Punkte am Rad (x längs, y hoch, Mitte zwischen den Naben); Kopf ist kein Stoßkörper, berührt er den Boden: Sturz
@@ -116,12 +118,18 @@ const Engine = (() => {
     if (b.crash > 0 || g.phase !== 'play') return;
     b.crash = P.crashTime;
     g.crashes++;
-    g.events.push({ type: 'crash', kind, x: b.x, y: b.y });
+    g.events.push({ type: 'crash', kind, x: b.x, y: b.y, a: b.a, vx: b.vx, vy: b.vy, w: b.w, spin: b.spin, crank: b.crank });
   }
 
   function step(g, inp) {
     const b = g.bike, dt = P.dt, tr = g.track;
     b.px = b.x; b.py = b.y; b.pa = b.a; b.pspin = b.spin;
+    // Sturz: Fahrer und Rad fliegen als Einzelteile (nur in der Darstellung), danach geht es am Fähnchen weiter
+    if (b.crash > 0) {
+      b.crash -= dt;
+      if (b.crash <= 0) respawn(g);
+      return;
+    }
     const live = b.crash <= 0 && g.phase === 'play';
     if (inp.hop) b.hopQ = P.hopBuffer;
     let c = Math.cos(b.a), s = Math.sin(b.a);
@@ -162,7 +170,7 @@ const Engine = (() => {
     b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.w * dt;
 
     // Stöße gegen den Boden
-    let cR = false, cF = false, impact = 0;
+    let cR = false, cF = false, impact = 0, edge = false;
     for (let it = 0; it < 3; it++) {
       for (const col of COL) {
         c = Math.cos(b.a); s = Math.sin(b.a);
@@ -178,6 +186,8 @@ const Engine = (() => {
         const J = pen * 0.8 / inv;
         b.x += nx * J; b.y += ny * J; b.a += rn * J / P.inertia;
         const vcx = b.vx - b.w * ry, vcy = b.vy + b.w * rx, vn = vcx * nx + vcy * ny;
+        // gegen eine Kante geprallt (Stamm, Felsblock, Stufe, Wand nach zu kurzem Sprung): Sturz
+        if (it === 0 && col.wheel >= 0 && nx < P.edgeNx && vn < -P.edgeV) edge = true;
         if (vn < 0) {
           const j = -(1 + P.rest) * vn / inv;
           b.vx += nx * j; b.vy += ny * j; b.w += rn * j / P.inertia;
@@ -197,12 +207,8 @@ const Engine = (() => {
     else b.spin -= 0.6 * vt2 / P.r * dt;   // in der Luft drehen die Räder langsam aus
     if (b.pedal) b.crank -= 9 * dt;
 
-    if (b.crash > 0) {
-      b.crash -= dt;
-      if (b.crash <= 0) respawn(g);
-      return;
-    }
     if (g.phase !== 'play') return;
+    if (edge) { crash(g, 'edge'); return; }
     // Sturz: Kopf am Boden, in einen Abgrund gefallen oder aus der Welt
     const hx = b.x + c * HEAD[0] - s * HEAD[1], hy = b.y + s * HEAD[0] + c * HEAD[1];
     const ph = probe(tr, hx, hy, 0.8);
@@ -264,8 +270,10 @@ const Engine = (() => {
     if (onG) {
       const lip = tr.lips.find(l => l.x > b.x && l.x < b.x + 1.2);
       if (lip && b.x > lip.x - 0.75) inp.hop = true;
-      const up = tr.ups.find(u => u.x > b.x + P.half && u.x < b.x + P.half + 1.3);
-      if (up) inp.hop = true;
+      // vor Stamm, Felsblock und Stufe so hüpfen, dass beide Räder drüber sind
+      const fx = b.x + P.half, v = Math.max(4, b.vx), lead = Math.max(0.9, 0.22 * v);
+      const hp = tr.hops.find(o => o.x > fx && o.x < fx + lead + 0.4);
+      if (hp && hp.x - fx < lead) inp.hop = true;
       // Nase nicht zu weit hoch / runter gegenüber dem Hang
       const err = Math.atan(T.slopeAt(tr, b.x, 1)) - b.a;
       inp.lean = clamp(err * 2, -1, 1) * 0.5;

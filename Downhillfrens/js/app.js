@@ -1,9 +1,9 @@
 // Verbindet alles: Menü mit Demo-Fahrt, Streckenwahl, Countdown, Spielschleife, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 1; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 2; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
-  const BEST_KEY = 'downhill.best';     // { strecke: { t: Sekunden, splits: [...] } }
+  const BEST_KEY = 'downhill.best2';    // { 'strecke.rN': { t: Sekunden, splits: [...], crashes } } – je Fassung der Strecke
   const SETUP_KEY = 'downhill.setup';
 
   // ---------- Sprache ----------
@@ -18,6 +18,9 @@
     showSetup();
     if (!$('ov-tracks').classList.contains('hidden')) renderTracks();
     if (resultShown) renderResult();
+    if (!$('ov-board').classList.contains('hidden')) loadBoard();
+    renderAccount();
+    showMusic();
   }
   document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
     lang = b.dataset.lang;
@@ -36,7 +39,17 @@
   if (!TRACKS.DEFS.some(d => d.id === setup.track)) setup.track = TRACKS.DEFS[0].id;
   const saveSetup = () => localStorage.setItem(SETUP_KEY, JSON.stringify(setup));
   const readBest = () => { try { return JSON.parse(localStorage.getItem(BEST_KEY)) || {}; } catch (_) { return {}; } };
-  const bestOf = id => readBest()[id] || null;
+  const revOf = id => TRACKS.byId(id).rev || 1;
+  const bkey = id => `${id}.r${revOf(id)}`;
+  /** Bestfahrt auf diesem Gerät (mit Zwischenzeiten). */
+  const bestOf = id => readBest()[bkey(id)] || null;
+  /** Angezeigte Bestzeit: beste aus diesem Browser und vom Server (andere Geräte, mit 📱/🖥️ dahinter). */
+  function shownBest(id) {
+    const loc = bestOf(id), on = Online.bestAll(id, revOf(id));
+    if (on && (!loc || on.ms / 1000 < loc.t - 0.005)) return { t: on.ms / 1000, d: on.d };
+    return loc ? { t: loc.t } : null;
+  }
+  const fmtBest = b => fmtTime(b.t) + (b.d && b.d !== Online.device ? (b.d === 'mobile' ? ' 📱' : ' 🖥️') : '');
 
   function fmtTime(sec) {
     const m = Math.floor(sec / 60), r = Math.floor((sec - m * 60) * 100) / 100;
@@ -47,13 +60,13 @@
   const levelName = lv => t('levels').split('|')[lv - 1] || '';
 
   function showSetup() {
-    const def = TRACKS.byId(setup.track), b = bestOf(def.id);
+    const def = TRACKS.byId(setup.track), b = shownBest(def.id);
     $('track-name').textContent = trackName(def);
-    $('menu-best').textContent = b ? fmtTime(b.t) : '–';
+    $('menu-best').textContent = b ? fmtBest(b) : '–';
   }
 
   // ---------- Overlays ----------
-  const overlays = ['ov-menu', 'ov-tracks', 'ov-pause', 'ov-over'];
+  const overlays = ['ov-menu', 'ov-tracks', 'ov-pause', 'ov-over', 'ov-board'];
   function show(id) { overlays.forEach(o => $(o).classList.toggle('hidden', o !== id)); }
   let toastTimer = 0;
   function toast(msg, kind = '') {
@@ -63,6 +76,15 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { el.className = 'toast'; }, 1800);
   }
+
+  // ---------- Musik an/aus (Menü und Pause) ----------
+  const showMusic = () => document.querySelectorAll('[data-music]').forEach(b => b.classList.toggle('active', (b.dataset.music === 'on') === Music.enabled));
+  document.querySelectorAll('[data-music]').forEach(b => b.addEventListener('click', () => {
+    Music.enabled = b.dataset.music === 'on';
+    showMusic();
+    // im laufenden Rennen sofort an (pausiert, bis es weitergeht) bzw. aus
+    if (Music.enabled && game && !demo && game.phase === 'play' && !resultShown) { Music.start(game.trackId); Music.pause(paused); }
+  }));
 
   // ---------- Darstellung ----------
   const field = $('field');
@@ -93,6 +115,7 @@
   function startGame(trackId = setup.track) {
     if (!glOk) return;
     Sound.unlock();
+    Music.stop();
     setup.track = trackId; saveSetup();
     game = Engine.create({ trackId });
     Render.setTrack(game.track); Render.snap();
@@ -115,6 +138,7 @@
     $('count').classList.add('hidden');
     $('hud-delta').classList.add('hidden');
     Sound.setRoll(0, false, false);
+    Music.stop();
     leaveGameScreen();
     showSetup();
     show('ov-menu');
@@ -125,6 +149,7 @@
   function setPause(on) {
     if (demo || !game || resultShown) return;
     paused = on;
+    Music.pause(on);
     show(on ? 'ov-pause' : null);
     Input.reset();
     if (on) Sound.setRoll(0, false, false);
@@ -133,8 +158,8 @@
   function checkRotate() {
     const need = isTouch && portrait() && !demo && !resultShown;
     $('ov-rotate').classList.toggle('hidden', !need);
-    if (need && !paused) { paused = true; rotatePaused = true; Input.reset(); }
-    if (!need && rotatePaused) { rotatePaused = false; if ($('ov-pause').classList.contains('hidden')) paused = false; }
+    if (need && !paused) { paused = true; rotatePaused = true; Input.reset(); Music.pause(true); }
+    if (!need && rotatePaused) { rotatePaused = false; if ($('ov-pause').classList.contains('hidden')) { paused = false; Music.pause(false); } }
   }
 
   // ---------- Vollbild (wie Ballerfrens) ----------
@@ -192,11 +217,12 @@
         const el = $('count');
         el.textContent = t('go'); el.classList.remove('hidden');
         Sound.play.count(true);
+        Music.start(game.trackId);
         setTimeout(() => { if (game && game.phase !== 'count') el.classList.add('hidden'); }, 700);
       } else if (e.type === 'hop') Sound.play.hop();
       else if (e.type === 'crash') {
         Sound.play.crash();
-        toast(t(e.kind === 'fall' ? 'crashFall' : e.kind === 'flip' ? 'crashFlip' : 'crashHead'), 'bad');
+        toast(t({ fall: 'crashFall', flip: 'crashFlip', edge: 'crashEdge' }[e.kind] || 'crashHead'), 'bad');
       } else if (e.type === 'cp') {
         Sound.play.cp();
         toast(t('cpToast', { n: e.n, time: fmtTime(e.time) }), 'good');
@@ -209,15 +235,17 @@
   let lastResult = null;
   function finish() {
     Sound.play.finish();
-    const all = readBest(), old = all[game.trackId];
-    const isBest = !old || game.finish < old.t;
-    if (isBest) {
-      all[game.trackId] = { t: game.finish, splits: game.splits.slice() };
+    Music.finish();
+    const all = readBest(), k = bkey(game.trackId), oldLoc = all[k], shown = shownBest(game.trackId);
+    if (!oldLoc || game.finish < oldLoc.t) {
+      all[k] = { t: game.finish, splits: game.splits.slice(), crashes: game.crashes };
       localStorage.setItem(BEST_KEY, JSON.stringify(all));
-      if (old) Sound.play.best();
     }
-    if (old) showDelta(game.finish - old.t);
-    lastResult = { track: game.trackId, time: game.finish, crashes: game.crashes, isBest, old: old ? old.t : null };
+    const isBest = !shown || game.finish < shown.t;
+    if (isBest && shown) Sound.play.best();
+    if (shown) showDelta(game.finish - shown.t);
+    lastResult = { track: game.trackId, time: game.finish, crashes: game.crashes, isBest, old: shown ? shown.t : null, online: '' };
+    reportOnline(lastResult);
     resultShown = true;
     setTimeout(() => {
       if (!resultShown || demo) return;
@@ -234,6 +262,7 @@
     $('over-best').classList.toggle('hidden', !r.isBest);
     $('over-line').textContent = r.old != null && !r.isBest ? t('bestTime', { time: fmtTime(r.old) }) : '';
     $('over-crashes').textContent = r.crashes === 0 ? t('crashes0') : r.crashes === 1 ? t('crashes1') : t('crashesN', { n: r.crashes });
+    $('over-online').textContent = r.online;
     const k = TRACKS.DEFS.findIndex(d => d.id === r.track);
     $('btn-next').classList.toggle('hidden', k >= TRACKS.DEFS.length - 1);
   }
@@ -277,7 +306,7 @@
     const list = $('track-list');
     list.innerHTML = '';
     TRACKS.DEFS.forEach((def, k) => {
-      const tr = TRACKS.get(def.id), th = tr.theme, b = bestOf(def.id);
+      const tr = TRACKS.get(def.id), th = tr.theme;
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'track-card' + (def.id === setup.track ? ' chosen' : '');
@@ -304,7 +333,8 @@
       info.querySelector('.tc-name').textContent = trackName(def);
       info.querySelector('.tc-lvl').textContent = levelName(def.level);
       info.querySelector('.tc-meta').textContent = `${t('len', { n: Math.round(tr.finishX - tr.startX) })} · ${t('drop', { n: Math.round(tr.maxY - tr.minY) })}`;
-      info.querySelector('.tc-best').textContent = b ? '⏱ ' + fmtTime(b.t) : t('noBest');
+      const sb = shownBest(def.id);
+      info.querySelector('.tc-best').textContent = sb ? '⏱ ' + fmtBest(sb) : t('noBest');
       card.append(view, info);
       card.addEventListener('click', () => {
         setup.track = def.id; saveSetup();
@@ -337,8 +367,12 @@
     if (e.code === 'KeyR' && !e.repeat && document.body.classList.contains('playing')) restart();
   });
   $('btn-mute').addEventListener('click', () => { $('btn-mute').textContent = Sound.toggle() ? '🔇' : '🔊'; });
+  // Teile, die beim Sturz aufschlagen, machen „klonk“
+  Render.hooks.bounce = (v, kind) => { if (!demo) Sound.play.clonk(v, kind); };
   $('btn-mute').textContent = Sound.muted ? '🔇' : '🔊';
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { setPause(true); Sound.setRoll(0, false, false); } });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { setPause(true); Sound.setRoll(0, false, false); Music.pause(true); }
+  });
 
   Input.init({
     padL: $('pad-left'), padR: $('pad-right'),
@@ -348,10 +382,142 @@
   // für Tests im Browser (nur lesen)
   window.Downhillfrens = { get game() { return game; }, get demo() { return demo; } };
 
+  // ---------- Online-Bestenliste (Supabase, siehe js/online.js) ----------
+  /** Zielzeit melden und den Platz im Ergebnis zeigen. */
+  async function reportOnline(r) {
+    if (!Online.getPlayer()) { r.online = t('onlineNo'); renderResult(); return; }
+    Online.submit(r.track, revOf(r.track), r.time, r.crashes);
+    const ok = await Online.flush().catch(() => false);
+    if (!ok) { r.online = t('onlineOff'); if (lastResult === r) renderResult(); return; }
+    try {
+      const me = await Online.myRank(r.track, revOf(r.track));
+      if (me) r.online = t('onlineRank', { r: me.rank, n: me.total }) + (me.time_ms / 1000 < r.time - 0.005 ? ' · ' + t('onlineSlower', { time: fmtTime(me.time_ms / 1000) }) : '');
+    } catch (_) { r.online = t('onlineOff'); }
+    Online.syncBest().then(ch => { if (ch) showSetup(); }).catch(() => {});
+    if (lastResult === r && resultShown) renderResult();
+  }
+  /** Bestfahrten aus dem Browser nachmelden, die dem Server fehlen (z. B. als Gast gefahren). */
+  function submitLocalBests() {
+    const all = readBest();
+    for (const def of TRACKS.DEFS) { const b = all[bkey(def.id)]; if (b) Online.submit(def.id, revOf(def.id), b.t, b.crashes || 0); }
+    Online.flush().catch(() => {});
+  }
+  function syncBest() {
+    if (!Online.getPlayer()) return;
+    Online.syncBest().then(ch => { submitLocalBests(); if (ch) showSetup(); }).catch(() => {});
+  }
+
+  const board = { track: setup.track, from: 'ov-menu' };
+  function openBoard() {
+    if (!demo && !paused && !resultShown) setPause(true);
+    board.from = ['ov-menu', 'ov-pause', 'ov-over', 'ov-tracks'].find(o => !$(o).classList.contains('hidden')) || 'ov-menu';
+    board.track = game && !demo ? game.trackId : setup.track;
+    show('ov-board');
+    loadBoard();
+  }
+  let boardReq = 0;
+  async function loadBoard() {
+    const def = TRACKS.byId(board.track), rev = revOf(def.id), req = ++boardReq;
+    $('board-track').textContent = `${TRACKS.DEFS.indexOf(def) + 1}. ${trackName(def)}`;
+    $('board-level').textContent = levelName(def.level);
+    const list = $('board-list');
+    list.innerHTML = `<li class="info">${t('boardLoading')}</li>`;
+    $('board-me').textContent = '';
+    try {
+      const [rows, me] = await Promise.all([Online.leaderboard(def.id, rev, 30), Online.myRank(def.id, rev).catch(() => null)]);
+      if (req !== boardReq) return;
+      list.innerHTML = '';
+      if (!rows || !rows.length) list.innerHTML = `<li class="info">${t('boardEmpty')}</li>`;
+      const myName = (Online.getPlayer() || {}).name;
+      (rows || []).forEach((r, i) => {
+        const li = document.createElement('li');
+        if (r.name === myName) li.className = 'me';
+        li.innerHTML = '<span class="pl"></span><span class="dev"></span><span class="nm"></span><span class="sub"></span><span class="tm"></span>';
+        li.querySelector('.pl').textContent = `${i + 1}.`;
+        li.querySelector('.dev').textContent = r.device === 'mobile' ? '📱' : '🖥️';
+        li.querySelector('.dev').title = t(r.device === 'mobile' ? 'devMobile' : 'devPc');
+        li.querySelector('.nm').textContent = r.name;
+        li.querySelector('.sub').textContent = r.crashes ? t('crashShort', { n: r.crashes }) : '';
+        li.querySelector('.tm').textContent = fmtTime(r.time_ms / 1000);
+        list.appendChild(li);
+      });
+      $('board-me').textContent = Online.getPlayer() ? (me ? t('myRank', { r: me.rank, n: me.total, time: fmtTime(me.time_ms / 1000) }) : t('myNone')) : '';
+    } catch (_) {
+      if (req === boardReq) list.innerHTML = `<li class="info">${t('boardErr')}</li>`;
+    }
+  }
+  function closeBoard() { show(board.from); }
+  $('btn-board').addEventListener('click', openBoard);
+  $('btn-board-top').addEventListener('click', openBoard);
+  $('btn-board-back').addEventListener('click', closeBoard);
+  document.querySelectorAll('[data-board-step]').forEach(b => b.addEventListener('click', () => {
+    const n = TRACKS.DEFS.length, k = TRACKS.DEFS.findIndex(d => d.id === board.track);
+    board.track = TRACKS.DEFS[(k + Number(b.dataset.boardStep) + n) % n].id;
+    loadBoard();
+  }));
+
+  // ---------- Spieler (Vorlage Snekfrens; ein Profil für alle Gamefrens-Spiele) ----------
+  function renderAccount() {
+    const p = Online.getPlayer();
+    $('player-name').textContent = p ? p.name : t('guest');
+    $('board-account').textContent = p ? '' : t('boardGuest');
+  }
+  function accountChanged() {
+    renderAccount();
+    if (!$('ov-board').classList.contains('hidden')) loadBoard();
+    showSetup();
+  }
+  const dlgPlayer = $('dlg-player');
+  function openPlayerDialog() {
+    if (!demo && !paused && !resultShown) setPause(true);
+    const p = Online.getPlayer();
+    $('player-error').textContent = '';
+    $('player-current').classList.toggle('hidden', !p);
+    if (p) { $('player-current-name').textContent = p.name; $('player-code').value = p.id; }
+    $('input-player-name').value = '';
+    $('input-code').value = '';
+    dlgPlayer.showModal();
+  }
+  function errorText(err) {
+    if (/name_taken|duplicate/i.test(err.message)) return t('errTaken');
+    if (/players_name_check|check constraint/i.test(err.message)) return t('errName');
+    if (/unknown_code|invalid input syntax/i.test(err.message)) return t('errCode');
+    return t('errNetwork');
+  }
+  function loggedIn(p) {
+    dlgPlayer.close();
+    syncBest();
+    accountChanged();
+    toast(t('welcome') + p.name, 'good');
+  }
+  $('btn-player').addEventListener('click', openPlayerDialog);
+  $('form-register').addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = $('input-player-name').value.trim();
+    if (name.length < 2 || name.length > 20) { $('player-error').textContent = t('errName'); return; }
+    try { loggedIn(await Online.register(name)); } catch (err) { $('player-error').textContent = errorText(err); }
+  });
+  $('form-login').addEventListener('submit', async e => {
+    e.preventDefault();
+    const code = $('input-code').value.trim();
+    if (!code) return;
+    try { loggedIn(await Online.login(code)); } catch (err) { $('player-error').textContent = errorText(err); }
+  });
+  $('btn-logout').addEventListener('click', () => { Online.clearPlayer(); dlgPlayer.close(); accountChanged(); });
+  $('btn-copy-code').addEventListener('click', async () => {
+    const p = Online.getPlayer();
+    try { await navigator.clipboard.writeText(p.id); $('btn-copy-code').textContent = t('codeCopied'); } catch (_) { $('player-code').select(); }
+    setTimeout(() => { $('btn-copy-code').textContent = t('copy'); }, 1500);
+  });
+  // in einem anderen Tab (anderes Spiel) an- oder abgemeldet
+  window.addEventListener('storage', e => { if (e.key === 'frens.player') { syncBest(); accountChanged(); } });
+
   $('footer').textContent = `Schmidtis Downhillfrens v${APP_VERSION}`;
   showFsButton();
   applyLang();
   newDemo();
   resize();
+  Online.flush().catch(() => {});
+  syncBest();
   requestAnimationFrame(loop);
 })();

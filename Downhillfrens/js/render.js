@@ -165,8 +165,8 @@ const Render = (() => {
 
     // Geländehöhe einer Band-Kante an Punkt i eines Stücks
     const pieceData = track.pieces.map(p => {
-      const n = p.xs.length, xs = [], ys = [];
-      for (let i = 1; i < n - 1; i++) { xs.push(p.xs[i]); ys.push(p.ys[i]); }
+      const n = p.xs.length, xs = [], ys = [], bs = [];
+      for (let i = 1; i < n - 1; i++) { xs.push(p.xs[i]); ys.push(p.ys[i]); bs.push(p.bs[i]); }
       // geglättete Höhe (±5 m) für die Hänge dahinter
       const sm = ys.map((_, i) => {
         let s = 0, c = 0;
@@ -174,11 +174,12 @@ const Render = (() => {
         for (let j = i + 1; j < xs.length && xs[j] - xs[i] < 5; j++) { s += ys[j]; c++; }
         return s / c;
       });
-      return { xs, ys, sm };
+      return { xs, ys, bs, sm };
     });
-    const bandY = (pd, i, b) => {
-      const x = pd.xs[i];
-      return pd.ys[i] + (pd.sm[i] - pd.ys[i]) * b.sm + b.off((f, k) => noise(x, f, k));
+    // Höhe einer Band-Kante: der Weg (trail) trägt die Hindernisse, die Wiese daneben nur die Grundlinie
+    const bandY = (pd, i, b, trail = false) => {
+      const x = pd.xs[i], y0 = trail ? pd.ys[i] : pd.bs[i];
+      return y0 + (pd.sm[i] - y0) * b.sm + b.off((f, k) => noise(x, f, k));
     };
     const bandCol = (b, x, y, z) => shade(C[b.col], 0.95 + 0.07 * hash(Math.round(x * 0.7) + z));
 
@@ -195,7 +196,12 @@ const Render = (() => {
           const i = idx[m], j = idx[m + 1];
           const xi = pd.xs[i], xj = pd.xs[j];
           const c = bandCol(k === 1 ? { col: 'trail' } : b0.col === 'hill' || k >= 3 ? { col: 'hill' } : { col: 'grass' }, xi, 0, k);
-          main.quad([xi, bandY(pd, i, b0), b0.z], [xj, bandY(pd, j, b0), b0.z], [xj, bandY(pd, j, b1), b1.z], [xi, bandY(pd, i, b1), b1.z], c);
+          const tr = k === 1;
+          main.quad([xi, bandY(pd, i, b0, tr), b0.z], [xj, bandY(pd, j, b0, tr), b0.z], [xj, bandY(pd, j, b1, tr), b1.z], [xi, bandY(pd, i, b1, tr), b1.z], c);
+          // Seitenwand des Wegs, wo ein Hindernis ihn anhebt
+          if (tr && (pd.ys[i] - pd.bs[i] > 0.01 || pd.ys[j] - pd.bs[j] > 0.01)) {
+            for (const z of [b0.z, b1.z]) main.quad([xi, pd.bs[i], z], [xj, pd.bs[j], z], [xj, pd.ys[j], z], [xi, pd.ys[i], z], shade(C.trail, 0.75));
+          }
         }
       }
       // vordere Schnittkante: Erdschichten
@@ -304,6 +310,20 @@ const Render = (() => {
       if (d.type === 'rock') {
         const c = shade(rgb(th.props === 'cactus' ? '#b07a5a' : th.props === 'dead' ? '#4a3a3a' : '#8f8a99'), 0.85 + d.seed * 0.3);
         main.blob(d.x, d.y - 0.05, 0, d.r * 1.4, d.r * 0.75, 1.5, c, R, 0.25);
+      } else if (d.type === 'tree') {
+        // großer Stamm quer über den Weg, mit Aststummeln und hellen Schnittflächen
+        const bark = rgb(th.props === 'dead' ? '#3a2a26' : '#5a3b26'), wood = rgb('#e0bc8a');
+        main.cyl(d.x, d.y, -2.3, d.r, 4.6, bark, 11, 'z', wood);
+        main.cyl(d.x, d.y, -2.3, d.r * 0.98, 0.0001, wood, 11, 'z', wood);
+        main.cyl(d.x, d.y, -2.3, d.r * 0.5, 4.61, shade(wood, 0.8), 9, 'z', shade(wood, 0.85));
+        main.box(d.x - 0.05, d.y + d.r * 0.6, -1.2, d.x + 0.05, d.y + d.r + 0.35, -1.1, bark);
+        main.box(d.x - 0.04, d.y + d.r * 0.5, 1.0, d.x + 0.25, d.y + d.r * 0.6, 1.1, bark);
+        if (th.snow) main.blob(d.x, d.y + d.r * 0.95, 0, d.r * 0.8, 0.08, 2.1, rgb('#f6f9ff'), R, 0.05);
+      } else if (d.type === 'boulder') {
+        const c = shade(rgb(th.props === 'cactus' ? '#a8684a' : th.props === 'dead' ? '#3e3232' : '#7e7a8a'), 0.85 + d.seed * 0.3);
+        main.blob(d.x, d.y - 0.05, 0, d.w, d.h * 1.08, 1.9, c, R, 0.12);
+        main.blob(d.x + d.w * 0.3, d.y + d.h * 0.5, -0.9, d.w * 0.5, d.h * 0.6, 0.6, shade(c, 0.9), R, 0.2);
+        if (th.snow) main.blob(d.x + d.w * 0.15, d.y + d.h * 0.95, 0, d.w * 0.6, 0.1, 1.6, rgb('#f6f9ff'), R, 0.05);
       } else if (d.type === 'log') {
         const bark = rgb('#6a4a30'), wood = rgb('#d8b080');
         main.cyl(d.x, d.y, -1.9, d.r, 3.8, bark, 9, 'z', wood);
@@ -409,6 +429,7 @@ const Render = (() => {
     scene = buildScene(track);
     profileCanvas = buildProfile(track);
     parts = [];
+    debris = [];
     cam.snap = true;
   }
 
@@ -422,15 +443,25 @@ const Render = (() => {
     GL.draw(gl, m);
   }
 
+  // Beim Sturz wird das Rad nicht gezeichnet, sondern in Einzelteile zerlegt: drawBike schreibt dann seine Teile hierhin
+  let capture = null, capGroup = 0;
   /** Quader zwischen zwei Punkten p, q (3D), Dicke t. */
   function limb(p, q, t, col, tz = t) {
+    if (capture) { capture.push({ k: 'limb', p, q, t, col, tz, grp: capGroup }); return; }
     const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], L = Math.hypot(dx, dy, dz) || 1e-4;
     const pl = Math.hypot(dx, dy), mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2];
     // quer zur Bildebene (Lenker): Dicke in y und x
     if (pl < 1e-3) { drawMesh(unit.cube, M4.basis(mid, [dx, dy, dz], [0, t, 0], [tz, 0, 0]), col); return; }
     drawMesh(unit.cube, M4.basis(mid, [dx, dy, dz], [-dy / pl * t, dx / pl * t, 0], [0, 0, tz]), col);
   }
-  const ball = (p, r, col, sy = r, sz = r) => drawMesh(unit.sph, M4.scaleAt(p, r, sy, sz), col);
+  const ball = (p, r, col, sy = r, sz = r) => {
+    if (capture) { capture.push({ k: 'ball', p, r, col, sy, sz, grp: capGroup }); return; }
+    drawMesh(unit.sph, M4.scaleAt(p, r, sy, sz), col);
+  };
+  const wheelAt = (p, ang) => {
+    if (capture) { capture.push({ k: 'wheel', p, ang, grp: 0 }); return; }
+    drawMesh(unit.wheel, M4.basis(p, [Math.cos(ang), Math.sin(ang), 0], [-Math.sin(ang), Math.cos(ang), 0], [0, 0, 1]));
+  };
 
   /** Zweigelenk (Knie/Ellbogen): Punkt zwischen a und b mit Gliedlängen l1, l2, nach „bend“ abgeknickt. */
   function joint(a, b, l1, l2, bend) {
@@ -450,8 +481,7 @@ const Render = (() => {
     const W3 = (lx, ly, z = 0) => [v.x + c * lx - s * ly, v.y + s * lx + c * ly, z];
     // Räder
     for (const hx of [-0.55, 0.55]) {
-      const p = W3(hx, 0), ang = v.spin;
-      drawMesh(unit.wheel, M4.basis(p, [Math.cos(ang), Math.sin(ang), 0], [-Math.sin(ang), Math.cos(ang), 0], [0, 0, 1]));
+      wheelAt(W3(hx, 0), v.spin);
     }
     // Rahmen
     const RH = [-0.55, 0], FH = [0.55, 0], BB = [-0.04, -0.04], ST = [-0.2, 0.6], HT = [0.36, 0.6], HB = [0.42, 0.4], BAR = [0.3, 0.84];
@@ -491,6 +521,7 @@ const Render = (() => {
       limb(P(SH, z), P(el, z * 1.2), 0.08, COL.jersey, 0.08);
       limb(P(el, z * 1.2), P(BAR, z * 1.5), 0.065, COL.skin, 0.07);
     }
+    capGroup = 1;   // Kopf mit Helm und Augen bleibt beim Sturz ein Stück
     const hp = P(HEAD);
     ball(hp, 0.2, COL.skin);
     ball(P([HEAD[0] - 0.03, HEAD[1] + 0.07]), 0.225, COL.helmet, 0.17, 0.215);
@@ -501,6 +532,89 @@ const Render = (() => {
       const ep = P([HEAD[0] + ex, HEAD[1] + 0.01], ez);
       ball(ep, 0.075, COL.white, 0.085, 0.06);
       ball(P([HEAD[0] + ex + 0.04, HEAD[1] + 0.01 + look], ez + 0.035), 0.038, COL.pupil, 0.045, 0.03);
+    }
+    capGroup = 0;
+  }
+
+  // ---------- Sturz: Fahrer und Rad fliegen auseinander ----------
+  let debris = [], debrisT = 0;
+  const hooks = { bounce: null };
+  function explode(e) {
+    capture = [];
+    capGroup = 0;
+    drawBike({ x: e.x, y: e.y, a: e.a, spin: e.spin || 0, crank: e.crank || 0, lean: 0, brake: false, vx: e.vx, vy: e.vy });
+    const prims = capture;
+    capture = null;
+    debris = [];
+    debrisT = 0;
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const add = (cx, cy, cz, list, r, kind) => {
+      // Fahrer fliegt über den Lenker nach vorn, Rad- und Rahmenteile platzen in alle Richtungen
+      const rider = kind === 'rider' || kind === 'head';
+      debris.push({
+        x: cx, y: cy, z: cz, list, r, kind,
+        vx: e.vx * (rider ? 0.85 : 0.55) + rnd(-2.5, 2.5) + (rider ? 2 : 0), vy: Math.max(e.vy, 0) * 0.5 + rnd(2, rider ? 7 : 6),
+        vz: rnd(-2.2, 2.2), a: 0, w: rnd(-14, 14), rest: 0,
+      });
+    };
+    const head = prims.filter(q => q.grp === 1);
+    if (head.length) { const c = head[0].p; add(c[0], c[1], c[2], head, 0.24, 'head'); }
+    for (const q of prims) {
+      if (q.grp === 1) continue;
+      if (q.k === 'wheel') add(q.p[0], q.p[1], q.p[2], [q], 0.36, 'wheel');
+      else if (q.k === 'limb') {
+        const c = [(q.p[0] + q.q[0]) / 2, (q.p[1] + q.q[1]) / 2, (q.p[2] + q.q[2]) / 2];
+        const len = Math.hypot(q.q[0] - q.p[0], q.q[1] - q.p[1]);
+        const rider = q.col === COL.jersey || q.col === COL.pants || q.col === COL.skin || q.col === COL.shoe;
+        add(c[0], c[1], c[2], [q], Math.max(0.06, Math.min(0.3, len * 0.4)), rider ? 'rider' : 'part');
+      } else add(q.p[0], q.p[1], q.p[2], [q], q.r, 'part');
+    }
+    // Teile relativ zu ihrer Mitte speichern
+    for (const d of debris) {
+      d.list = d.list.map(q => {
+        const o = { ...q };
+        const rel = pt => [pt[0] - d.x, pt[1] - d.y, pt[2] - d.z];
+        o.p = rel(q.p);
+        if (q.q) o.q = rel(q.q);
+        return o;
+      });
+    }
+  }
+  function stepDebris(dt) {
+    if (!debris.length || dt <= 0) return;
+    debrisT += dt;
+    const tr = scene.track;
+    for (const d of debris) {
+      d.vy -= 18 * dt;
+      d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; d.a += d.w * dt;
+      d.vz *= 1 - 1.5 * dt;
+      const gy = TRACKS.groundAt(tr, d.x);
+      if (gy != null && d.y - d.r < gy && d.y > gy - 1.5) {
+        d.y = gy + d.r;
+        if (d.vy < -1.5 && hooks.bounce && d.rest < 3) hooks.bounce(-d.vy, d.kind);
+        if (d.vy < 0) { d.vy = -d.vy * (d.kind === 'wheel' ? 0.55 : 0.35); d.rest++; }
+        d.vx *= d.kind === 'wheel' ? 0.92 : 0.7;
+        d.w = d.kind === 'wheel' ? -d.vx / d.r : d.w * 0.6;
+      }
+    }
+  }
+  function drawDebris(time) {
+    for (const d of debris) {
+      const c = Math.cos(d.a), s = Math.sin(d.a);
+      const T = p => [d.x + c * p[0] - s * p[1], d.y + s * p[0] + c * p[1], d.z + p[2]];
+      for (const q of d.list) {
+        if (q.k === 'wheel') wheelAt(T(q.p), q.ang + d.a);
+        else if (q.k === 'limb') limb(T(q.p), T(q.q), q.t, q.col, q.tz);
+        else ball(T(q.p), q.r, q.col, q.sy, q.sz);
+      }
+      // Sternchen um den Kopf
+      if (d.kind === 'head') {
+        for (let i = 0; i < 4; i++) {
+          const ang = time * 5 + i * Math.PI / 2, sz = 0.07;
+          drawMesh(unit.cube, M4.basis([d.x + Math.cos(ang) * 0.38, d.y + 0.32 + Math.sin(ang * 2) * 0.05, d.z + Math.sin(ang) * 0.38],
+            [Math.cos(time * 9) * sz, Math.sin(time * 9) * sz, 0], [-Math.sin(time * 9) * sz, Math.cos(time * 9) * sz, 0], [0, 0, sz]), rgb('#f4b942'), 1);
+        }
+      }
     }
   }
 
@@ -522,7 +636,8 @@ const Render = (() => {
     const dust = th.props === 'snowpine' ? rgb('#ffffff') : th.props === 'dead' ? rgb('#7a6058') : shade(rgb(th.trail), 1.25);
     for (const e of events) {
       if (e.type === 'land') spawn(Math.min(24, 4 + e.v * 2), b.x, b.y - 0.3, dust, { vx: b.vx * 0.2, sp: 4, up: 1.5 });
-      else if (e.type === 'crash') spawn(26, b.x, b.y + 0.3, dust, { vx: b.vx * 0.3, sp: 6, up: 4 });
+      else if (e.type === 'crash') { explode(e); spawn(30, e.x, e.y + 0.3, dust, { vx: e.vx * 0.3, sp: 6, up: 4 }); }
+      else if (e.type === 'respawn') { debris = []; }
       else if (e.type === 'cp') spawn(30, b.x + 1, b.y + 2.5, rgb('#f4b942'), { sp: 5, up: 3, g: 4, life: 1.2, zs: 3 });
       else if (e.type === 'finish') {
         for (const c of ['#7bd389', '#e8577e', '#f4b942', '#4d8ef0', '#2ec4b6']) spawn(18, b.x + 1, b.y + 3, rgb(c), { sp: 7, up: 5, g: 4, life: 1.8, zs: 4 });
@@ -541,9 +656,13 @@ const Render = (() => {
       spawn(1, v.x - c * 0.55 + s * 0.35, v.y - s * 0.55 - c * 0.35, dust, { vx: -v.vx * 0.1, sp: 1.5, up: 1.2, g: 3, size: 0.09 });
     }
 
-    // Kamera: seitlich vor der Strecke, schaut etwas voraus und weiter weg, je schneller
-    const sp = Math.hypot(v.vx, v.vy), aspect = W / H;
-    const tx = v.x + Math.max(-2, Math.min(5, v.vx * 0.3)) + 1.5, ty = v.y + 0.6 + Math.max(-2, Math.min(1, v.vy * 0.08));
+    // Kamera: seitlich vor der Strecke, schaut etwas voraus und weiter weg, je schneller; beim Sturz dem Kopf nach
+    stepDebris(dt);
+    const headD = v.crash && debris.find(d => d.kind === 'head');
+    const fx = headD ? headD.x : v.x, fy = headD ? Math.max(headD.y, v.y - 4) : v.y;
+    const fvx = headD ? headD.vx * 0.5 : v.vx, fvy = headD ? 0 : v.vy;
+    const sp = Math.hypot(fvx, fvy), aspect = W / H;
+    const tx = fx + Math.max(-2, Math.min(5, fvx * 0.3)) + 1.5, ty = fy + 0.6 + Math.max(-2, Math.min(1, fvy * 0.08));
     const wantZ = Math.max(9 + Math.min(4, sp * 0.13), 7 / (Math.tan(0.36) * Math.min(aspect, 1.4)));
     if (cam.snap || Math.hypot(tx - cam.tx, ty - cam.ty) > 25) { cam.tx = tx; cam.ty = ty; cam.z = wantZ; cam.snap = false; }
     const k = 1 - Math.exp(-dt * 4.5);
@@ -567,14 +686,15 @@ const Render = (() => {
     drawMesh(scene.far, I);
     drawMesh(scene.main, I);
     if (scene.glow.count) drawMesh(scene.glow, I, [1, 1, 1], th.gap === 'lava' ? 0.85 + 0.15 * Math.sin(opt.time * 3) : 1);
-    drawBike(v);
+    if (v.crash) drawDebris(opt.time || 0);
+    else drawBike(v);
 
     // Schatten unter dem Rad, Partikel
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
     const gy = TRACKS.groundAt(scene.track, v.x);
-    if (gy != null && v.y - gy < 8) {
+    if (gy != null && v.y - gy < 8 && !v.crash) {
       const a = 0.32 * Math.max(0, 1 - (v.y - gy) / 8);
       drawMesh(unit.sph, M4.scaleAt([v.x, gy + 0.03, 0], 0.85, 0.02, 0.35), [0, 0, 0], 1, a);
     }
@@ -616,5 +736,5 @@ const Render = (() => {
     c.lineWidth = 2 * DPR; c.strokeStyle = '#fff'; c.stroke();
   }
 
-  return { init, resize, setTrack, frame, onEvents, buildProfile, snap() { cam.snap = true; } };
+  return { init, resize, setTrack, frame, onEvents, buildProfile, hooks, snap() { cam.snap = true; debris = []; } };
 })();

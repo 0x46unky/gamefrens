@@ -6,14 +6,16 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Schmidtis Downhillfrens</title>
-  <link rel="stylesheet" href="css/style.css?v=1">
+  <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
   <header class="topbar">
     <h1 class="logo"><a href="../" title="Gamefrens"><span class="logo-pre">Schmidtis</span> Downhillfrens</a></h1>
     <div class="actions">
+      <button type="button" id="btn-player" class="player-btn" data-i18n-title="player" title="Spieler">👤 <span id="player-name">Gast</span></button>
       <button type="button" id="btn-full" class="icon-btn hidden" data-i18n-title="fullscreen" title="Vollbild">⛶</button>
       <button type="button" id="btn-mute" class="icon-btn" data-i18n-title="sound" title="Ton">🔊</button>
+      <button type="button" id="btn-board-top" class="icon-btn" data-i18n-title="board" title="Bestenliste">🏆</button>
       <div class="lang-switch" role="group" aria-label="Language">
         <button type="button" data-lang="de">DE</button>
         <button type="button" data-lang="en">EN</button>
@@ -52,8 +54,16 @@
           <span class="choice-label" data-i18n="trackLabel">Track</span>
           <button type="button" id="btn-track" class="map-btn"><span id="track-name"></span><b>▸</b></button>
         </div>
+        <div class="choice">
+          <span class="choice-label" data-i18n="music">Music</span>
+          <div class="chips seg-music">
+            <button type="button" data-music="on" data-i18n="on">On</button>
+            <button type="button" data-music="off" data-i18n="off">Off</button>
+          </div>
+        </div>
         <button type="button" id="btn-play" class="primary big" data-i18n="play">Ride!</button>
         <p class="muted small"><span data-i18n="best">Best</span>: <strong id="menu-best">–</strong></p>
+        <button type="button" id="btn-board" class="secondary">🏆 <span data-i18n="board">Leaderboard</span></button>
         <p id="menu-error" class="error" role="alert"></p>
         <p class="controls-hint touch-only" data-i18n="controlsTouch"></p>
         <p class="controls-hint mouse-only" data-i18n="controlsKeys"></p>
@@ -69,10 +79,31 @@
         <div id="track-list" class="track-list"></div>
       </div>
 
+      <!-- Online-Bestenliste -->
+      <div id="ov-board" class="overlay hidden">
+        <h2 class="ov-title" data-i18n="board">Leaderboard</h2>
+        <div class="board-track">
+          <button type="button" class="secondary step" data-board-step="-1" aria-label="◀">◀</button>
+          <div><b id="board-track"></b><br><span id="board-level" class="muted small"></span></div>
+          <button type="button" class="secondary step" data-board-step="1" aria-label="▶">▶</button>
+        </div>
+        <ol id="board-list" class="results board-list"></ol>
+        <p id="board-me" class="accent small"></p>
+        <p id="board-account" class="muted small"></p>
+        <button type="button" id="btn-board-back" class="secondary" data-i18n="back">‹ Back</button>
+      </div>
+
       <!-- Pause -->
       <div id="ov-pause" class="overlay hidden">
         <h2 class="ov-title" data-i18n="paused">Paused</h2>
         <button type="button" id="btn-resume" class="primary big" data-i18n="resume">Resume</button>
+        <div class="choice">
+          <span class="choice-label" data-i18n="music">Music</span>
+          <div class="chips seg-music">
+            <button type="button" data-music="on" data-i18n="on">On</button>
+            <button type="button" data-music="off" data-i18n="off">Off</button>
+          </div>
+        </div>
         <button type="button" id="btn-restart-pause" class="secondary" data-i18n="restart">Restart</button>
         <button type="button" id="btn-quit" class="secondary" data-i18n="quit">Quit to menu</button>
       </div>
@@ -85,6 +116,7 @@
         <p id="over-best" class="accent hidden" data-i18n="newBest">New best time!</p>
         <p id="over-line" class="muted"></p>
         <p id="over-crashes" class="muted small"></p>
+        <p id="over-online" class="muted small"></p>
         <div class="row">
           <button type="button" id="btn-again" class="primary big" data-i18n="again">Again</button>
           <button type="button" id="btn-next" class="secondary" data-i18n="next">Next track</button>
@@ -109,13 +141,56 @@
 
   <p id="footer" class="footer">Schmidtis Downhillfrens</p>
 
-  <script src="js/i18n.js?v=1"></script>
-  <script src="js/tracks.js?v=1"></script>
-  <script src="js/engine.js?v=1"></script>
-  <script src="js/gl.js?v=1"></script>
-  <script src="js/render.js?v=1"></script>
-  <script src="js/input.js?v=1"></script>
-  <script src="js/sound.js?v=1"></script>
-  <script src="js/app.js?v=1"></script>
+  <!-- Spieler (Vorlage Snekfrens; ein Profil für alle Gamefrens-Spiele) -->
+  <dialog id="dlg-player">
+    <form method="dialog" class="dlg-close"><button class="icon-btn" aria-label="Close">✕</button></form>
+    <h2 data-i18n="player">Player</h2>
+
+    <section id="player-current" class="hidden">
+      <p><span data-i18n="loggedInAs">Playing as</span> <strong id="player-current-name"></strong></p>
+      <label class="dfield">
+        <span data-i18n="playerCode">Player code</span>
+        <span class="row-input">
+          <input id="player-code" readonly>
+          <button type="button" id="btn-copy-code" class="secondary" data-i18n="copy">Copy</button>
+        </span>
+        <small data-i18n="playerCodeHint"></small>
+      </label>
+      <button type="button" id="btn-logout" class="secondary" data-i18n="logout">Sign out</button>
+      <hr>
+    </section>
+
+    <form id="form-register" class="dfield">
+      <span data-i18n="newPlayer">New player</span>
+      <span class="row-input">
+        <input id="input-player-name" maxlength="20" autocomplete="nickname" data-i18n-placeholder="namePlaceholder">
+        <button type="submit" class="primary" data-i18n="create">Create</button>
+      </span>
+    </form>
+
+    <form id="form-login" class="dfield">
+      <span data-i18n="haveCode">Already have a player code?</span>
+      <span class="row-input">
+        <input id="input-code" autocomplete="off" spellcheck="false" data-i18n-placeholder="codePlaceholder">
+        <button type="submit" class="secondary" data-i18n="login">Sign in</button>
+      </span>
+    </form>
+
+    <p id="player-error" class="error" role="alert"></p>
+    <p class="privacy" data-i18n="privacy"></p>
+    <form method="dialog"><button class="link" data-i18n="playAsGuest">Play as guest</button></form>
+  </dialog>
+
+  <script src="js/config.js?v=2"></script>
+  <script src="js/i18n.js?v=2"></script>
+  <script src="js/tracks.js?v=2"></script>
+  <script src="js/engine.js?v=2"></script>
+  <script src="js/gl.js?v=2"></script>
+  <script src="js/render.js?v=2"></script>
+  <script src="js/input.js?v=2"></script>
+  <script src="js/sound.js?v=2"></script>
+  <script src="js/music.js?v=2"></script>
+  <script src="js/online.js?v=2"></script>
+  <script src="js/app.js?v=2"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 # Schmidtis Downhillfrens
 
 Mountainbike-Downhill von der Seite: Schmidti fährt durch verschiedene Landschaften bergab und muss Baumstämme,
-Felsen, Stufen und Abgründe überwinden. Gespielt wird in 2D, gezeigt in echtem 3D per WebGL (Strecke als Schnitt
+Felsblöcke, Stufen und Abgründe überwinden. Gespielt wird in 2D, gezeigt in echtem 3D per WebGL (Strecke als Schnitt
 durch die Landschaft, Berge, Bäume, Schluchten). Ohne Bibliotheken, Deutsch/Englisch.
 
 **Spielen:** https://0x46unky.github.io/gamefrens/Downhillfrens/
@@ -18,9 +18,31 @@ Test: `node test/engine.test.js` (der Autopilot fährt jede Strecke ins Ziel).
 
 ## Regeln
 - Bergab gibt die Schwerkraft Tempo, Treten hilft bis etwa 45 km/h.
-- Sturz, wenn der Kopf den Boden berührt, das Rad sich überschlägt oder man in einen Abgrund fällt: nach gut 1 s geht
-  es am letzten Fähnchen weiter, die Zeit läuft weiter.
-- Fähnchen (Kontrollpunkte) zeigen die Zwischenzeit und den Abstand zur eigenen Bestfahrt; Bestzeit je Strecke im Browser.
+- Kleine Stämme, Steine und Wellen überrollt man. Große Stämme, Felsblöcke und Stufen nach oben haben eine steile
+  Vorderseite: wer nicht rechtzeitig hüpft, fährt dagegen.
+- **Sturz**, wenn man gegen eine Kante fährt (auch: Sprung zu kurz und gegen die Wand gegenüber), auf dem Kopf
+  landet, sich überschlägt oder in einen Abgrund fällt. Dann fliegt Schmidti vom Rad, das Rad fliegt in Einzelteile
+  auseinander (mit Zeichentrick-Geräusch und Fahrradklingel). Nach gut 2 s geht es am letzten Fähnchen weiter, die
+  Zeit läuft weiter.
+- Fähnchen (Kontrollpunkte) zeigen die Zwischenzeit und den Abstand zur eigenen Bestfahrt.
+
+## Musik
+Chiptune, komplett per WebAudio erzeugt (Pulswellen-Melodie, Arpeggio, Dreieck-Bass, Rausch-Schlagzeug). Jede
+Landschaft hat eigene Tonart, Tempo, Akkordfolge und Schlagzeug (Wald 138, Alm 146 in Dur, Schlucht 126 phrygisch,
+Gletscher 154, Vulkan 172 BPM). Beginnt bei „LOS!“, endet im Ziel mit Schlussakkord. „Musik: An/Aus“ im Menü und in
+der Pause; 🔊 oben schaltet alles stumm.
+
+## Bestenliste (Supabase)
+- 🏆 oben oder im Menü: Bestzeit je Strecke, mit 📱/🖥️ (Gerät der Bestfahrt) und Zahl der Stürze dieser Fahrt.
+- Mitmachen mit dem gemeinsamen Gamefrens-Spieler (👤 oben, derselbe Spieler-Code wie in den anderen Spielen).
+  Gemeldet wird jede Zielzeit, die die eigene schlägt; ohne Netz bleibt sie in einer Warteschlange. Als Gast
+  gefahrene Bestzeiten werden nach dem Anmelden nachgemeldet. Menü und Streckenwahl zeigen die beste eigene Zeit
+  über alle Geräte.
+- `supabase/schema.sql` legt die Tabelle `downhill_times` und die Funktionen `downhill_player`, `downhill_submit`,
+  `downhill_leaderboard`, `downhill_my_rank` und `downhill_my_best` an. Die Tabelle ist für den Browser gesperrt,
+  Zugriff nur über die Funktionen. Plausibilität: mindestens 15 s plus 2 s je Sturz, ein Eintrag je 2 s.
+- Jede Strecke hat eine Fassung (`rev` in `js/tracks.js`). Wird eine Strecke geändert, wird `rev` erhöht und ihre
+  Bestenliste beginnt neu.
 
 ## Strecken
 Waldweg (leicht), Almwiese (mittel), Felsenschlucht (schwer), Gletscher (sehr schwer), Vulkan (extrem) – jede mit
@@ -28,6 +50,8 @@ eigener Landschaft (Nadelwald mit Bach, Bergwiese, rote Felsen mit Kakteen, Schn
 Im Menü zeigt eine Demo-Fahrt die gewählte Strecke.
 
 ## Datenschutz
-Einstellungen und Bestzeiten bleiben im Browser. Kein Server, kein Tracking, keine Werbung, keine externen Schriften.
+Einstellungen bleiben im Browser. Wer bei der Bestenliste mitmacht, sendet Name, Zielzeiten, Zahl der Stürze und
+die Geräteart (Handy/PC) an Supabase (Frankfurt); als Gast bleibt alles im Browser. Kein Tracking, keine Werbung,
+keine externen Schriften.
 
 Plan und nächste Schritte: [PLAN.md](PLAN.md).

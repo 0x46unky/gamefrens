@@ -3,6 +3,7 @@
 //   ['kick', länge, höhe]            Rampe (wird zur Kante hin steiler)
 //   ['gap', breite, dy, gefälle]     Abgrund; danach geht es dy höher/tiefer weiter
 //   ['drop', höhe] / ['up', höhe]    Stufe runter / hoch (hoch braucht einen Hüpfer)
+//   ['tree', länge] / ['boulder', länge, höhe]  großer Stamm / Felsblock (nur mit Hüpfer)
 //   ['rocks', länge, anzahl, größe]  Steinfeld   ['logs', länge, anzahl]  Baumstämme   ['roll', länge, anzahl, höhe]  Wellen
 //   ['cp']                           Kontrollpunkt
 // Ergebnis: Bodenlinien (je Stück eine Linie von links nach rechts, an den Enden senkrechte Wände in die Tiefe),
@@ -31,71 +32,73 @@ const TRACKS = (() => {
     },
   };
 
+  // rev: Fassung der Strecke – bei jeder Änderung erhöhen, dann beginnt die Bestenliste der Strecke neu
   const DEFS = [
     {
-      id: 'forest', theme: 'forest', level: 1, seed: 11, name: { de: 'Waldweg', en: 'Forest Trail' },
+      id: 'forest', theme: 'forest', level: 1, rev: 1, seed: 11, name: { de: 'Waldweg', en: 'Forest Trail' },
       segs: [
-        ['run', 20, -0.12], ['run', 25, -0.25], ['logs', 12, 2], ['run', 20, -0.2], ['kick', 4, 0.5], ['gap', 3, -1, -0.3],
-        ['run', 20, -0.25], ['cp'],
-        ['rocks', 10, 3, 0.3], ['run', 25, -0.3], ['roll', 24, 3, 0.6], ['run', 15, -0.15], ['drop', 1], ['run', 20, -0.25],
-        ['logs', 10, 2], ['cp'],
-        ['run', 30, -0.35], ['kick', 5, 0.7], ['gap', 5, -1.5, -0.35], ['run', 25, -0.25], ['up', 0.35], ['run', 15, -0.1],
-        ['rocks', 12, 4, 0.35], ['run', 25, -0.3], ['cp'],
-        ['run', 20, -0.2], ['roll', 30, 4, 0.8], ['kick', 4, 0.6], ['gap', 4, -1, -0.3], ['run', 30, -0.25], ['logs', 14, 3],
-        ['run', 20, -0.15],
+        ['run', 20, -0.12], ['run', 25, -0.25], ['logs', 12, 2], ['run', 20, -0.2], ['tree', 6], ['run', 15, -0.25],
+        ['kick', 4, 0.6], ['gap', 5, -1, -0.3], ['run', 20, -0.25], ['cp'],
+        ['rocks', 10, 3, 0.35], ['run', 20, -0.3], ['roll', 24, 3, 0.6], ['run', 15, -0.15], ['up', 0.45], ['run', 12, -0.2],
+        ['drop', 1.2], ['run', 20, -0.25], ['tree', 6], ['run', 10, -0.2], ['cp'],
+        ['run', 25, -0.35], ['kick', 5, 0.8], ['gap', 7, -1.5, -0.35], ['run', 20, -0.25], ['boulder', 6, 0.5],
+        ['run', 15, -0.2], ['rocks', 12, 4, 0.4], ['run', 25, -0.3], ['cp'],
+        ['run', 20, -0.2], ['roll', 30, 4, 0.8], ['kick', 4, 0.7], ['gap', 6, -1, -0.3], ['run', 20, -0.25], ['logs', 10, 2],
+        ['run', 10, -0.25], ['tree', 6], ['run', 20, -0.15],
       ],
     },
     {
-      id: 'alm', theme: 'alm', level: 2, seed: 23, name: { de: 'Almwiese', en: 'Alpine Meadow' },
+      id: 'alm', theme: 'alm', level: 2, rev: 1, seed: 23, name: { de: 'Almwiese', en: 'Alpine Meadow' },
       segs: [
-        ['run', 25, -0.2], ['roll', 30, 4, 0.7], ['run', 20, -0.3], ['kick', 5, 0.8], ['gap', 6, -2, -0.35], ['run', 25, -0.3],
-        ['drop', 1.2], ['run', 15, -0.2], ['cp'],
-        ['run', 20, -0.4], ['logs', 12, 3], ['run', 20, -0.25], ['up', 0.4], ['run', 10, -0.1], ['kick', 5, 0.9],
-        ['gap', 7, -2.5, -0.4], ['run', 30, -0.3], ['cp'],
-        ['roll', 36, 5, 0.9], ['run', 15, -0.3], ['drop', 1.5], ['run', 20, -0.35], ['rocks', 14, 4, 0.4], ['run', 20, -0.3],
-        ['kick', 5, 1], ['gap', 8, -3, -0.45], ['run', 25, -0.3], ['cp'],
-        ['run', 20, -0.2], ['up', 0.4], ['run', 15, -0.2], ['roll', 24, 3, 1], ['run', 20, -0.4], ['kick', 4, 0.7],
-        ['gap', 5, -1.5, -0.35], ['run', 30, -0.2],
+        ['run', 25, -0.2], ['roll', 30, 4, 0.8], ['run', 15, -0.3], ['tree', 6], ['run', 15, -0.3], ['kick', 5, 0.9],
+        ['gap', 8, -2, -0.35], ['run', 20, -0.3], ['drop', 1.4], ['run', 15, -0.2], ['cp'],
+        ['run', 20, -0.4], ['logs', 12, 3], ['run', 15, -0.25], ['up', 0.55], ['run', 10, -0.1], ['boulder', 6, 0.55],
+        ['run', 10, -0.3], ['kick', 5, 1], ['gap', 9, -2.5, -0.4], ['run', 25, -0.3], ['cp'],
+        ['roll', 36, 5, 1], ['run', 15, -0.3], ['drop', 1.6], ['run', 15, -0.35], ['tree', 6], ['rocks', 14, 4, 0.45],
+        ['run', 15, -0.3], ['kick', 5, 1.1], ['gap', 10, -3, -0.45], ['run', 25, -0.3], ['cp'],
+        ['run', 15, -0.2], ['up', 0.55], ['run', 12, -0.2], ['tree', 6], ['roll', 24, 3, 1], ['run', 15, -0.4],
+        ['kick', 4, 0.8], ['gap', 7, -1.5, -0.35], ['run', 30, -0.2],
       ],
     },
     {
-      id: 'canyon', theme: 'canyon', level: 3, seed: 37, name: { de: 'Felsenschlucht', en: 'Red Canyon' },
+      id: 'canyon', theme: 'canyon', level: 3, rev: 1, seed: 37, name: { de: 'Felsenschlucht', en: 'Red Canyon' },
       segs: [
-        ['run', 25, -0.25], ['rocks', 16, 5, 0.4], ['run', 25, -0.35], ['kick', 6, 1], ['gap', 9, -3, -0.4], ['run', 25, -0.3],
-        ['cp'],
-        ['rocks', 18, 6, 0.45], ['run', 20, -0.4], ['drop', 2], ['run', 20, -0.3], ['kick', 5, 1], ['gap', 8, -2, -0.35],
-        ['run', 20, -0.25], ['up', 0.45], ['run', 12, -0.15], ['cp'],
-        ['run', 30, -0.45], ['kick', 6, 1.2], ['gap', 11, -4, -0.45], ['run', 25, -0.3], ['rocks', 14, 5, 0.5],
-        ['run', 20, -0.3], ['drop', 1.6], ['run', 15, -0.3], ['cp'],
-        ['roll', 30, 4, 1], ['run', 20, -0.4], ['kick', 5, 1], ['gap', 7, -1, -0.3], ['run', 15, -0.3], ['kick', 5, 0.9],
-        ['gap', 8, -2.5, -0.4], ['run', 25, -0.3], ['rocks', 12, 4, 0.4], ['run', 25, -0.2],
+        ['run', 25, -0.25], ['rocks', 16, 5, 0.45], ['run', 20, -0.35], ['boulder', 6, 0.6], ['run', 15, -0.35],
+        ['kick', 6, 1.1], ['gap', 11, -3, -0.4], ['run', 25, -0.3], ['cp'],
+        ['rocks', 18, 6, 0.5], ['run', 15, -0.4], ['drop', 2], ['run', 15, -0.3], ['boulder', 6, 0.65], ['run', 10, -0.3],
+        ['kick', 5, 1.1], ['gap', 10, -2, -0.35], ['run', 20, -0.25], ['up', 0.6], ['run', 12, -0.15], ['cp'],
+        ['run', 30, -0.45], ['kick', 6, 1.3], ['gap', 13, -4, -0.45], ['run', 20, -0.3], ['rocks', 14, 5, 0.5],
+        ['run', 10, -0.25], ['boulder', 6, 0.6], ['run', 15, -0.3], ['drop', 1.8], ['run', 15, -0.3], ['cp'],
+        ['roll', 30, 4, 1.1], ['run', 20, -0.4], ['kick', 5, 1.1], ['gap', 9, -1, -0.3], ['run', 15, -0.3], ['up', 0.6],
+        ['run', 12, -0.35], ['kick', 5, 1], ['gap', 10, -2.5, -0.4], ['run', 20, -0.3], ['boulder', 6, 0.65],
+        ['rocks', 12, 4, 0.45], ['run', 25, -0.2],
       ],
     },
     {
-      id: 'glacier', theme: 'glacier', level: 4, seed: 41, name: { de: 'Gletscher', en: 'Glacier' },
+      id: 'glacier', theme: 'glacier', level: 4, rev: 1, seed: 41, name: { de: 'Gletscher', en: 'Glacier' },
       segs: [
-        ['run', 20, -0.3], ['run', 25, -0.5], ['kick', 5, 0.9], ['gap', 8, -3, -0.5], ['run', 25, -0.4], ['drop', 1.8],
-        ['run', 15, -0.3], ['cp'],
-        ['roll', 30, 4, 1.1], ['run', 20, -0.5], ['kick', 6, 1.1], ['gap', 10, -4, -0.5], ['run', 20, -0.35], ['up', 0.45],
-        ['run', 10, -0.2], ['rocks', 14, 4, 0.45], ['cp'],
-        ['run', 30, -0.55], ['drop', 2.2], ['run', 15, -0.4], ['kick', 6, 1.2], ['gap', 12, -5, -0.5], ['run', 25, -0.35],
-        ['logs', 12, 3], ['cp'],
-        ['run', 25, -0.5], ['kick', 5, 1], ['gap', 8, -2, -0.4], ['run', 10, -0.3], ['kick', 5, 1], ['gap', 8, -2, -0.4],
-        ['run', 20, -0.45], ['drop', 1.5], ['run', 30, -0.3],
+        ['run', 20, -0.3], ['run', 25, -0.5], ['kick', 5, 1], ['gap', 10, -3, -0.5], ['run', 20, -0.4], ['boulder', 6, 0.6],
+        ['run', 10, -0.4], ['drop', 2], ['run', 15, -0.3], ['cp'],
+        ['roll', 30, 4, 1.2], ['run', 20, -0.5], ['kick', 6, 1.2], ['gap', 12, -4, -0.5], ['run', 20, -0.35], ['up', 0.65],
+        ['run', 10, -0.2], ['rocks', 14, 4, 0.5], ['run', 10, -0.25], ['tree', 6], ['cp'],
+        ['run', 25, -0.55], ['drop', 2.4], ['run', 15, -0.4], ['kick', 6, 1.3], ['gap', 14, -5, -0.5], ['run', 20, -0.35],
+        ['logs', 10, 3], ['run', 10, -0.25], ['boulder', 6, 0.65], ['run', 10, -0.3], ['cp'],
+        ['run', 25, -0.5], ['kick', 5, 1.1], ['gap', 10, -2, -0.4], ['run', 10, -0.3], ['kick', 5, 1.1], ['gap', 10, -2, -0.4],
+        ['run', 15, -0.45], ['up', 0.6], ['run', 10, -0.3], ['drop', 1.8], ['run', 30, -0.3],
       ],
     },
     {
-      id: 'volcano', theme: 'volcano', level: 5, seed: 53, name: { de: 'Vulkan', en: 'Volcano' },
+      id: 'volcano', theme: 'volcano', level: 5, rev: 1, seed: 53, name: { de: 'Vulkan', en: 'Volcano' },
       segs: [
-        ['run', 20, -0.3], ['rocks', 16, 5, 0.45], ['run', 25, -0.45], ['kick', 6, 1.1], ['gap', 10, -3.5, -0.45],
-        ['run', 20, -0.35], ['up', 0.5], ['run', 12, -0.2], ['cp'],
-        ['run', 25, -0.5], ['drop', 2], ['run', 10, -0.3], ['kick', 5, 1], ['gap', 9, -2.5, -0.4], ['rocks', 14, 5, 0.5],
-        ['run', 20, -0.4], ['cp'],
-        ['roll', 30, 4, 1.2], ['run', 25, -0.55], ['kick', 6, 1.3], ['gap', 13, -5, -0.5], ['run', 15, -0.35],
-        ['kick', 5, 1], ['gap', 8, -2, -0.4], ['run', 30, -0.3], ['up', 0.4], ['run', 10, -0.2], ['cp'],
-        ['logs', 12, 3], ['run', 25, -0.5], ['drop', 2.2], ['run', 12, -0.35], ['kick', 6, 1.2], ['gap', 12, -4, -0.5],
-        ['run', 15, -0.35], ['rocks', 14, 5, 0.5], ['run', 20, -0.45], ['kick', 5, 1], ['gap', 9, -2.5, -0.4],
-        ['run', 30, -0.25],
+        ['run', 20, -0.3], ['rocks', 16, 5, 0.5], ['run', 10, -0.25], ['boulder', 6, 0.65], ['run', 20, -0.45], ['kick', 6, 1.2],
+        ['gap', 12, -3.5, -0.45], ['run', 15, -0.35], ['up', 0.7], ['run', 12, -0.2], ['tree', 6], ['cp'],
+        ['run', 20, -0.5], ['drop', 2.2], ['run', 10, -0.3], ['kick', 5, 1.1], ['gap', 11, -2.5, -0.4], ['rocks', 14, 5, 0.55],
+        ['run', 10, -0.25], ['boulder', 6, 0.7], ['run', 15, -0.4], ['cp'],
+        ['roll', 30, 4, 1.2], ['run', 25, -0.55], ['kick', 6, 1.4], ['gap', 15, -5, -0.5], ['run', 15, -0.35],
+        ['kick', 5, 1.1], ['gap', 10, -2, -0.4], ['run', 25, -0.3], ['up', 0.7], ['run', 10, -0.2], ['tree', 6], ['cp'],
+        ['logs', 12, 3], ['run', 20, -0.5], ['drop', 2.4], ['run', 12, -0.35], ['kick', 6, 1.3], ['gap', 14, -4, -0.5],
+        ['run', 12, -0.35], ['boulder', 6, 0.7], ['rocks', 14, 5, 0.55], ['run', 15, -0.45], ['kick', 5, 1.1],
+        ['gap', 11, -2.5, -0.4], ['run', 15, -0.3], ['tree', 6], ['run', 25, -0.25],
       ],
     },
   ];
@@ -116,16 +119,16 @@ const TRACKS = (() => {
 
   function build(def) {
     const R = rng(def.seed);
-    const pieces = [], deco = [], cps = [], gaps = [], lips = [], ups = [];
+    const pieces = [], deco = [], cps = [], gaps = [], lips = [], hops = [];   // hops: Hindernisse, die einen Hüpfer brauchen
     let cur = null, x = 0, y = 0, slope = 0;
     const ph = [R() * 6.28, R() * 6.28], rough = def.rough != null ? def.rough : 0.05;
 
     function start(xx, yy) {
       x = xx; y = yy;
-      cur = { xs: [x, x], ys: [y - WALL, y] };
+      cur = { xs: [x, x], ys: [y - WALL, y], bs: [y - WALL, y] };   // bs: Grundlinie ohne Hindernisse (fürs Bild)
       pieces.push(cur);
     }
-    const pt = (yy = y) => { cur.xs.push(x); cur.ys.push(yy); };
+    const pt = (yy = y) => { cur.xs.push(x); cur.ys.push(yy); cur.bs.push(yy === y ? yy : y); };
     /** Wegstück mit Übergang zum Zielgefälle; bump(x) hebt einzelne Punkte an (Steine, Stämme, Wellen). */
     function run(len, target, step = 0.5, bump = null, blend = 6) {
       const s0 = slope, n = Math.max(1, Math.round(len / step)), bl = Math.min(blend, len * 0.5);
@@ -165,7 +168,7 @@ const TRACKS = (() => {
       } else if (type === 'drop') {
         y -= a; pt();
       } else if (type === 'up') {
-        ups.push({ x, h: a });
+        hops.push({ x, h: a });
         y += a; pt();
       } else if (type === 'rocks') {
         const size = c || 0.4, list = [];
@@ -197,6 +200,29 @@ const TRACKS = (() => {
         const x0 = x, y0 = y, s0 = slope;
         run(a, slope, 0.1, bump);
         for (const k of list) deco.push({ type: 'log', x: k.cx, y: y0 + s0 * (k.cx - x0) + k.r * 0.1, r: k.r });
+      } else if (type === 'tree') {
+        // großer Baumstamm quer über dem Weg: vorne steil – ohne Hüpfer fliegt man drüber ab
+        const r = 0.3 + R() * 0.06, cx = x + a * 0.5;
+        const bump = xx => { const dx = xx - cx; return Math.abs(dx) < r ? 0.4 * r + Math.sqrt(r * r - dx * dx) : 0; };
+        const x0 = x, y0 = y, s0 = slope;
+        run(a, slope, 0.05, bump);
+        const by = y0 + s0 * (cx - x0);
+        deco.push({ type: 'tree', x: cx, y: by + 0.4 * r, r });
+        hops.push({ x: cx - r, h: 1.4 * r });
+      } else if (type === 'boulder') {
+        // Felsblock mit fast senkrechter Vorderseite, hinten flach auslaufend
+        const H = b, W = H * 1.8, fx = x + a * 0.35, F = 0.12;
+        const bump = xx => {
+          const u = xx - fx;
+          if (u <= 0 || u >= W) return 0;
+          if (u < F) return H * Math.sqrt(u / F) * 0.92;
+          const v = (u - F) / (W - F);
+          return H * (0.92 + 0.08 * Math.sin(v * Math.PI)) * (1 - v * v);
+        };
+        const x0 = x, y0 = y, s0 = slope;
+        run(a, slope, 0.05, bump);
+        deco.push({ type: 'boulder', x: fx + W * 0.42, y: y0 + s0 * (fx + W * 0.42 - x0), w: W * 0.55, h: H, seed: R() });
+        hops.push({ x: fx, h: H });
       } else if (type === 'roll') {
         const x0 = x, len = a, n = b, h = c;
         run(len, slope, 0.25, xx => h * (0.5 - 0.5 * Math.cos(2 * Math.PI * n * (xx - x0) / len)));
@@ -209,12 +235,12 @@ const TRACKS = (() => {
     pt(y - WALL);
 
     for (const p of pieces) {
-      p.xs = Float64Array.from(p.xs); p.ys = Float64Array.from(p.ys);
+      p.xs = Float64Array.from(p.xs); p.ys = Float64Array.from(p.ys); p.bs = Float64Array.from(p.bs);
       p.x0 = p.xs[0]; p.x1 = p.xs[p.xs.length - 1];
     }
     let minY = Infinity, maxY = -Infinity;
     for (const p of pieces) for (let i = 1; i < p.ys.length - 1; i++) { minY = Math.min(minY, p.ys[i]); maxY = Math.max(maxY, p.ys[i]); }
-    return { def, theme: THEMES[def.theme], pieces, deco, cps, gaps, lips, ups, startX, finishX, endX: x, minY, maxY };
+    return { def, theme: THEMES[def.theme], pieces, deco, cps, gaps, lips, hops, startX, finishX, endX: x, minY, maxY };
   }
 
   /** Index des ersten Punkts mit xs[i] >= x (binäre Suche). */

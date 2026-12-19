@@ -18,7 +18,7 @@ Supabase-Projekt, daher gilt ein Spieler-Code überall.
 | Jumpfrens | Endlos-Läufer mit Doppelsprung, Tageslauf gegen die Geister der Freunde | [Jumpfrens/](Jumpfrens/) |
 | Bombfrens | Bomben-Labyrinth mit Extras, solo gegen Computer oder Mehrspieler 2–8 | [Bombfrens/](Bombfrens/) |
 | Billardfrens | Billard mit Bällen, die Augen haben, in 2D oder 3D: Serie solo, 8-Ball 1 gegen 1 (Magenta gegen Cyan) und jeder gegen jeden, gegen Computer oder Mehrspieler | [Billardfrens/](Billardfrens/) |
-| Schmidtis Downhillfrens | Mountainbike-Downhill von der Seite in 3D-Optik (WebGL): fünf Landschaften, Stämme, Felsen und Abgründe, Bestzeit je Strecke | [Downhillfrens/](Downhillfrens/) |
+| Schmidtis Downhillfrens | Mountainbike-Downhill von der Seite in 3D-Optik (WebGL): fünf Landschaften, Stämme, Felsblöcke und Abgründe, Chiptune, Online-Bestenliste je Strecke | [Downhillfrens/](Downhillfrens/) |
 | 10 Jahre Die Unternehmensberater | Grußvideo als Retro-3D-Demo (kein Spiel), lässt sich als Video speichern | [Berater/](Berater/) |
 
 ## Inaktiv
