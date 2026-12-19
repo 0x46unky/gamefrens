@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Schmidtis Downhillfrens</title>
+  <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="logo"><a href="../" title="Gamefrens"><span class="logo-pre">Schmidtis</span> Downhillfrens</a></h1>
+    <div class="actions">
+      <button type="button" id="btn-full" class="icon-btn hidden" data-i18n-title="fullscreen" title="Vollbild">⛶</button>
+      <button type="button" id="btn-mute" class="icon-btn" data-i18n-title="sound" title="Ton">🔊</button>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" data-lang="de">DE</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="play">
+    <!-- links: zurück- und vorlehnen -->
+    <div id="pad-left" class="pad pad-left">
+      <div id="btn-back" class="tbtn lean" aria-label="◀"><span class="arrow left"></span></div>
+      <div id="btn-fwd" class="tbtn lean" aria-label="▶"><span class="arrow right"></span></div>
+    </div>
+
+    <!-- Mitte: Spielfeld -->
+    <div id="field" class="field">
+      <canvas id="gl"></canvas>
+      <canvas id="hud"></canvas>
+
+      <div id="hud-bar" class="hud-bar hidden">
+        <div class="hud-box"><span class="hud-label" data-i18n="flags">Flags</span><span id="hud-cp">0/0</span></div>
+        <div class="hud-box hud-time"><span class="hud-label" data-i18n="time">Time</span><span id="hud-time">0:00.00</span></div>
+        <div class="hud-box"><span class="hud-label" data-i18n="speed">km/h</span><span id="hud-speed">0</span></div>
+        <button type="button" id="btn-restart" class="icon-btn hud-restart" data-i18n-title="restart" title="Neustart">↻</button>
+        <button type="button" id="btn-pause" class="icon-btn hud-pause" data-i18n-title="pause" title="Pause">⏸</button>
+      </div>
+      <div id="hud-delta" class="hud-delta hidden"></div>
+      <div id="count" class="count hidden"></div>
+      <div id="toast" class="toast" role="status"></div>
+
+      <!-- Menü -->
+      <div id="ov-menu" class="overlay">
+        <h2 class="ov-title"><span class="pre">Schmidtis</span>Downhillfrens</h2>
+        <p class="muted tagline" data-i18n="tagline"></p>
+        <div class="choice">
+          <span class="choice-label" data-i18n="trackLabel">Track</span>
+          <button type="button" id="btn-track" class="map-btn"><span id="track-name"></span><b>▸</b></button>
+        </div>
+        <button type="button" id="btn-play" class="primary big" data-i18n="play">Ride!</button>
+        <p class="muted small"><span data-i18n="best">Best</span>: <strong id="menu-best">–</strong></p>
+        <p id="menu-error" class="error" role="alert"></p>
+        <p class="controls-hint touch-only" data-i18n="controlsTouch"></p>
+        <p class="controls-hint mouse-only" data-i18n="controlsKeys"></p>
+        <p class="controls-hint" data-i18n="rules"></p>
+      </div>
+
+      <!-- Streckenwahl -->
+      <div id="ov-tracks" class="overlay tracks-ov hidden">
+        <div class="tracks-head">
+          <button type="button" id="btn-tracks-back" class="secondary" data-i18n="back">‹ Back</button>
+          <h2 class="ov-title" data-i18n="tracks">Tracks</h2>
+        </div>
+        <div id="track-list" class="track-list"></div>
+      </div>
+
+      <!-- Pause -->
+      <div id="ov-pause" class="overlay hidden">
+        <h2 class="ov-title" data-i18n="paused">Paused</h2>
+        <button type="button" id="btn-resume" class="primary big" data-i18n="resume">Resume</button>
+        <button type="button" id="btn-restart-pause" class="secondary" data-i18n="restart">Restart</button>
+        <button type="button" id="btn-quit" class="secondary" data-i18n="quit">Quit to menu</button>
+      </div>
+
+      <!-- Ergebnis -->
+      <div id="ov-over" class="overlay hidden">
+        <h2 class="ov-title" data-i18n="finishTitle">Finish!</h2>
+        <p id="over-track" class="muted"></p>
+        <p id="over-time" class="big-time"></p>
+        <p id="over-best" class="accent hidden" data-i18n="newBest">New best time!</p>
+        <p id="over-line" class="muted"></p>
+        <p id="over-crashes" class="muted small"></p>
+        <div class="row">
+          <button type="button" id="btn-again" class="primary big" data-i18n="again">Again</button>
+          <button type="button" id="btn-next" class="secondary" data-i18n="next">Next track</button>
+          <button type="button" id="btn-menu" class="secondary" data-i18n="menu">Menu</button>
+        </div>
+      </div>
+
+      <!-- Hochformat am Handy -->
+      <div id="ov-rotate" class="overlay rotate hidden">
+        <div class="rotate-icon">📱↻</div>
+        <p data-i18n="rotate">Please turn your phone sideways</p>
+        <button type="button" id="btn-rotate-quit" class="secondary" data-i18n="quit">Quit to menu</button>
+      </div>
+    </div>
+
+    <!-- rechts: treten und hüpfen -->
+    <div id="pad-right" class="pad pad-right">
+      <div id="btn-pedal" class="tbtn pedal" aria-label="Pedal"><span class="pedal-icon">»</span></div>
+      <div id="btn-hop" class="tbtn hop" aria-label="Hop"><span class="arrow up"></span></div>
+    </div>
+  </main>
+
+  <p id="footer" class="footer">Schmidtis Downhillfrens</p>
+
+  <script src="js/i18n.js?v=1"></script>
+  <script src="js/tracks.js?v=1"></script>
+  <script src="js/engine.js?v=1"></script>
+  <script src="js/gl.js?v=1"></script>
+  <script src="js/render.js?v=1"></script>
+  <script src="js/input.js?v=1"></script>
+  <script src="js/sound.js?v=1"></script>
+  <script src="js/app.js?v=1"></script>
+</body>
+</html>
