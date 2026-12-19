@@ -1,6 +1,6 @@
 // Verbindet alles: Menü mit Demo-Fahrt, Streckenwahl, Countdown, Spielschleife, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 4; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 5; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'downhill.best2';    // { 'strecke.rN': { t: Sekunden, splits: [...], crashes } } – je Fassung der Strecke
@@ -389,9 +389,30 @@
     show('ov-demo');
     Demo.start($('demo-canvas'), {
       title: t('demoTitle'), downhill: t('demoDownhill'), edition: 'EDITION 40', presents: t('demoPresents'), scroll: t('demoScroll'),
-    }, () => show('ov-menu'));
+    }, () => { demoFs(false); show('ov-menu'); });
+    demoFsIcon();
   });
   $('btn-demo-close').addEventListener('click', () => Demo.stop());
+  // Vollbild nur fürs Video: echtes Vollbild für die Video-Fläche, sonst (iPhone) über die ganze Seite gelegt
+  const demoOv = () => $('ov-demo');
+  const demoIsFs = () => fsEl() === demoOv() || demoOv().classList.contains('pseudo-fs');
+  function demoFsIcon() { $('btn-demo-full').textContent = demoIsFs() ? '🗗' : '⛶'; }
+  function demoFs(on) {
+    const el = demoOv(), req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (on) {
+      if (req) {
+        if (fsEl()) { fsExit(); setTimeout(() => demoFs(true), 200); return; }   // erst das Spiel-Vollbild verlassen
+        Promise.resolve(req.call(el, { navigationUI: 'hide' })).catch(() => el.classList.add('pseudo-fs')).finally(demoFsIcon);
+      } else el.classList.add('pseudo-fs');
+    } else {
+      if (fsEl() === el) fsExit();
+      el.classList.remove('pseudo-fs');
+    }
+    demoFsIcon();
+  }
+  $('btn-demo-full').addEventListener('click', () => demoFs(!demoIsFs()));
+  document.addEventListener('fullscreenchange', demoFsIcon);
+  document.addEventListener('webkitfullscreenchange', demoFsIcon);
   $('ov-demo').addEventListener('click', e => { if (e.target === $('demo-canvas')) Demo.stop(); });
   window.addEventListener('keydown', e => {
     if (Demo.open && (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); e.stopImmediatePropagation(); Demo.stop(); }

@@ -34,6 +34,7 @@ Vorspann im Sternenflug → Punktkugel wird zur 3D-„40“ unter Copper-Balken 
 mit Neon-Gitter, Sonne und Fahrer („DOWNHILL“) → rotierende Voxel-„40“ auf Plasma mit Feuerwerk. Unten läuft eine
 Sinus-Laufschrift. Musik: „Happy Birthday“ (gemeinfrei) als Chiptune-Walzer in `js/music.js` (`start('demo')`), spielt
 auch bei ausgeschalteter Spielmusik; nur 🔊 Stumm schaltet sie ab.
+⛶ im Video schaltet nur das Video ins Vollbild (ohne Vollbild-Schnittstelle, z. B. iPhone: über die ganze Seite).
 
 ## Musik
 Chiptune, komplett per WebAudio erzeugt (Pulswellen-Melodie, Arpeggio, Dreieck-Bass, Rausch-Schlagzeug). Jede

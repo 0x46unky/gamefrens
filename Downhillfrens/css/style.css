@@ -252,6 +252,10 @@ dialog input { background: #150d26; color: var(--text); border: 1px solid var(--
 .overlay.demo-ov { background: #05020a; padding: 0; z-index: 5; justify-content: center; align-items: center; }
 #demo-canvas { position: static; display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated;
   cursor: pointer; }
-.demo-close { position: absolute; top: .5rem; right: .5rem; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid var(--border);
+.demo-bar { position: absolute; top: .5rem; right: .5rem; display: flex; gap: .4rem; }
+.demo-btn-round { width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid var(--border);
   background: rgba(42, 28, 69, .8); color: var(--text); font-size: 1.1rem; cursor: pointer; }
-.demo-close:hover { border-color: var(--accent); }
+.demo-btn-round:hover { border-color: var(--accent); }
+/* Vollbild ohne Vollbild-Schnittstelle (z. B. iPhone): Video deckt die ganze Seite ab */
+.overlay.demo-ov.pseudo-fs { position: fixed; inset: 0; z-index: 1000; }
+.overlay.demo-ov:fullscreen, .overlay.demo-ov:-webkit-full-screen { width: 100%; height: 100%; }
