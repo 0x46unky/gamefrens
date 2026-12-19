@@ -1,6 +1,6 @@
 // Verbindet alles: Menü mit Demo-Fahrt, Streckenwahl, Countdown, Spielschleife, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 3; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 4; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'downhill.best2';    // { 'strecke.rN': { t: Sekunden, splits: [...], crashes } } – je Fassung der Strecke
@@ -66,7 +66,7 @@
   }
 
   // ---------- Overlays ----------
-  const overlays = ['ov-menu', 'ov-tracks', 'ov-pause', 'ov-over', 'ov-board'];
+  const overlays = ['ov-menu', 'ov-tracks', 'ov-pause', 'ov-over', 'ov-board', 'ov-demo'];
   function show(id) { overlays.forEach(o => $(o).classList.toggle('hidden', o !== id)); }
   let toastTimer = 0;
   function toast(msg, kind = '') {
@@ -383,6 +383,20 @@
   }, () => { if (paused) { if (!(isTouch && portrait())) setPause(false); } else setPause(true); });
 
   // für Tests im Browser (nur lesen)
+  // ---------- Grußvideo ----------
+  $('btn-demo').addEventListener('click', () => {
+    Sound.unlock();
+    show('ov-demo');
+    Demo.start($('demo-canvas'), {
+      title: t('demoTitle'), downhill: t('demoDownhill'), edition: 'EDITION 40', presents: t('demoPresents'), scroll: t('demoScroll'),
+    }, () => show('ov-menu'));
+  });
+  $('btn-demo-close').addEventListener('click', () => Demo.stop());
+  $('ov-demo').addEventListener('click', e => { if (e.target === $('demo-canvas')) Demo.stop(); });
+  window.addEventListener('keydown', e => {
+    if (Demo.open && (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); e.stopImmediatePropagation(); Demo.stop(); }
+  }, true);
+
   window.Downhillfrens = { get game() { return game; }, get demo() { return demo; } };
 
   // ---------- Online-Bestenliste (Supabase, siehe js/online.js) ----------

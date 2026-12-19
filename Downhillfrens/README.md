@@ -27,6 +27,14 @@ Test: `node test/engine.test.js` (der Autopilot fährt jede Strecke ins Ziel).
 - **Nach der Fahrt** steht Schmidti neben dem Rad: ohne Sturz jubelnd, mit jedem Sturz mehr verarztet (Pflaster, Verband, Gips, Krücken …) und das Rad immer kaputter – bis zum Totalschaden ab 7 Stürzen.
 - Fähnchen (Kontrollpunkte) zeigen die Zwischenzeit und den Abstand zur eigenen Bestfahrt.
 
+## Grußvideo (Edition 40)
+Im Hauptmenü steht „Edition 40“; 🎬 **Grußvideo** startet eine 3D-Retro-Demo zum 40. Geburtstag (`js/demo.js`):
+gezeichnet in 320×180 und grob hochskaliert, mit Rasterzeilen. Ablauf (im Takt der Musik, danach Schleife ab Teil 1):
+Vorspann im Sternenflug → Punktkugel wird zur 3D-„40“ unter Copper-Balken („ALLES GUTE ZUM 40.“) → Synthwave-Abfahrt
+mit Neon-Gitter, Sonne und Fahrer („DOWNHILL“) → rotierende Voxel-„40“ auf Plasma mit Feuerwerk. Unten läuft eine
+Sinus-Laufschrift. Musik: „Happy Birthday“ (gemeinfrei) als Chiptune-Walzer in `js/music.js` (`start('demo')`), spielt
+auch bei ausgeschalteter Spielmusik; nur 🔊 Stumm schaltet sie ab.
+
 ## Musik
 Chiptune, komplett per WebAudio erzeugt (Pulswellen-Melodie, Arpeggio, Dreieck-Bass, Rausch-Schlagzeug). Jede
 Landschaft hat eigene Tonart, Tempo, Akkordfolge und Schlagzeug (Wald 138, Alm 146 in Dur, Schlucht 126 phrygisch,

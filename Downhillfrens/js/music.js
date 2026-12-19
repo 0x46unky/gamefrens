@@ -4,7 +4,7 @@
 const Music = (() => {
   const KEY = 'downhill.music';
   let enabled = localStorage.getItem(KEY) !== '0';
-  let ctx = null, bus = null, timer = null, song = null, step = 0, nextT = 0, running = false, paused = false;
+  let ctx = null, bus = null, timer = null, song = null, step = 0, nextT = 0, startT = 0, running = false, paused = false;
   const waves = {};
 
   const MINOR = [0, 2, 3, 5, 7, 8, 10], MAJOR = [0, 2, 4, 5, 7, 9, 11], DORIAN = [0, 2, 3, 5, 7, 9, 10], PHRYG = [0, 1, 3, 5, 7, 8, 10];
@@ -78,8 +78,55 @@ const Music = (() => {
     o.connect(g).connect(bus); o.start(t); o.stop(t + 0.18);
   }
 
+  // ---------- Grußvideo: „Happy Birthday“ als Chiptune-Walzer (3/4, 12 Sechzehntel je Takt) ----------
+  // 4 Takte Anlauf, dann das Lied dreimal (beim dritten Mal einen Ganzton höher); danach wieder ab Takt 4.
+  const HB = [   // [Sechzehntel, Halbton über C, Länge]
+    [[8, 7, 3], [11, 7, 1]],
+    [[0, 9, 4], [4, 7, 4], [8, 12, 4]],
+    [[0, 11, 8], [8, 7, 3], [11, 7, 1]],
+    [[0, 9, 4], [4, 7, 4], [8, 14, 4]],
+    [[0, 12, 8], [8, 7, 3], [11, 7, 1]],
+    [[0, 19, 4], [4, 16, 4], [8, 12, 4]],
+    [[0, 11, 4], [4, 9, 4], [8, 17, 3], [11, 17, 1]],
+    [[0, 16, 4], [4, 12, 4], [8, 14, 4]],
+    [[0, 12, 12]],
+  ];
+  const HB_CH = [7, 0, 7, 7, 0, 0, 5, 7, 0];      // Akkord (Grundton über C) je Takt
+  const INTRO_CH = [0, 9, 5, 7];
+  const DEMO = { bpm: 150, steps: 12, introBars: 4, songBars: 9, rounds: 3 };
+  DEMO.bars = DEMO.introBars + DEMO.songBars * DEMO.rounds;
+  /** Länge eines Durchgangs in Sekunden (Anlauf, Schleife) – für das Bild des Grußvideos. */
+  const demoTiming = () => { const bar = 60 / DEMO.bpm / 4 * DEMO.steps; return { bar, intro: bar * DEMO.introBars, loop: bar * DEMO.songBars * DEMO.rounds }; };
+
+  function playDemo(i, t) {
+    const sd = 60 / DEMO.bpm / 4, s = i % DEMO.steps;
+    let bar = Math.floor(i / DEMO.steps);
+    if (bar >= DEMO.bars) bar = DEMO.introBars + (bar - DEMO.introBars) % (DEMO.bars - DEMO.introBars);
+    const intro = bar < DEMO.introBars, k = bar - DEMO.introBars, round = intro ? -1 : Math.floor(k / DEMO.songBars);
+    const sb = intro ? -1 : k % DEMO.songBars, key = 60 + (round === 2 ? 2 : 0);
+    const ch = intro ? INTRO_CH[bar] : HB_CH[sb], minor = intro && bar === 1;
+    const third = minor ? 3 : 4;
+    // Schlagzeug: Walzer (Kick auf 1, Snare auf 2 und 3), Hi-Hats in Achteln, ab Runde 2 in Sechzehnteln
+    if (s === 0) kick(t);
+    if ((s === 4 || s === 8) && !intro) noise(t, 0.1, 0.16, 'bandpass', 1900);
+    if (s % (round >= 1 ? 1 : 2) === 0) noise(t, 0.03, 0.04, 'highpass', 7500);
+    if (sb === 8 && s >= 6 && s % 2 === 0) noise(t, 0.08, 0.14, 'bandpass', 1500);   // Wirbel vor der Wiederholung
+    // Bass: Grundton – Quinte – Quinte
+    if (s === 0) note(key - 24 + ch, t, sd * 3.5, 'triangle', 0.18);
+    if (s === 4 || s === 8) note(key - 12 + ch + 7, t, sd * 1.5, 'triangle', 0.12);
+    // Arpeggio
+    const arp = [0, third, 7, 12][s % 4];
+    note(key + ch + arp, t, sd * 0.9, 'pulse', intro ? 0.045 : 0.026, 0.125);
+    // Melodie
+    if (!intro) for (const [st, m, len] of HB[sb]) if (st === s) {
+      note(key + m, t, sd * len * 0.95, 'pulse', 0.075, round === 1 ? 0.5 : 0.25);
+      note(key + m + 12, t + sd * 0.5, sd * len * 0.6, 'pulse', 0.018, 0.5);
+    }
+  }
+
   /** Einen Sechzehntel-Schritt planen. */
   function play(i, t) {
+    if (song.demo) { playDemo(i, t); return; }
     const sd = 60 / song.bpm / 4, bar = i >> 4, s = i & 15;
     const b = bar < LOOP_LEN ? bar : LOOP_FROM + (bar - LOOP_FROM) % (LOOP_LEN - LOOP_FROM);
     const chord = song.prog[b % 4], sc = song.scale, r = song.root;
@@ -112,13 +159,15 @@ const Music = (() => {
     while (nextT < ctx.currentTime + 0.15) { play(step, nextT); nextT += sd; step++; }
   }
 
+  /** Musik starten; trackId 'demo' = Grußvideo (spielt auch, wenn die Spielmusik aus ist – nur Stumm gilt). */
   function start(trackId) {
     stop();
-    if (!enabled) return;
+    const demo = trackId === 'demo';
+    if (!enabled && !demo) return;
     ctx = Sound.ctx(); bus = Sound.musicOut();
     if (!ctx) return;
-    song = SONGS[trackId] || SONGS.forest;
-    step = 0; nextT = ctx.currentTime + 0.05; running = true; paused = false;
+    song = demo ? { demo: true, bpm: DEMO.bpm } : SONGS[trackId] || SONGS.forest;
+    step = 0; nextT = ctx.currentTime + 0.05; startT = nextT; running = true; paused = false;
     bus.gain.cancelScheduledValues(ctx.currentTime);
     bus.gain.setValueAtTime(Sound.musicLevel(), ctx.currentTime);
     tick();
@@ -131,11 +180,11 @@ const Music = (() => {
   function pause(on) {
     if (!running || on === paused) return;
     paused = on;
-    if (!on) nextT = ctx.currentTime + 0.05;
+    if (!on) { nextT = ctx.currentTime + 0.05; startT = nextT - step * 60 / song.bpm / 4; }
   }
   /** Schlussakkord im Ziel. */
   function finish() {
-    if (!running) return;
+    if (!running || song.demo) return;
     stop();
     const t = ctx.currentTime + 0.05, sc = song.scale, r = song.root + 12;
     [0, 2, 4, 7].forEach((d, i) => note(r + deg(sc, d), t + i * 0.09, 0.9 - i * 0.09, 'pulse', 0.06, song.duty));
@@ -144,7 +193,9 @@ const Music = (() => {
   }
 
   return {
-    start, stop, pause, finish,
+    start, stop, pause, finish, demoTiming,
+    /** Sekunden seit dem ersten Ton (null, wenn keine Musik läuft) – hält das Grußvideo im Takt. */
+    elapsed: () => (running && ctx ? ctx.currentTime - startT : null),
     get enabled() { return enabled; },
     set enabled(v) { enabled = !!v; localStorage.setItem(KEY, enabled ? '1' : '0'); if (!enabled) stop(); },
     get running() { return running; },
