@@ -221,8 +221,8 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 1rem 0; }
   .tile { width: 2.9rem; height: 2.9rem; font-size: 1.5rem; }
   .stats { width: 100%; justify-content: space-between; gap: .4rem; }
   .stat { min-width: 0; }
-  .stat-value { font-size: 1.1rem; }
-  .stat-label { font-size: .55rem; letter-spacing: 0; }
+  .stat-value { font-size: 1.3rem; }
+  .stat-label { font-size: .66rem; letter-spacing: 0; }
   .player-btn { max-width: 8rem; }
   .board-table { font-size: .85rem; }
   .key { height: 3rem; font-size: .85rem; }
