@@ -3,6 +3,7 @@ const I18N = {
   en: {
     played: 'Played',
     winPct: 'Win %',
+    curStreak: 'Streak',
     maxStreak: 'Max streak',
     avgGuesses: 'Avg guesses',
     avgShort: 'Ø guesses',
@@ -58,6 +59,7 @@ const I18N = {
   de: {
     played: 'Gespielt',
     winPct: 'Siege %',
+    curStreak: 'Serie',
     maxStreak: 'Längste Serie',
     avgGuesses: 'Ø Versuche',
     avgShort: 'Ø Versuche',

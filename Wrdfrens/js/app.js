@@ -13,7 +13,7 @@
   // Dauer des Umdrehens: 0,7 s je Feld, jeweils 0,16 s versetzt (siehe style.css)
   const FLIP_STEP = 0.16;
   const revealMs = () => Math.round(((len - 1) * FLIP_STEP + 0.7) * 1000);
-  const APP_VERSION = 22; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 23; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const POLL_MS = 15000; // Abgleich mit anderen Geräten, solange die Seite sichtbar ist
 
   const $ = id => document.getElementById(id);
@@ -45,6 +45,7 @@
     const s = Stats.get();
     $('stat-played').textContent = s.played;
     $('stat-winpct').textContent = Stats.winPct(s);
+    $('stat-streak').textContent = s.currentStreak;
     $('stat-maxstreak').textContent = s.maxStreak;
     $('stat-avg').textContent = formatAvg(Stats.avgGuesses(s));
     renderDist();
