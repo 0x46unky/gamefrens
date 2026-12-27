@@ -447,9 +447,9 @@ void main() {
     ell(hm, [0, -0.02, -0.162], [0.2, 0.135, 0.11], HAIR, { spec: 0.02 });
     // Bartkranz: flach anliegend rund um den Mund und übers Kinn, Wangen frei.
     // Ein Ellipsoid knapp unter der Haut – nur seine Kappe ragt heraus und bildet den flachen Fleck.
-    ell(hm, [0, -0.18, 0.13], [0.1, 0.105, 0.09], BEARD, { spec: 0.08 });
+    ell(hm, [0, -0.182, 0.125], [0.112, 0.115, 0.095], BEARD, { spec: 0.08 });
     // flacher Schnurrbart über dem Mund, geht seitlich in den Kranz über
-    ell(hm, [0, -0.145, 0.175], [0.082, 0.036, 0.055], BEARD, { spec: 0.08 });
+    ell(hm, [0, -0.143, 0.175], [0.092, 0.04, 0.055], BEARD, { spec: 0.08 });
     // Mund (lacht bei Snare-Schlägen) mitten im Kranz: Lippen, Öffnung, Zähne
     const grin = Math.max(0, 1 - snareAge / 0.25);
     ell(hm, [0, -0.182, 0.224], [0.035, 0.019 + grin * 0.006, 0.014], C['#c46a6a'], { spec: 0.3 });
