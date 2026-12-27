@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten im Menü („MO's Drumfrens vN“
 
 | Version | Neu |
 |---|---|
+| **v10** | Intro: MO ist nach dem Anfang in jeder Einstellung zu sehen (Nahaufnahme nur der Trommeln ersetzt, Titel verdeckt sein Gesicht nicht mehr); Texte zweizeilig und immer an die Bildbreite angepasst |
 | **v9** | Intro ohne schwarze Artefakte: Kamera fliegt beim Rundflug nicht mehr hinter die Rückwand (Bild war sekundenlang schwarz), Publikum mit richtigen Armen und ohne abgeschnittene Körper, genauere Lichtberechnung für Handy-Grafikchips. Haare hinten kürzer, auch im Hauptmenü-Kärtchen |
 | **v8** | MO schlanker: schmalerer Kopf, Rumpf, Arme und Beine, sichtbarer Hals. Hauptmenü-Kärtchen neu gezeichnet: MO hinter dem hellen Holz-Schlagzeug wie im Intro |
 | **v7** | Weniger Last auf langsamen Handys: Schlagzeugklänge vorab berechnet (ein Klangknoten je Schlag statt bis zu zehn), Akkorde mit gemeinsamem Filter, größerer Audiopuffer auf Touch-Geräten und längerer Planungsvorlauf gegen Knacksen. Notenbahn ohne teure Weichzeichner-Schatten auf Handys, höchstens 60 Bilder/s, Verläufe nur einmal angelegt; Intro und Menü-Hintergrund mit 30 Bildern/s. Qualität passt sich automatisch an (drei Stufen, wird gemerkt) |

@@ -540,14 +540,14 @@ void main() {
     if (bar < 2) { const k = shot(0, 2); return { eye: [0, 1.2, 5.6 - k * 1.0], at: [0, 0.9, 0], fov: 40 }; }
     if (bar < 4) { const k = shot(2, 4); return orbit(-0.6 + k * 0.8, 4.2, 1.6, [0, 0.85, 0], 38); }
     if (bar < 6) { const k = shot(4, 6); return { eye: [0.16 - k * 0.3, 1.47, 1.3 - k * 0.12], at: [0, 1.46, 0], fov: 32 }; }
-    if (bar < 10) { const k = shot(6, 10); return orbit(0.95 - k * 0.6, 3.4, 1.75, [0, 1.25, 0], 40); }
-    if (bar < 13) { const k = smooth(0, 1, shot(10, 13)); return { eye: [0.05, 0.35 + k * 0.6, 2.2 + k * 0.5], at: [0, 0.45 + k * 0.4, 0.4], fov: 46 }; }
+    if (bar < 10) { const k = shot(6, 10); return orbit(0.95 - k * 0.6, 3.4, 1.75, [0, 1.42, 0], 40); }
+    if (bar < 13) { const k = smooth(0, 1, shot(10, 13)); return { eye: [0.05, 0.5 + k * 0.55, 2.75 + k * 0.25], at: [0, 0.85 + k * 0.1, 0.2], fov: 46 }; }
     if (bar < 14) { const k = shot(13, 14); return { eye: [0.3 + k * 0.3, 3.3, 0.95], at: [0, 0.6, 0.2], fov: 50 }; }
-    if (bar < 15) { const k = shot(14, 15); return { eye: [0.95 - k * 0.1, 1.2, 1.15], at: [0.25, 0.8, 0.3], fov: 36 }; }
+    if (bar < 15) { const k = shot(14, 15); return { eye: [1.5 - k * 0.25, 1.65, 1.85], at: [0.08, 1.12, 0.15], fov: 42 }; }
     if (bar < 16) { const k = shot(15, 16); return { eye: [-0.4 - k * 0.3, 3.2, 1.05], at: [0, 0.6, 0.2], fov: 50 }; }
     if (bar < 20) { const k = shot(16, 20); return orbit(0.5 + k * TAU * 0.55, 3.8, 1.8, [0, 0.8, 0], 40); }
-    if (bar < 24) { const k = smooth(0, 1, shot(20, 24)); return { eye: [0, 1.3, 5 - k * 1.9], at: [0, 0.95, 0], fov: 36 }; }
-    return { eye: [0, 2, 5.5], at: [0, 0.8, 0], fov: 40 };
+    if (bar < 24) { const k = smooth(0, 1, shot(20, 24)); return { eye: [0, 1.4 + k * 0.1, 5 - k * 1.5], at: [0, 1.25 + k * 0.2, 0], fov: 36 }; }
+    return { eye: [0, 2, 5.5], at: [0, 1.2, 0], fov: 40 };
   }
 
   // ---------- 2D-Schicht: Schrift, Publikum, Rasterzeilen ----------
@@ -601,10 +601,26 @@ void main() {
       oc.beginPath(); oc.arc(x, y, 7, Math.PI * 1.1, Math.PI * 1.9); oc.stroke();
     }
   }
+  /** Schriftgröße, bei der die breiteste Zeile ins Bild passt (Hochformat-Handys sind schmal). */
+  function fit(lines, size) {
+    oc.font = FONT(size);
+    const wd = Math.max(1, ...lines.map(l => oc.measureText(l).width));
+    return Math.min(size, size * (VW - 12) / wd);
+  }
+  /** Mehrzeiliger Text ('|' trennt die Zeilen), y = Grundlinie der letzten Zeile. */
+  function lines(text, y, size, col) {
+    const ls = (text || '').split('|'), sz = fit(ls, size);
+    oc.font = FONT(sz); oc.textAlign = 'center'; oc.textBaseline = 'alphabetic';
+    ls.forEach((l, i) => {
+      const yy = y - (ls.length - 1 - i) * sz * 1.15;
+      oc.fillStyle = '#150d26'; oc.fillText(l, VW / 2 + 1, yy + 1);
+      oc.fillStyle = col; oc.fillText(l, VW / 2, yy);
+    });
+  }
   function typed(s, y, size, T, t1, col) {
     const n = Math.max(0, Math.min(s.length, Math.floor((T - t1) * 16)));
     if (!n) return;
-    oc.font = FONT(size); oc.fillStyle = col; oc.textAlign = 'center'; oc.textBaseline = 'alphabetic';
+    oc.font = FONT(fit([s + '_'], size)); oc.fillStyle = col; oc.textAlign = 'center'; oc.textBaseline = 'alphabetic';
     oc.fillText(s.slice(0, n) + (n < s.length && Math.floor(T * 8) % 2 ? '_' : ''), VW / 2, y);
   }
   function overlay(T) {
@@ -623,14 +639,10 @@ void main() {
         typed(txt.presents || '', VH * 0.42 + 16, 9, T, 1.6, '#a99bc4');
       }
       if (bar >= 6 && bar < 10) title(T, (bar - 6) * barDur * 0.55);
-      if (bar >= 10 && bar < 13) {
-        oc.font = FONT(10); oc.textAlign = 'center'; oc.textBaseline = 'alphabetic';
-        oc.fillStyle = '#150d26'; oc.fillText(txt.tagline || '', VW / 2 + 1, VH - 11);
-        oc.fillStyle = '#f4b942'; oc.fillText(txt.tagline || '', VW / 2, VH - 12);
-      }
+      if (bar >= 10 && bar < 13) lines(txt.tagline, VH - 20, 12, '#f4b942');
       if (bar >= 20) {
         title(T);
-        if (Math.floor(T * 2.5) % 2 && bar < 24.5) { oc.font = FONT(10); oc.textAlign = 'center'; oc.fillStyle = '#f1ecfa'; oc.fillText(txt.ready || '', VW / 2, VH * 0.5); }
+        if (Math.floor(T * 2.5) % 2 && bar < 24.5) lines(txt.ready, VH * 0.76, 13, '#f1ecfa');
       }
       // Blitz beim Licht-an und am Schluss; Abblende am Ende
       const fl = Math.max(0, 1 - Math.abs(bar - 2) * 8) + (bar >= 24 ? Math.max(0, 1 - (bar - 24) * 3) : 0);

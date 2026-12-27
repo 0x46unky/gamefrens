@@ -52,7 +52,7 @@ an einem Schlagzeug mit Bassdrum („MO“-Fell), Snare, Hi-Hat, zwei Toms, Stan
 einfacher inverser Kinematik für die Arme), Füße und Kopfnicken folgen exakt den Noten der Titelmusik; Felle und
 Becken wackeln beim Schlag. Spotlicht mit sichtbarem Lichtkegel, farbige Scheinwerfer, Publikum als Silhouetten.
 Ablauf: Dunkelheit mit Hi-Hat („GAMEFRENS präsentieren“) → Licht an → Kamerafahrt → Nahaufnahme → Titel
-„MO's DRUMFRENS“ → Bassdrum von unten → Fill von oben → Rundflug → Schlussbild, dann Menü. Überspringbar; im Menü
+„MO's DRUMFRENS“ → MO mit Bassdrum von vorn → Fill von oben → Rundflug → Schlussbild, dann Menü. Überspringbar; im Menü
 wartet MO im Hintergrund. 🎬 im Menü spielt das Intro erneut.
 
 ## Leistung auf schwachen Geräten
