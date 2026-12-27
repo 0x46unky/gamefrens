@@ -1,7 +1,7 @@
 # MO's Drumfrens
 
 Rhythmusspiel fürs Schlagzeug: Zu funkigen Chiptunes fallen Noten auf drei Spuren – **Hi-Hat** (links), **Snare**
-(Mitte) und **Bassdrum** (rechts) – auf eine Trefferlinie zu. Wer im richtigen Moment schlägt, spielt die
+(Mitte) und **Bassdrum** (rechts) – auf eine Trefferlinie zu. Die Lieder 4 und 5 haben fünf Spuren (dazu **Tom** und **Stand-Tom**). Wer im richtigen Moment schlägt, spielt die
 Schlagzeuglinie des Lieds selbst. Als Intro spielt MO – mit Bartkranz um den Mund, Haarkranz und Brille – im Rampenlicht
 (3D-Retro-Video per WebGL). Ohne Bibliotheken, alle Klänge per WebAudio, Deutsch/Englisch.
 
@@ -12,8 +12,8 @@ Im Gamefrens-Ordner (eine Ebene höher): `python -m http.server 8000` und http:/
 Test: `node test/engine.test.js`.
 
 ## Steuerung
-- **PC:** A / J / ← Hi-Hat · S / K / ↓ / Leertaste Snare · D / L / → Bassdrum · P / Esc Pause. Im Menü ↑ ↓ Lied, Enter spielen.
-- **Handy (hoch- oder querkant):** linkes, mittleres oder rechtes Drittel antippen; mehrere Finger gleichzeitig gehen.
+- **PC:** A / J / ← Hi-Hat · S / K / ↓ / Leertaste Snare · D / L / → Bassdrum · bei fünf Spuren W / I Tom, E / O Stand-Tom · P / Esc Pause. Im Menü ↑ ↓ Lied, Enter spielen.
+- **Handy (hoch- oder querkant):** linkes, mittleres oder rechtes Drittel (bei fünf Spuren: Fünftel) antippen; mehrere Finger gleichzeitig gehen.
 
 ## Regeln
 - Zeitfenster: **Perfekt** ±45 ms (100 P.), **Gut** ±90 ms (70 P.), **OK** ±135 ms (40 P.), sonst **Daneben**.
@@ -33,7 +33,7 @@ Plausibilität geprüft). Ändert sich ein Lied, bekommt es in `js/songs.js` ein
 
 ## Stufen und Einstellungen
 - **Leicht:** nur Viertel (höchstens zwei Noten zugleich) · **Mittel:** Achtel ohne Ghost-Notes · **Schwer:** alles,
-  mit Sechzehnteln, Ghost-Notes, synkopierter Bassdrum und Tom-Fills (Toms liegen auf der Snare-Spur, Becken auf der Hi-Hat-Spur).
+  mit Sechzehnteln, Ghost-Notes, synkopierter Bassdrum und Tom-Fills (Toms liegen auf der Snare-Spur, in den Liedern 4 und 5 auf eigenen Spuren; Becken auf der Hi-Hat-Spur).
 - **Notentempo:** ruhig / normal / schnell (wie lange eine Note sichtbar ist).
 - **Verzögerung:** −150 … +300 ms, für Kopfhörer mit Verzögerung. Die Audio-Uhr wird ohnehin über
   `getOutputTimestamp` mit dem Gehörten abgeglichen.
@@ -42,7 +42,7 @@ Plausibilität geprüft). Ändert sich ein Lied, bekommt es in `js/songs.js` ein
 Rampenlicht (Titelmusik, 108 BPM) · Pixel Pocket (Swing-Funk, 96) · Cartridge Strut (Sechzehntel-Funk, 102) ·
 Disco Bitwise (Disco, 116) · MO's Breakdown (Ghost-Notes & Breaks, 110). Jedes Lied besteht aus Abschnitten mit
 Akkorden, Slap-Bass, Clavinet-Stabs, Flächen (folgen den Akkorden, steigen nach dem Break ein), Melodie, Arpeggio und Schlagzeugmustern (16 Zeichen je Spur und Takt); am Ende
-eines Abschnitts kommt ein Fill, am Anfang des nächsten ein Becken. Die Notenliste jeder Stufe wird daraus abgeleitet.
+eines Abschnitts kommt ein Fill (in den Liedern 4 und 5 auch in jedem vierten Takt), am Anfang des nächsten ein Becken. Die Notenliste jeder Stufe wird daraus abgeleitet.
 
 ## Intro (`js/intro.js`)
 Echtes 3D per WebGL in 240 Zeilen Höhe, grob hochskaliert, Farben geordnet gedithert, Rasterzeilen. MO im Stil

@@ -20,7 +20,12 @@ for (const song of SONGS.LIST) {
   for (const d of Engine.DIFFS) {
     const c = charts[d];
     assert(c.every((n, i) => !i || c[i - 1].t <= n.t), `${song.id}/${d}: nicht sortiert`);
-    assert([0, 1, 2].every(l => c.some(n => n.lane === l)), `${song.id}/${d}: Spur fehlt`);
+    assert(c.every(n => n.lane < Engine.laneCount(song)), `${song.id}/${d}: Spur zu viel`);
+    const at = new Map();
+    for (const n of c) at.set(n.step, [...(at.get(n.step) || []), n.lane]);
+    assert([...at.values()].every(v => new Set(v).size === v.length && v.filter(l => l !== 2).length <= 2), `${song.id}/${d}: mehr als zwei Hände nötig`);
+    if (Engine.laneCount(song) === 5) assert(c.every(n => (n.lane === 3) === 'tm'.includes(n.kind) && (n.lane === 4) === (n.kind === 'f')), `${song.id}/${d}: Tom auf falscher Spur`);
+    assert(Array.from({ length: Engine.laneCount(song) }, (_, l) => l).every(l => c.some(n => n.lane === l)), `${song.id}/${d}: Spur fehlt`);
     assert(c[c.length - 1].t < len, `${song.id}/${d}: Note nach Liedende`);
   }
   const per = new Map();

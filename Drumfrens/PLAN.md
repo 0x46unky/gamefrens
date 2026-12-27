@@ -13,6 +13,8 @@ Bibliotheken, Deutsch/Englisch, Gamefrens-Farbschema. Alle Töne und Lieder werd
 | links | Hi-Hat (auch Becken) | A / J / ← | linkes Drittel antippen |
 | Mitte | Snare (auch Toms) | S / K / ↓ / Leertaste | mittleres Drittel |
 | rechts | Bassdrum | D / L / → | rechtes Drittel |
+| halblinks (nur Lieder 4 und 5) | Tom | W / I | zweites Fünftel |
+| halbrechts (nur Lieder 4 und 5) | Stand-Tom | E / O | viertes Fünftel |
 | | Pause | P / Esc | ⏸ |
 
 Mehrere Finger gleichzeitig gehen (Hi-Hat + Bassdrum kommen oft zusammen). Handy hochkant **und** quer spielbar.
@@ -69,5 +71,6 @@ Fill von oben → Titel. Überspringbar; im Menü steht MO im Hintergrund.
 - ✅ Im Browser getestet (Headless Chrome): Intro mit allen Kameraeinstellungen, Menü, Spiel mit Tastatur-Autospieler
   (99,7 %, Timing ±3 ms), Ergebnis, Handy hochkant
 - ✅ v2: Online-Bestenliste (Supabase, gemeinsamer Gamefrens-Spieler, `supabase/schema.sql`), MO überarbeitet
+- ✅ v18: Lieder 4 und 5 mit fünf Spuren (Tom, Stand-Tom) und je fünf Fills
 - [ ] später: Kalibrierung per Klopftest,
-  weitere Spuren (Toms, Becken), Star-Power-artiger „Funk-Modus“, Mehrspieler-Duell
+  Star-Power-artiger „Funk-Modus“, Mehrspieler-Duell

@@ -22,6 +22,7 @@ const Music = (() => {
     if (!(i & 15)) playPad(i >> 4, t);
     const bar = bars[i >> 4], s = i & 15, sd = SONGS.stepDur(song), ch = bar.chord;
     if (drums) for (let l = 0; l < 3; l++) { const k = bar.drums[Engine.LANES[l]][s]; if (k !== '.') Sound.drum(out, l, k, t); }
+    if (drums && bar.drums.t && bar.drums.t[s] !== '.') Sound.drum(out, 1, bar.drums.t[s], t);
     if (bar.bass) for (const [st, semi, len] of bar.bass) if (st === s) Sound.voice.bass(out, t, 36 + ch.root + semi, len * sd * 0.92);
     if (bar.stab) for (const [st, len] of bar.stab) if (st === s) Sound.voice.stab(out, t, voicing(ch), len * sd * 0.7);
     for (const [, st, semi, len] of bar.lead) if (st === s) Sound.voice.lead(out, t, song.key + semi, len * sd * 0.95);

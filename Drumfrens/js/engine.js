@@ -3,6 +3,8 @@
 const Engine = (() => {
   const SONGS_ = typeof SONGS !== 'undefined' ? SONGS : require('./songs.js');
   const LANES = ['h', 's', 'k'];                     // 0 Hi-Hat (links), 1 Snare (Mitte), 2 Bassdrum (rechts)
+  const TOM = { t: 3, m: 3, f: 4 };                  // in Liedern mit 5 Spuren: 3 Tom (halblinks), 4 Stand-Tom (halbrechts)
+  const laneCount = song => song.lanes || 3;
   const WIN = { perfect: 0.045, good: 0.09, ok: 0.135 };
   const PTS = { perfect: 100, good: 70, ok: 40 };
   const ACC = { perfect: 1, good: 0.7, ok: 0.4, miss: 0 };
@@ -10,7 +12,8 @@ const Engine = (() => {
 
   /** Notenliste: [{t, lane, kind, step}] nach Zeit. easy = nur Viertel, medium = Achtel ohne Ghost-Notes, hard = alles. */
   function buildChart(song, diff = 'hard') {
-    const notes = [];
+    const notes = [], five = laneCount(song) === 5;
+    const add = (lane, kind, i) => notes.push({ t: SONGS_.stepTime(song, i), lane, kind, step: i });
     SONGS_.bars(song).forEach((bar, b) => {
       for (let s = 0; s < 16; s++) {
         if (diff === 'easy' && s % 4) continue;
@@ -19,9 +22,10 @@ const Engine = (() => {
           const kind = bar.drums[l][s];
           if (kind === '.') return;
           if (kind === 'g' && diff !== 'hard') return;
-          const i = b * 16 + s;
-          notes.push({ t: SONGS_.stepTime(song, i), lane, kind, step: i });
+          add(five && lane === 1 && TOM[kind] || lane, kind, b * 16 + s);
         });
+        const tom = bar.drums.t && bar.drums.t[s];
+        if (tom && tom !== '.') add(five ? TOM[tom] : 1, tom, b * 16 + s);
       }
     });
     if (diff === 'easy') {   // höchstens zwei Noten zugleich
@@ -37,10 +41,10 @@ const Engine = (() => {
 
   function create(song, diff = 'hard') {
     const chart = buildChart(song, diff).map(n => ({ ...n, res: null, dt: 0 }));
-    const lanes = [[], [], []];
+    const lanes = Array.from({ length: laneCount(song) }, () => []);
     for (const n of chart) lanes[n.lane].push(n);
     return {
-      song, diff, chart, lanes, ptr: [0, 0, 0],
+      song, diff, chart, lanes, ptr: lanes.map(() => 0),
       score: 0, combo: 0, maxCombo: 0, mult: 1, groove: 0.5,
       counts: { perfect: 0, good: 0, ok: 0, miss: 0, extra: 0 },
       judged: 0, accSum: 0, done: false,
@@ -101,7 +105,7 @@ const Engine = (() => {
 
   /** Zeit fortschreiben: verpasste Noten werden „Daneben“. */
   function update(g, t) {
-    for (let lane = 0; lane < 3; lane++) {
+    for (let lane = 0; lane < g.lanes.length; lane++) {
       const L = g.lanes[lane];
       for (let i = g.ptr[lane]; i < L.length; i++) {
         const n = L[i];
@@ -129,6 +133,6 @@ const Engine = (() => {
     return s;
   }
 
-  return { LANES, WIN, PTS, DIFFS, buildChart, create, hit, update, result, multFor, maxScore };
+  return { LANES, laneCount, WIN, PTS, DIFFS, buildChart, create, hit, update, result, multFor, maxScore };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

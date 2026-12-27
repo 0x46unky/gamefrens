@@ -1,7 +1,9 @@
 // Lieder als Daten: Akkorde, Bass, Clavinet-Stabs, Melodie und Schlagzeugmuster je Abschnitt.
 // Raster: 16 Sechzehntel je Takt, Swing verschiebt jede zweite Sechzehntel nach hinten.
 // Schlagzeug-Zeichen – Spur h (Hi-Hat): x zu, o offen, c Becken · Spur s (Snare): x Schlag, g Ghost-Note,
-// t/m/f Tom hoch/mittel/Stand-Tom · Spur k (Bassdrum): x.
+// t/m/f Tom hoch/mittel/Stand-Tom · Spur k (Bassdrum): x · Zeile t (freiwillig): Toms zusätzlich zur Snare.
+// Lieder mit lanes: 5 haben eigene Spuren für Tom (t, m) und Stand-Tom (f); sonst liegen Toms auf der Snare-Spur.
+// Abschnitt: fill = Fill im letzten Takt (true = Muster F, sonst Mustername) · mid = Fill in jedem 4. Takt dazwischen.
 // Bass: [Sechzehntel, Halbton über Akkordgrundton, Länge] · Stabs: [Sechzehntel, Länge] ·
 // Die Fläche steigt in jedem Lied nach dem Abschnitt 'break' ein und bleibt bis zum Schluss.
 // Melodie: 4-Takt-Phrase [Takt, Sechzehntel, Halbton über Grundton des Lieds, Länge].
@@ -128,13 +130,19 @@ const SONGS = (() => {
     },
     {
       id: 'disco', title: { de: 'Disco Bitwise', en: 'Disco Bitwise' }, style: { de: 'Disco', en: 'Disco' },
-      bpm: 116, swing: 0, key: 66,
+      bpm: 116, swing: 0, key: 66, lanes: 5, rev: 2,
       drums: {
         I: { h: '..o...o...o...o.', s: '................', k: 'x...x...x...x...' },
         A: { h: 'x.o.x.o.x.o.x.o.', s: '....x.......x...', k: 'x...x...x...x...' },
         B: { h: 'xxoxxxoxxxoxxxox', s: '....x.......x..g', k: 'x...x...x...x...' },
-        F: { h: 'x.o.x.o.........', s: '....x...xxxxtmff', k: 'x...x...x...x...' },
-        C: { h: '..o...o...o...o.', s: '..........x.x.x.', k: 'x.....x...x.....' },
+        C: { h: '..o...o...o...o.', s: '..........x.x.x.', t: 't..m..f.........', k: 'x.....x...x.....' },
+        D: { h: 'x.o.x.o.x.o.x.o.', s: '....x.......x...', t: '..t....t..m...f.', k: 'x...x...x...x...' },
+        K: { h: 'xxoxxxoxxxoxxxox', s: '....x.......x..g', t: '..t....m..f...f.', k: 'x...x...x...x...' },
+        M: { h: 'x.o.x.o.x.o.....', s: '....x.......t.mf', k: 'x...x...x...x...' },
+        N: { h: 'x.o.x.o.........', s: '....x...t.t.f.f.', k: 'x...x...x...x...' },
+        F: { h: 'x.o.x.o.........', s: '....x...xxttmmff', k: 'x...x...x...x...' },
+        G: { h: 'x.o.............', s: '....ttm.f.fxttff', k: 'x...x...x...x...' },
+        H: { h: '................', s: 'x.xxttttmmmmffff', k: 'x...x...x...x...' },
       },
       bass: {
         a: [[0, 0, 1], [2, 12, 1], [4, 0, 1], [6, 12, 1], [8, 0, 1], [10, 12, 1], [12, 0, 1], [14, 12, 1], [15, 10, 1]],
@@ -153,23 +161,29 @@ const SONGS = (() => {
       },
       sections: [
         { name: 'intro', bars: 2, ch: ['F#m9', 'B9'], dr: 'I', bass: 'a' },
-        { name: 'verse', bars: 8, ch: ['F#m9', 'B9'], dr: 'A', bass: 'a', stab: 'a', fill: true },
-        { name: 'chorus', bars: 8, ch: ['Dmaj7', 'C#7#9', 'F#m9', 'B9'], dr: 'B', bass: 'a', stab: 'a', lead: 'a', fill: true },
-        { name: 'break', bars: 4, ch: ['Dmaj7', 'C#7#9'], dr: 'C', bass: 'b', stab: 'b', fill: true },
-        { name: 'verse2', bars: 8, ch: ['F#m9', 'B9'], dr: 'A', bass: 'a', stab: 'a', lead: 'b', fill: true },
-        { name: 'chorus2', bars: 8, ch: ['Dmaj7', 'C#7#9', 'F#m9', 'B9'], dr: 'B', bass: 'a', stab: 'a', lead: 'a', arp: true, fill: true },
+        { name: 'verse', bars: 8, ch: ['F#m9', 'B9'], dr: 'A', bass: 'a', stab: 'a', mid: 'M', fill: 'F' },
+        { name: 'chorus', bars: 8, ch: ['Dmaj7', 'C#7#9', 'F#m9', 'B9'], dr: 'B', bass: 'a', stab: 'a', lead: 'a', mid: 'N', fill: 'G' },
+        { name: 'break', bars: 4, ch: ['Dmaj7', 'C#7#9'], dr: 'C', bass: 'b', stab: 'b', fill: 'H' },
+        { name: 'verse2', bars: 8, ch: ['F#m9', 'B9'], dr: 'D', bass: 'a', stab: 'a', lead: 'b', mid: 'M', fill: 'G' },
+        { name: 'chorus2', bars: 8, ch: ['Dmaj7', 'C#7#9', 'F#m9', 'B9'], dr: 'K', bass: 'a', stab: 'a', lead: 'a', arp: true, mid: 'N', fill: 'H' },
         { name: 'end', bars: 1, ch: ['F#m9'], dr: 'E', bass: 'end', stab: 'end' },
       ],
     },
     {
       id: 'breakdown', title: { de: "MO's Breakdown", en: "MO's Breakdown" }, style: { de: 'Ghost-Notes & Breaks', en: 'Ghost notes & breaks' },
-      bpm: 110, swing: 0.1, key: 67,
+      bpm: 110, swing: 0.1, key: 67, lanes: 5, rev: 2,
       drums: {
         I: { h: 'x.x.x.x.x.x.x.x.', s: '..g...g...g...g.', k: 'x.........x.....' },
         A: { h: 'x.xxx.x.x.xxx.x.', s: '....x..g.g.gx...', k: 'x.x....x..x..x..' },
         B: { h: 'x.x.x.o.x.x.x.o.', s: '.g..x..g.g..x.gg', k: 'x.x...x...xx....' },
-        F: { h: 'x.x.x.x.........', s: '.g..x.ggtmtmfmff', k: 'x.x.....x...x...' },
-        C: { h: 'c.....c.....c...', s: '...g..x..g..x.gx', k: 'x..x..x...x.....' },
+        C: { h: 'c.....c.....c...', s: '...g..x..g..x.gx', t: '........t.m...f.', k: 'x..x..x...x.....' },
+        D: { h: 'x.xxx.x.x.xxx.x.', s: '....x..g.g.gx...', t: '..t.......m...f.', k: 'x.x....x..x..x..' },
+        K: { h: 'x.x.x.o.x.x.x.o.', s: '.g..x..g.g..x.gg', t: '..t...m....f....', k: 'x.x...x...xx....' },
+        M: { h: 'x.xxx.x.x.......', s: '....x..g.gtt.mff', k: 'x.x....x..x.....' },
+        N: { h: 'x.x.x.o.........', s: '.g..x..gt.mmf.ff', k: 'x.x...x...x.....' },
+        F: { h: 'x.x.x.x.........', s: '.g..x.gxttmmfxff', k: 'x.x.....x...x...' },
+        G: { h: 'x...............', s: '..xtx.tmx.mfx.ff', k: 'x....x...x...x..' },
+        H: { h: '................', s: 'xgttxgmmxgfftmff', k: 'x...x...x...x...' },
       },
       bass: {
         a: [[0, 0, 2], [3, 0, 1], [4, 12, 1], [6, 10, 1], [7, 0, 1], [9, 3, 1], [10, 5, 1], [11, 6, 1], [12, 7, 2], [14, 12, 1], [15, 10, 1]],
@@ -188,19 +202,20 @@ const SONGS = (() => {
       },
       sections: [
         { name: 'intro', bars: 2, ch: ['Gm7', 'C9'], dr: 'I', bass: 'a' },
-        { name: 'verse', bars: 8, ch: ['Gm7', 'C9'], dr: 'A', bass: 'a', stab: 'a', fill: true },
-        { name: 'chorus', bars: 8, ch: ['Ebmaj7', 'D7#9', 'Gm7', 'C9'], dr: 'B', bass: 'a', stab: 'a', lead: 'a', fill: true },
-        { name: 'break', bars: 4, ch: ['Ebmaj7', 'D7#9'], dr: 'C', bass: 'b', stab: 'b', fill: true },
-        { name: 'verse2', bars: 8, ch: ['Gm7', 'C9'], dr: 'A', bass: 'a', stab: 'a', lead: 'b', fill: true },
-        { name: 'chorus2', bars: 8, ch: ['Ebmaj7', 'D7#9', 'Gm7', 'C9'], dr: 'B', bass: 'a', stab: 'a', lead: 'a', arp: true, fill: true },
+        { name: 'verse', bars: 8, ch: ['Gm7', 'C9'], dr: 'A', bass: 'a', stab: 'a', mid: 'M', fill: 'F' },
+        { name: 'chorus', bars: 8, ch: ['Ebmaj7', 'D7#9', 'Gm7', 'C9'], dr: 'B', bass: 'a', stab: 'a', lead: 'a', mid: 'N', fill: 'G' },
+        { name: 'break', bars: 4, ch: ['Ebmaj7', 'D7#9'], dr: 'C', bass: 'b', stab: 'b', fill: 'H' },
+        { name: 'verse2', bars: 8, ch: ['Gm7', 'C9'], dr: 'D', bass: 'a', stab: 'a', lead: 'b', mid: 'M', fill: 'G' },
+        { name: 'chorus2', bars: 8, ch: ['Ebmaj7', 'D7#9', 'Gm7', 'C9'], dr: 'K', bass: 'a', stab: 'a', lead: 'a', arp: true, mid: 'N', fill: 'H' },
         { name: 'end', bars: 1, ch: ['Gm7'], dr: 'E', bass: 'end', stab: 'end' },
       ],
     },
   ];
 
   // Muster prüfen (16 Zeichen, erlaubte Zeichen)
-  const OK = { h: /^[.xoc]{16}$/, s: /^[.xgtmf]{16}$/, k: /^[.x]{16}$/ };
-  for (const s of LIST) for (const [n, p] of Object.entries(s.drums)) for (const l of 'hsk') {
+  const OK = { h: /^[.xoc]{16}$/, s: /^[.xgtmf]{16}$/, k: /^[.x]{16}$/, t: /^[.tmf]{16}$/ };
+  for (const s of LIST) for (const [n, p] of Object.entries(s.drums)) for (const l of 'hskt') {
+    if (l === 't' && !p.t) continue;
     if (!OK[l].test(p[l])) throw new Error(`Muster ${s.id}.${n}.${l}: ${p[l]}`);
   }
 
@@ -212,9 +227,9 @@ const SONGS = (() => {
     song.sections.forEach((sec, si) => {
       for (let b = 0; b < sec.bars; b++) {
         const last = b === sec.bars - 1;
-        let dr = sec.dr === 'E' ? END : song.drums[sec.fill && last && sec.bars > 1 ? 'F' : sec.dr];
-        if (sec.fill && last && sec.bars === 1) dr = song.drums.F;
-        if (b === 0 && si > 0 && sec.dr !== 'E' && sec.dr !== 'I' && dr.h[0] !== 'c') dr = { ...dr, h: 'c' + dr.h.slice(1) };
+        const fill = last ? sec.fill : b % 4 === 3 && sec.mid;
+        let dr = sec.dr === 'E' ? END : song.drums[fill ? (fill === true ? 'F' : fill) : sec.dr];
+        if ((b === 0 ? si > 0 : sec.mid && b % 4 === 0) && sec.dr !== 'E' && sec.dr !== 'I' && dr.h[0] !== 'c') dr = { ...dr, h: 'c' + dr.h.slice(1) };
         const ch = chord(sec.ch[b % sec.ch.length]);
         const lead = sec.lead ? song.lead[sec.lead].filter(n => n[0] === b % 4) : [];
         out.push({

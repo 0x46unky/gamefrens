@@ -1,6 +1,6 @@
 // Oberfläche und Ablauf: Start → Intro-Video → Menü → Spiel → Ergebnis.
 (() => {
-  const APP_VERSION = 17; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 18; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang', SET_KEY = 'drum.settings', BEST_KEY = 'drum.best';
   let lang = localStorage.getItem(LANG_KEY) || ((navigator.language || '').toLowerCase().startsWith('de') ? 'de' : 'en');
@@ -24,7 +24,7 @@
     document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
     Highway.labels = {
       perfect: t('perfectPop'), good: t('goodPop'), ok: t('okPop'), miss: t('missPop'), lanes: t('lanes').split('|'),
-      keys: ['A · ←', 'S · ↓', 'D · →'], combo: t('combo'), score: t('score'), groove: t('groove'), locale: lang === 'de' ? 'de-DE' : 'en-US',
+      keys: ['A · ←', 'S · ↓', 'D · →', 'W', 'E'], combo: t('combo'), score: t('score'), groove: t('groove'), locale: lang === 'de' ? 'de-DE' : 'en-US',
     };
     renderSongs();
     if (state === 'result' && $('ov-board').classList.contains('hidden')) showResult(lastResult);
@@ -111,9 +111,11 @@
   const revOf = id => SONGS.get(id).rev || 1;
   const gradeOf = acc => acc >= 0.95 ? 'S' : acc >= 0.85 ? 'A' : acc >= 0.7 ? 'B' : acc >= 0.55 ? 'C' : 'D';
   const devMark = d => d && d !== Online.device ? `<span class="dev">${d === 'mobile' ? '📱' : '🖥️'}</span>` : '';
+  /** Bestwert aus diesem Browser, nur wenn er zur aktuellen Fassung des Lieds gehört. */
+  function localBest(id, diff) { const b = best[id] && best[id][diff]; return b && (b.rev || 1) === revOf(id) ? b : null; }
   /** Bestwert lokal oder vom Server (andere Geräte), der höhere zählt. */
   function bestOf(id, diff) {
-    const loc = best[id] && best[id][diff], on = Online.bestAll(id, diff, revOf(id));
+    const loc = localBest(id, diff), on = Online.bestAll(id, diff, revOf(id));
     if (on && (!loc || on.score > loc.score)) return { score: on.score, grade: gradeOf(on.acc / 1000), d: on.d };
     return loc || null;
   }
@@ -130,7 +132,7 @@
       b.innerHTML = `<b></b><span class="best">${rec ? `<strong>${rec.grade}</strong>${fmt(rec.score)}${devMark(rec.d)}` : t('noBest')}</span>` +
         `<span class="meta"></span>`;
       b.querySelector('b').textContent = s.title[lang] || s.title.en;
-      b.querySelector('.meta').textContent = `${s.style[lang] || s.style.en} · ${s.bpm} BPM · ${mins}:${secs}`;
+      b.querySelector('.meta').textContent = `${s.style[lang] || s.style.en} · ${s.bpm} BPM · ${mins}:${secs}` + (Engine.laneCount(s) > 3 ? ` · ${t('nLanes', { n: Engine.laneCount(s) })}` : '');
       b.addEventListener('click', () => { set.song = s.id; saveSet(); renderSongs(); });
       b.addEventListener('dblclick', () => startGame());
       list.appendChild(b);
@@ -163,6 +165,7 @@
     game.len = SONGS.length(song);
     lastHits = [];
     Highway.reset();
+    Highway.lanes = Engine.laneCount(song);
     state = 'play';
     showRetro(false); show(null);
     $('btn-pause').classList.remove('hidden');
@@ -203,16 +206,17 @@
   }
 
   function strike(lane, stamp) {
-    if (state !== 'play' || !game) return;
+    if (state !== 'play' || !game || lane >= game.lanes.length) return;
     const T = Sound.atPerf(stamp) - Music.t0 - set.offset / 1000;
     const ev = Engine.hit(game, lane, T);
-    Sound.play(lane, ev.type === 'hit' ? ev.note.kind : 'x');
+    Sound.play(lane > 2 ? 1 : lane, ev.type === 'hit' ? ev.note.kind : lane === 3 ? 't' : lane === 4 ? 'f' : 'x');
     Highway.press(lane, performance.now() / 1000);
     drain();
   }
 
   // Tastatur
-  const KEYS = { KeyA: 0, KeyJ: 0, ArrowLeft: 0, KeyS: 1, KeyK: 1, ArrowDown: 1, Space: 1, KeyD: 2, KeyL: 2, ArrowRight: 2 };
+  const KEYS = { KeyA: 0, KeyJ: 0, ArrowLeft: 0, KeyS: 1, KeyK: 1, ArrowDown: 1, Space: 1, KeyD: 2, KeyL: 2, ArrowRight: 2,
+    KeyW: 3, KeyI: 3, KeyE: 4, KeyO: 4 };   // 3 Tom, 4 Stand-Tom: liegen wie auf der Bahn zwischen A, S und D (bzw. J, K und L)
   window.addEventListener('keydown', e => {
     if (e.target && e.target.tagName === 'INPUT') return;
     if ($('dlg-player').open) return;
@@ -236,7 +240,7 @@
     }
     if (state === 'result' && e.code === 'Enter') { e.preventDefault(); startGame(); }
   });
-  // Tippen: Drittel der Bahn
+  // Tippen: Drittel (bzw. Fünftel) der Bahn
   field.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'mouse') { touch = true; document.body.classList.add('touch'); }
     if (state !== 'play' || e.target.closest('button')) return;
@@ -278,11 +282,11 @@
     const r = Engine.result(game), s = game.song, d = game.diff;
     Music.stop();
     cancelAnimationFrame(raf);
-    const prev = best[s.id] && best[s.id][d];
+    const prev = localBest(s.id, d);
     r.newBest = !prev || r.score > prev.score;
     if (r.newBest) {
       best[s.id] = best[s.id] || {};
-      best[s.id][d] = { score: r.score, acc: Math.round(r.acc * 1000) / 10, grade: r.grade, combo: r.maxCombo, notes: r.notes, at: Date.now() };
+      best[s.id][d] = { score: r.score, acc: Math.round(r.acc * 1000) / 10, grade: r.grade, combo: r.maxCombo, notes: r.notes, rev: revOf(s.id), at: Date.now() };
       localStorage.setItem(BEST_KEY, JSON.stringify(best));
     }
     // Timing-Auswertung
@@ -341,7 +345,7 @@
   /** Bestwerte aus dem Browser nachmelden, die dem Server fehlen (z. B. als Gast gespielt). */
   function submitLocalBests() {
     for (const s of SONGS.LIST) for (const d of Engine.DIFFS) {
-      const b = best[s.id] && best[s.id][d];
+      const b = localBest(s.id, d);
       if (b && b.notes) Online.submit(s.id, d, revOf(s.id), { score: b.score, acc: b.acc / 100, maxCombo: b.combo, notes: b.notes });
     }
     Online.flush().catch(() => {});

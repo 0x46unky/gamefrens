@@ -1,17 +1,21 @@
-// Notenbahn (2D-Canvas mit Perspektive): drei Spuren laufen von hinten auf die Trefferlinie zu.
+// Notenbahn (2D-Canvas mit Perspektive): drei oder fünf Spuren laufen von hinten auf die Trefferlinie zu.
 // Dazu Bühne im Hintergrund (Lichtkegel, Publikum), Trefferblitze, Bewertungen, Punkte, Serie und Groove-Meter.
 const Highway = (() => {
-  const COL = ['#f4b942', '#e8577e', '#4d8ef0'];
-  const LIGHT = ['#ffe3a3', '#ffb3c6', '#a9c8ff'];
+  // Spuren: 0 Hi-Hat, 1 Snare, 2 Bassdrum, 3 Tom, 4 Stand-Tom. ORDER = Reihenfolge von links nach rechts
+  const ORDER = { 3: [0, 1, 2], 5: [0, 3, 1, 4, 2] };
+  let NL = 3, order = ORDER[3];
+  const COL = ['#f4b942', '#e8577e', '#4d8ef0', '#a77bf3', '#2ec4b6'];
+  const LIGHT = ['#ffe3a3', '#ffb3c6', '#a9c8ff', '#dccbff', '#b5f2ea'];
+  const SKIN = ['', '#ffd0dc', '', '#e6daff', '#cdf5ef'], DOT = ['', '#b8324f', '', '#6b3fc0', '#14877c'];   // Tom-Fell und Punkt
   const K = 2.6, P1 = 1 / (1 + K);
   let cv, c, w = 0, h = 0, dpr = 1;
   let geo = null, bgGrad = null, roadGrad = null, fadeGrad = null;
   // Qualität: 2 = volle Pixeldichte und Leuchten, 1 = Pixeldichte ≤ 1,5 ohne Weichzeichner-Schatten,
   // 0 = Pixeldichte 1, keine Lichtkegel, Publikum nur jede zweite Figur
   let q = 2;
-  const pressT = [-9, -9, -9], fx = [], pops = [], laneMiss = [-9, -9, -9];
+  const pressT = Array(5).fill(-9), fx = [], pops = [], laneMiss = Array(5).fill(-9);
   let kickFlash = -9;
-  let labels = { perfect: 'PERFECT', good: 'GOOD', ok: 'OK', miss: 'MISS', lanes: ['HI-HAT', 'SNARE', 'BASS'], keys: ['A', 'S', 'D'], combo: 'combo', score: 'Score', groove: 'Groove' };
+  let labels = { perfect: 'PERFECT', good: 'GOOD', ok: 'OK', miss: 'MISS', lanes: ['HI-HAT', 'SNARE', 'BASS', 'TOM', 'FLOOR'], keys: ['A', 'S', 'D', 'W', 'E'], combo: 'combo', score: 'Score', groove: 'Groove' };
 
   function init(canvas) { cv = canvas; c = cv.getContext('2d'); }
   function resize(cw, ch, ratio) {
@@ -20,7 +24,7 @@ const Highway = (() => {
     cv.style.width = w + 'px'; cv.style.height = h + 'px';
     const hitY = h - Math.max(64, Math.min(120, h * 0.15));
     const horY = Math.max(64, h * 0.12);
-    const hw = Math.min(w * 0.44, (hitY - horY) * 0.62, 320);
+    const hw = NL === 5 ? Math.min(w * 0.44, (hitY - horY) * 0.92, 440) : Math.min(w * 0.44, (hitY - horY) * 0.62, 320);
     geo = { cx: w / 2, hitY, horY, hw };
     // Verläufe hängen nur von der Größe ab: einmal anlegen statt in jedem Bild
     bgGrad = c.createLinearGradient(0, 0, 0, h);
@@ -36,13 +40,13 @@ const Highway = (() => {
   const pz = z => 1 / (1 + K * z);
   const yOf = z => geo.horY + (geo.hitY - geo.horY) * (pz(z) - P1) / (1 - P1);
   const xOf = (off, z) => geo.cx + off * geo.hw * pz(z);
-  const laneOff = l => (l - 1) * 2 / 3;
+  const laneOff = l => (2 * order.indexOf(l) + 1) / NL - 1;
 
   /** Spur zu einer Bildschirm-x-Position (Tippen). */
   function laneAt(x) {
     if (!geo) return 1;
-    const rel = (x - geo.cx) / geo.hw;
-    return rel < -1 / 3 ? 0 : rel > 1 / 3 ? 2 : 1;
+    const i = Math.floor(((x - geo.cx) / geo.hw + 1) / 2 * NL);
+    return order[Math.max(0, Math.min(NL - 1, i))];
   }
 
   function press(lane, now) { pressT[lane] = now; }
@@ -54,11 +58,11 @@ const Highway = (() => {
         const a = -Math.PI * (0.1 + Math.random() * 0.8), v = 90 + Math.random() * 220;
         fx.push({ lane: ev.lane, x: 0, y: 0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: now, life: 0.35 + Math.random() * 0.3 });
       }
-      pops.push({ lane: ev.lane, text: labels[ev.judge], judge: ev.judge, t: now, early: ev.dt < 0 });
+      pop({ lane: ev.lane, text: labels[ev.judge], judge: ev.judge, t: now, early: ev.dt < 0 });
       if (ev.lane === 2) kickFlash = now;
     } else if (ev.type === 'miss') {
       laneMiss[ev.lane] = now;
-      pops.push({ lane: ev.lane, text: labels.miss, judge: 'miss', t: now });
+      pop({ lane: ev.lane, text: labels.miss, judge: 'miss', t: now });
     } else if (ev.type === 'extra') {
       laneMiss[ev.lane] = now;
     }
@@ -114,11 +118,11 @@ const Highway = (() => {
     c.lineTo(xOf(1, zb), yOf(zb)); c.lineTo(xOf(-1, zb), yOf(zb)); c.closePath();
     c.fillStyle = roadGrad; c.fill();
     // Spurfarben, ganz zart; Fehler färbt kurz rot
-    for (let l = 0; l < 3; l++) {
+    for (let l = 0; l < NL; l++) {
       const o = laneOff(l), m = Math.max(0, 1 - (now - laneMiss[l]) / 0.3), p = Math.max(0, 1 - (now - pressT[l]) / 0.18);
       c.beginPath();
-      c.moveTo(xOf(o - 1 / 3, zt), yOf(zt)); c.lineTo(xOf(o + 1 / 3, zt), yOf(zt));
-      c.lineTo(xOf(o + 1 / 3, zb), yOf(zb)); c.lineTo(xOf(o - 1 / 3, zb), yOf(zb)); c.closePath();
+      c.moveTo(xOf(o - 1 / NL, zt), yOf(zt)); c.lineTo(xOf(o + 1 / NL, zt), yOf(zt));
+      c.lineTo(xOf(o + 1 / NL, zb), yOf(zb)); c.lineTo(xOf(o - 1 / NL, zb), yOf(zb)); c.closePath();
       const lg = c.createLinearGradient(0, yOf(zt), 0, geo.hitY);
       lg.addColorStop(0, 'rgba(0,0,0,0)');
       lg.addColorStop(1, m > 0 ? `rgba(255,80,90,${(0.25 * m).toFixed(3)})` : hexA(COL[l], (0.06 + p * 0.22).toFixed(3)));
@@ -136,7 +140,8 @@ const Highway = (() => {
     }
     // Trennlinien und Ränder (Ränder leuchten mit dem Groove)
     c.lineWidth = 1.2;
-    for (const o of [-1 / 3, 1 / 3]) {
+    for (let i = 1; i < NL; i++) {
+      const o = 2 * i / NL - 1;
       c.strokeStyle = 'rgba(167,123,243,.22)';
       c.beginPath(); c.moveTo(xOf(o, zt), yOf(zt)); c.lineTo(xOf(o, zb), yOf(zb)); c.stroke();
     }
@@ -157,8 +162,8 @@ const Highway = (() => {
 
   /** Trommelfelder an der Trefferlinie. */
   function pads(now, touch) {
-    const lw = geo.hw * 2 / 3;
-    for (let l = 0; l < 3; l++) {
+    const lw = geo.hw * 2 / NL;
+    for (let l = 0; l < NL; l++) {
       const x = xOf(laneOff(l), 0), y = geo.hitY, p = Math.max(0, 1 - (now - pressT[l]) / 0.15);
       const rx = lw * 0.4, ry = rx * 0.4;
       c.fillStyle = hexA(COL[l], 0.15 + p * 0.5);
@@ -180,7 +185,7 @@ const Highway = (() => {
 
   /** Note zeichnen: Hi-Hat als Becken, Snare als Trommel, Bassdrum als breiter Balken. */
   function gem(n, z) {
-    const s = pz(z), x = xOf(laneOff(n.lane), z), y = yOf(z), lw = geo.hw * 2 / 3 * s;
+    const s = pz(z), x = xOf(laneOff(n.lane), z), y = yOf(z), lw = geo.hw * 2 / NL * s;
     const col = COL[n.lane], a0 = c.globalAlpha;
     if (z < 0) c.globalAlpha = a0 * Math.max(0, 1 + z * 6);
     if (n.lane === 2) {
@@ -207,9 +212,9 @@ const Highway = (() => {
           for (let k = 0; k < 4; k++) { const a = k * Math.PI / 4; c.beginPath(); c.moveTo(x - Math.cos(a) * rx * 0.95, y - Math.sin(a) * ry * 0.95); c.lineTo(x + Math.cos(a) * rx * 0.95, y + Math.sin(a) * ry * 0.95); c.stroke(); }
         }
       } else {               // Trommel: helles Fell mit Rand
-        c.fillStyle = tom ? '#ffd0dc' : '#fff2f6';
+        c.fillStyle = tom ? SKIN[n.lane] : '#fff2f6';
         c.beginPath(); c.ellipse(x, y - ry * 0.12, rx * 0.72, ry * 0.62, 0, 0, Math.PI * 2); c.fill();
-        if (tom) { c.fillStyle = '#b8324f'; c.beginPath(); c.ellipse(x, y - ry * 0.12, rx * 0.25, ry * 0.22, 0, 0, Math.PI * 2); c.fill(); }
+        if (tom) { c.fillStyle = DOT[n.lane]; c.beginPath(); c.ellipse(x, y - ry * 0.12, rx * 0.25, ry * 0.22, 0, 0, Math.PI * 2); c.fill(); }
       }
     }
     c.globalAlpha = a0;
@@ -219,7 +224,13 @@ const Highway = (() => {
     c.arcTo(x, y + hh, x, y, r); c.arcTo(x, y, x + ww, y, r); c.closePath();
   }
 
+  /** Bei fünf schmalen Spuren nur die neueste Bewertung je Spur zeigen. */
+  function pop(p) {
+    if (NL === 5) for (let i = pops.length - 1; i >= 0; i--) if (pops[i].lane === p.lane) pops.splice(i, 1);
+    pops.push(p);
+  }
   function effects(now) {
+    const maxFont = geo.hw * 2 / NL / 5;   // „PERFEKT!“ bleibt in der Spur
     c.save();
     c.globalCompositeOperation = 'lighter';
     for (let i = fx.length - 1; i >= 0; i--) {
@@ -236,7 +247,7 @@ const Highway = (() => {
       if (a > 0.6) { pops.splice(i, 1); continue; }
       const x = xOf(laneOff(p.lane), 0), y = geo.hitY - 36 - a * 50;
       c.globalAlpha = Math.min(1, (0.6 - a) / 0.25);
-      c.font = `900 ${p.judge === 'perfect' ? 17 : 15}px system-ui, sans-serif`;
+      c.font = `900 ${Math.min(maxFont, p.judge === 'perfect' ? 17 : 15)}px system-ui, sans-serif`;
       c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillStyle = '#150d26'; c.fillText(p.text, x + 1.5, y + 1.5);
       c.fillStyle = p.judge === 'perfect' ? '#7bd389' : p.judge === 'good' ? '#2ec4b6' : p.judge === 'ok' ? '#f4b942' : '#a99bc4';
@@ -327,6 +338,8 @@ const Highway = (() => {
 
   return {
     init, resize, draw,
+    /** Spurenzahl des Lieds, 3 oder 5 (danach resize aufrufen). */
+    set lanes(n) { NL = n === 5 ? 5 : 3; order = ORDER[NL]; },
     /** Qualitätsstufe setzen (danach resize aufrufen). */
     set quality(v) { q = v; }, get quality() { return q; }, press, event, reset, laneAt, COL, set labels(v) { labels = { ...labels, ...v }; } };
 })();

@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten im Menü („MO's Drumfrens vN“
 
 | Version | Neu |
 |---|---|
+| **v18** | Disco Bitwise und MO's Breakdown (Lieder 4 und 5) mit fünf Spuren: Tom und Stand-Tom kommen dazu (PC: W / I und E / O), mit fünf verschiedenen Fills je Lied, auch mitten in Strophe und Refrain, und Tom-Grooves nach dem Break. Beide Lieder haben dadurch neue Bestenlisten |
 | **v17** | Melodie-Synth mit leichter Verzerrung |
 | **v16** | Melodie-Synth kerniger: knackiger Anschlag, Pulswelle im Klang, etwas Filterresonanz |
 | **v15** | Melodie mit wärmerem Synth statt Pulswelle. Pixel Pocket und MO's Breakdown: Break direkt nach dem ersten Refrain, Flächen dadurch früher (Notenzahl und Höchstpunktzahl unverändert, Bestenlisten laufen weiter) |
