@@ -45,7 +45,7 @@ Akkorden, Slap-Bass, Clavinet-Stabs, Melodie, Arpeggio und Schlagzeugmustern (16
 eines Abschnitts kommt ein Fill, am Anfang des nächsten ein Becken. Die Notenliste jeder Stufe wird daraus abgeleitet.
 
 ## Intro (`js/intro.js`)
-Echtes 3D per WebGL in 180 Zeilen Höhe, grob hochskaliert, Farben geordnet gedithert, Rasterzeilen. MO im Stil
+Echtes 3D per WebGL in 240 Zeilen Höhe, grob hochskaliert, Farben geordnet gedithert, Rasterzeilen. MO im Stil
 einfacher Avatar-Figuren (runder, schmaler Kopf, schwarzer Vollbart mit Kranz um den Mund, kurzer flacher Haarkranz,
 runde Brille, blinzelnde Augen)
 an einem Schlagzeug mit Bassdrum („MO“-Fell), Snare, Hi-Hat, zwei Toms, Stand-Tom, Crash und Ride. Hände (mit

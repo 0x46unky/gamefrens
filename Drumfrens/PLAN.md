@@ -48,7 +48,7 @@ Lead (Pulswelle mit Vibrato), Arpeggio-Glitzer.
 
 ## Intro: 3D-Retro-Video
 MO – Schlagzeuger im Stil einer Avatar-Figur (großer runder Kopf, einfache Formen) mit braunem Vollbart,
-Haarkranz und Brille – spielt im Rampenlicht zur Titelmusik. Echtes 3D per WebGL in 320×180, grob hochskaliert,
+Haarkranz und Brille – spielt im Rampenlicht zur Titelmusik. Echtes 3D per WebGL in 240 Zeilen Höhe, grob hochskaliert,
 Farben geordnet gedithert, Rasterzeilen. Spotlicht mit sichtbarem Lichtkegel, farbige Scheinwerfer im Refrain,
 Publikum als Silhouetten, Chrom-Schrift. Die Figur spielt genau die Noten der Titelmusik (Hände, Fuß, Kopfnicken).
 Kameraschnitte: Totale im Dunkeln → Licht an → Kamerafahrt → Nahaufnahme Gesicht → Bassdrum mit „MO“-Logo →

@@ -1,9 +1,9 @@
-// 3D-Retro-Video: MO spielt im Rampenlicht. Echtes 3D per WebGL in 180 Zeilen Höhe, grob hochskaliert,
+// 3D-Retro-Video: MO spielt im Rampenlicht. Echtes 3D per WebGL in 240 Zeilen Höhe, grob hochskaliert,
 // Farben geordnet gedithert, Rasterzeilen. MO ist eine Figur im Stil einfacher Avatar-Figuren: großer runder Kopf,
 // brauner Vollbart, Haarkranz, Brille, schlichter Körper. Hände, Füße und Kopf folgen genau den Noten des Lieds.
 // Modi: 'video' (Intro mit Musik, Kameraschnitte im Takt, Schrift) und 'menu' (MO wartet im Hintergrund).
 const Intro = (() => {
-  const H = 180, TAU = Math.PI * 2;
+  const H = 240, TAU = Math.PI * 2;
   let W = 320;
   let cv = null, gl = null, ov = null, oc = null, P = null, PB = null, M = {}, tex = null, ok = false;
   let mode = 'off', raf = 0, song = null, ev = null, onEnd = null, txt = {}, t0 = 0, songLen = 0, barDur = 2;
@@ -211,7 +211,7 @@ void main() {
 
   function resize(cssW, cssH) {
     if (!ok) return;
-    W = Math.max(140, Math.min(420, Math.round(H * cssW / Math.max(1, cssH))));
+    W = Math.max(140, Math.min(560, Math.round(H * cssW / Math.max(1, cssH))));
     cv.width = W; cv.height = H; ov.width = W; ov.height = H;
   }
 
@@ -447,16 +447,16 @@ void main() {
     ell(hm, [0, -0.02, -0.162], [0.2, 0.135, 0.11], HAIR, { spec: 0.02 });
     for (const s of [-1, 1]) ell(hm, [s * 0.212, -0.08, 0.05], [0.026, 0.12, 0.08], BEARD, { spec: 0.02 });
     // Vollbart: Kinn und Wangen
-    ell(hm, [0, -0.2, 0.03], [0.218, 0.24, 0.26], BEARD, { spec: 0.15 });
-    for (const s of [-1, 1]) ell(hm, [s * 0.1, -0.19, 0.12], [0.125, 0.18, 0.17], BEARD, { spec: 0.15 });
+    ell(hm, [0, -0.2, 0.01], [0.2, 0.24, 0.26], BEARD, { spec: 0.15 });
+    for (const s of [-1, 1]) ell(hm, [s * 0.085, -0.21, 0.1], [0.1, 0.15, 0.15], BEARD, { spec: 0.15 });
     ell(hm, [0, -0.33, 0.12], [0.15, 0.13, 0.15], BEARD, { spec: 0.15 });
     // Bartkranz rund um den Mund (Schnurrbart geht seitlich ins Kinn über)
-    draw(M.mouthRing, mul(hm, Tr(0, -0.18, 0.3), RX(Math.PI / 2), Sc(0.088, 0.08, 0.075)), BEARD, { spec: 0.45 });
+    draw(M.mouthRing, mul(hm, Tr(0, -0.18, 0.305), RX(Math.PI / 2), Sc(0.09, 0.095, 0.078)), BEARD, { spec: 0.6 });
     // Mund (lacht bei Snare-Schlägen) mitten im Kranz: Lippen, Öffnung, Zähne
     const grin = Math.max(0, 1 - snareAge / 0.25);
-    ell(hm, [0, -0.18, 0.296], [0.05, 0.03 + grin * 0.008, 0.022], C['#c46a6a'], { spec: 0.3 });
-    ell(hm, [0, -0.178, 0.31], [0.038 + grin * 0.006, 0.006 + grin * 0.015, 0.012], C['#2a1014']);
-    if (grin > 0.05) ell(hm, [0, -0.17, 0.316], [0.03, 0.005 * grin + 0.001, 0.008], C['#ffffff'], { spec: 0.4 });
+    ell(hm, [0, -0.18, 0.3], [0.035, 0.019 + grin * 0.006, 0.02], C['#c46a6a'], { spec: 0.3 });
+    ell(hm, [0, -0.178, 0.312], [0.027 + grin * 0.005, 0.004 + grin * 0.011, 0.01], C['#2a1014']);
+    if (grin > 0.05) ell(hm, [0, -0.171, 0.318], [0.021, 0.004 * grin + 0.001, 0.007], C['#ffffff'], { spec: 0.4 });
     // Nase
     ell(hm, [0, -0.03, 0.27], [0.038, 0.045, 0.045], SKIN2, { spec: 0.3 });
     // Augen (blinzeln ab und zu)
@@ -535,6 +535,8 @@ void main() {
   }
 
   // ---------- 2D-Schicht: Schrift, Publikum, Rasterzeilen ----------
+  const VH = 180;
+  let VW = 320;
   const FONT = s => `900 ${s}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
   function chrome(text, cx, y, size, T, opt = {}) {
     oc.font = FONT(size); oc.textAlign = 'left'; oc.textBaseline = 'alphabetic';
@@ -558,17 +560,17 @@ void main() {
     });
   }
   function title(T, drop) {
-    const sz = Math.min(34, W / 8.5);
+    const sz = Math.min(34, VW / 8.5);
     oc.font = FONT(sz * 0.42); oc.textAlign = 'center'; oc.fillStyle = '#e8577e';
-    if (drop == null || drop > 0.3) { oc.fillStyle = '#150d26'; oc.fillText("MO's", W / 2 + 1, 22 + 1); oc.fillStyle = '#e8577e'; oc.fillText("MO's", W / 2, 22); }
-    chrome('DRUMFRENS', W / 2, 22 + sz * 0.95, sz, T, { drop, wave: 3.5, amp: 2 });
+    if (drop == null || drop > 0.3) { oc.fillStyle = '#150d26'; oc.fillText("MO's", VW / 2 + 1, 22 + 1); oc.fillStyle = '#e8577e'; oc.fillText("MO's", VW / 2, 22); }
+    chrome('DRUMFRENS', VW / 2, 22 + sz * 0.95, sz, T, { drop, wave: 3.5, amp: 2 });
   }
   function crowd(T, beat, hands) {
-    const n = Math.ceil(W / 22) + 1;
+    const n = Math.ceil(VW / 22) + 1;
     for (let i = 0; i < n; i++) {
       const x = i * 22 - 6 + (i % 2) * 6, ph = (i * 0.41) % 1;
       const bob = Math.max(0, Math.sin((T / beat + ph) * TAU)) * 2.5;
-      const y = H - 14 - (i % 3) * 4 - bob;
+      const y = VH - 14 - (i % 3) * 4 - bob;
       oc.fillStyle = '#05020a';
       oc.beginPath(); oc.arc(x, y, 7, 0, TAU); oc.fill();
       oc.beginPath(); oc.ellipse(x, y + 19, 13, 13, 0, Math.PI, 0); oc.fill();
@@ -585,35 +587,40 @@ void main() {
     const n = Math.max(0, Math.min(s.length, Math.floor((T - t1) * 16)));
     if (!n) return;
     oc.font = FONT(size); oc.fillStyle = col; oc.textAlign = 'center'; oc.textBaseline = 'alphabetic';
-    oc.fillText(s.slice(0, n) + (n < s.length && Math.floor(T * 8) % 2 ? '_' : ''), W / 2, y);
+    oc.fillText(s.slice(0, n) + (n < s.length && Math.floor(T * 8) % 2 ? '_' : ''), VW / 2, y);
   }
   function overlay(T) {
     oc.setTransform(1, 0, 0, 1, 0, 0);
     oc.clearRect(0, 0, W, H);
+    // Schrift und Publikum in einem 180 Zeilen hohen Raster, auf die echte Auflösung skaliert
+    const S = H / VH;
+    VW = W / S;
+    oc.setTransform(S, 0, 0, S, 0, 0);
     if (mode === 'video') {
       const bar = T / barDur, beat = barDur / 4;
       const wide = (bar >= 2 && bar < 4) || (bar >= 6 && bar < 10) || bar >= 16;
       if (wide) crowd(T, beat, bar >= 16);
       if (bar < 2) {
-        typed('GAMEFRENS', H * 0.42, 18, T, 0.4, '#7bd389');
-        typed(txt.presents || '', H * 0.42 + 16, 9, T, 1.6, '#a99bc4');
+        typed('GAMEFRENS', VH * 0.42, 18, T, 0.4, '#7bd389');
+        typed(txt.presents || '', VH * 0.42 + 16, 9, T, 1.6, '#a99bc4');
       }
       if (bar >= 6 && bar < 10) title(T, (bar - 6) * barDur * 0.55);
       if (bar >= 10 && bar < 13) {
         oc.font = FONT(10); oc.textAlign = 'center'; oc.textBaseline = 'alphabetic';
-        oc.fillStyle = '#150d26'; oc.fillText(txt.tagline || '', W / 2 + 1, H - 11);
-        oc.fillStyle = '#f4b942'; oc.fillText(txt.tagline || '', W / 2, H - 12);
+        oc.fillStyle = '#150d26'; oc.fillText(txt.tagline || '', VW / 2 + 1, VH - 11);
+        oc.fillStyle = '#f4b942'; oc.fillText(txt.tagline || '', VW / 2, VH - 12);
       }
       if (bar >= 20) {
         title(T);
-        if (Math.floor(T * 2.5) % 2 && bar < 24.5) { oc.font = FONT(10); oc.textAlign = 'center'; oc.fillStyle = '#f1ecfa'; oc.fillText(txt.ready || '', W / 2, H * 0.5); }
+        if (Math.floor(T * 2.5) % 2 && bar < 24.5) { oc.font = FONT(10); oc.textAlign = 'center'; oc.fillStyle = '#f1ecfa'; oc.fillText(txt.ready || '', VW / 2, VH * 0.5); }
       }
       // Blitz beim Licht-an und am Schluss; Abblende am Ende
       const fl = Math.max(0, 1 - Math.abs(bar - 2) * 8) + (bar >= 24 ? Math.max(0, 1 - (bar - 24) * 3) : 0);
-      if (fl > 0) { oc.fillStyle = `rgba(255,255,255,${Math.min(1, fl) * 0.8})`; oc.fillRect(0, 0, W, H); }
+      if (fl > 0) { oc.fillStyle = `rgba(255,255,255,${Math.min(1, fl) * 0.8})`; oc.fillRect(0, 0, VW, VH); }
       const fade = smooth(songLen + 0.6, songLen + 1.6, T);
-      if (fade > 0) { oc.fillStyle = `rgba(5,2,10,${fade})`; oc.fillRect(0, 0, W, H); }
+      if (fade > 0) { oc.fillStyle = `rgba(5,2,10,${fade})`; oc.fillRect(0, 0, VW, VH); }
     }
+    oc.setTransform(1, 0, 0, 1, 0, 0);
     oc.fillStyle = 'rgba(0,0,0,.2)';
     for (let y = 1; y < H; y += 2) oc.fillRect(0, y, W, 1);
   }
