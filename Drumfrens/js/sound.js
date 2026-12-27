@@ -20,7 +20,14 @@ const Sound = (() => {
       comp.threshold.value = -10; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.15;
       master = ctx.createGain();
       master.gain.value = muted ? 0 : 0.9;
-      master.connect(comp).connect(ctx.destination);
+      // Sanfte Begrenzung dahinter: bis 0,6 unverändert, darüber weich gegen 0,98 – sonst übersteuern laute Schläge (Knacksen)
+      const pre = ctx.createGain(), lim = ctx.createWaveShaper(), N = 2049, curve = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        const x = (i / (N - 1) * 2 - 1) * 2, ax = Math.abs(x);
+        curve[i] = ax <= 0.6 ? x : Math.sign(x) * (0.6 + 0.38 * Math.tanh((ax - 0.6) / 0.38));
+      }
+      lim.curve = curve; pre.gain.value = 0.5;
+      master.connect(comp).connect(pre).connect(lim).connect(ctx.destination);
       const len = ctx.sampleRate;
       noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
       const d = noiseBuf.getChannelData(0);
@@ -113,6 +120,7 @@ const Sound = (() => {
   function prerender() {
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if (!OAC) return;
+    prerenderPad(OAC);
     for (const [name, [dur, fn]] of Object.entries(SAMPLES)) {
       try {
         const oc = new OAC(1, Math.ceil(dur * ctx.sampleRate), ctx.sampleRate);
@@ -122,6 +130,25 @@ const Sound = (() => {
         if (p && p.then) p.then(done, () => {}); else oc.oncomplete = e => done(e.renderedBuffer);
       } catch (_) { /* dann eben live */ }
     }
+  }
+  // Flächenklang: ein 2 s langer, nahtlos laufender Stereo-Ton (je Seite zwei leicht verstimmte Sägezähne). Alle
+  // Frequenzen haben in 2 s ganze Schwingungen, deshalb knackt die Schleife nicht. Tonhöhe über playbackRate.
+  const PAD_HZ = 220, PAD_LEN = 2;
+  let padBuf = null;
+  function prerenderPad(OAC) {
+    try {
+      const oc = new OAC(2, PAD_LEN * ctx.sampleRate, ctx.sampleRate), mg = oc.createChannelMerger(2);
+      mg.connect(oc.destination);
+      [[-1, 0.5], [-0.5, 1]].forEach((det, side) => {
+        for (const d of det) {
+          const o = oc.createOscillator(), g = oc.createGain();
+          o.type = 'sawtooth'; o.frequency.value = PAD_HZ + d; g.gain.value = 0.5;
+          o.connect(g).connect(mg, 0, side); o.start(0);
+        }
+      });
+      const done = b => { padBuf = b; }, p = oc.startRendering();
+      if (p && p.then) p.then(done, () => {}); else oc.oncomplete = e => done(e.renderedBuffer);
+    } catch (_) { /* dann eben live */ }
   }
   /** Schlag als Puffer (falls fertig), sonst live erzeugen. */
   function hit(out, name, t, live, vol = 1) {
@@ -156,6 +183,7 @@ const Sound = (() => {
   }
 
   // ---------- Stimmen ----------
+  const PAD_VOL = 0.15;   // je Ton
   const voice = {
     /** Slap-Bass: Rechteck durch einen Tiefpass, der schnell zugeht; Oktav-Pops (hohe Töne) heller. */
     bass(out, t, midi, dur) {
@@ -196,6 +224,25 @@ const Sound = (() => {
       o.connect(g).connect(out);
       o.start(t); lfo.start(t); o.stop(t + dur + 0.1); lfo.stop(t + dur + 0.1);
       osc(out, t + 0.09, 'pulse0.25', freq(midi + 12), 0, dur * 0.6, 0.014, 0.01);
+    },
+    /** Fläche: gehaltener Akkord, weich ein- und ausgeblendet, Filter öffnet sich langsam und schließt wieder. */
+    pad(out, t, midis, dur, vol = 1) {
+      const f = ctx.createBiquadFilter(), g = ctx.createGain(), v = PAD_VOL * vol, rel = 0.35;
+      f.type = 'lowpass'; f.Q.value = 1.5;
+      f.frequency.setValueAtTime(900, t);
+      f.frequency.linearRampToValueAtTime(2600, t + dur * 0.55); f.frequency.linearRampToValueAtTime(1200, t + dur + rel);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.12);
+      g.gain.setValueAtTime(v, t + Math.max(0.13, dur - 0.05)); g.gain.linearRampToValueAtTime(0, t + dur + rel);
+      f.connect(g).connect(out);
+      midis.forEach((m, i) => {
+        let o;
+        if (padBuf) {
+          o = ctx.createBufferSource(); o.buffer = padBuf; o.loop = true;
+          o.playbackRate.value = freq(m) / PAD_HZ;
+          o.start(t, i * 0.37);   // versetzt, damit die Schwebungen nicht gleich laufen
+        } else { o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = freq(m); o.start(t); }
+        o.connect(f); o.stop(t + dur + rel + 0.05);
+      });
     },
     arp(out, t, midi, dur) { osc(out, t, 'pulse0.125', freq(midi), 0, dur, 0.03); },
   };

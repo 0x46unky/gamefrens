@@ -9,7 +9,17 @@ const Music = (() => {
     return [...new Set(tones.map(v => { let m = 48 + ch.root + v; while (m < 55) m += 12; while (m > 67) m -= 12; return m; }))].sort((a, b) => a - b);
   }
 
+  /** Fläche am Taktanfang: gleicher Akkord über mehrere Takte wird durchgehalten; ohne Melodie etwas lauter. */
+  function playPad(b, t) {
+    const same = (x, y) => x && y && x.chord.sym === y.chord.sym && x.sec === y.sec;
+    if (same(bars[b - 1], bars[b])) return;
+    let n = 1;
+    while (same(bars[b], bars[b + n])) n++;
+    Sound.voice.pad(out, t, voicing(bars[b].chord), n * 16 * SONGS.stepDur(song), bars[b].lead.length ? 1 : 1.25);
+  }
+
   function playStep(i, t) {
+    if (!(i & 15)) playPad(i >> 4, t);
     const bar = bars[i >> 4], s = i & 15, sd = SONGS.stepDur(song), ch = bar.chord;
     if (drums) for (let l = 0; l < 3; l++) { const k = bar.drums[Engine.LANES[l]][s]; if (k !== '.') Sound.drum(out, l, k, t); }
     if (bar.bass) for (const [st, semi, len] of bar.bass) if (st === s) Sound.voice.bass(out, t, 36 + ch.root + semi, len * sd * 0.92);
