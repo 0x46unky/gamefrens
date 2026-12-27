@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten im Menü („MO's Drumfrens vN“
 
 | Version | Neu |
 |---|---|
+| **v8** | MO schlanker: schmalerer Kopf, Rumpf, Arme und Beine, sichtbarer Hals. Hauptmenü-Kärtchen neu gezeichnet: MO hinter dem hellen Holz-Schlagzeug wie im Intro |
 | **v7** | Weniger Last auf langsamen Handys: Schlagzeugklänge vorab berechnet (ein Klangknoten je Schlag statt bis zu zehn), Akkorde mit gemeinsamem Filter, größerer Audiopuffer auf Touch-Geräten und längerer Planungsvorlauf gegen Knacksen. Notenbahn ohne teure Weichzeichner-Schatten auf Handys, höchstens 60 Bilder/s, Verläufe nur einmal angelegt; Intro und Menü-Hintergrund mit 30 Bildern/s. Qualität passt sich automatisch an (drei Stufen, wird gemerkt) |
 | **v6** | Schlagzeug im Intro in hellem Holz statt Rot; MO im Hauptmenü-Kärtchen mit Bartkranz |
 | **v5** | MO: Bartkranz um den Mund etwas größer |

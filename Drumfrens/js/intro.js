@@ -380,9 +380,9 @@ void main() {
     const dn = scl(d, 1 / dl), a = (L1 * L1 - L2 * L2 + dl * dl) / (2 * dl), hh = Math.sqrt(Math.max(0, L1 * L1 - a * a));
     const pole = [side, -0.8, -0.5], pp = nrm(sub(pole, scl(dn, dot(pole, dn))));
     const E = add(add(S, scl(dn, a)), scl(pp, hh));
-    seg(base, S, E, 0.062, SHIRT, { spec: 0.15 });
-    ell(base, E, [0.058, 0.058, 0.058], SKIN);
-    seg(base, E, Hd, 0.05, SKIN, { spec: 0.15 });
+    seg(base, S, E, 0.05, SHIRT, { spec: 0.15 });
+    ell(base, E, [0.047, 0.047, 0.047], SKIN);
+    seg(base, E, Hd, 0.039, SKIN, { spec: 0.15 });
     return Hd;
   }
 
@@ -398,16 +398,16 @@ void main() {
     Hd = sub(Hd, scl(d0, st.lift * 0.03));
     Hd = arm(base, S, Hd, side);
     const dr = nrm(add(scl(d0, Math.cos(ang)), [0, Math.sin(ang), 0]));
-    ell(base, Hd, [0.058, 0.058, 0.058], SKIN);
+    ell(base, Hd, [0.05, 0.05, 0.05], SKIN);
     const tip = add(Hd, scl(dr, Ls));
     seg(base, sub(Hd, scl(dr, 0.07)), tip, 0.011, WOOD, { spec: 0.4 });
     ell(base, tip, [0.016, 0.016, 0.02], WOOD);
   }
 
   function leg(base, hip, knee, ankle, footRot) {
-    seg(base, hip, knee, 0.085, PANTS, { spec: 0.1 });
-    ell(base, knee, [0.085, 0.085, 0.085], PANTS);
-    seg(base, knee, ankle, 0.07, PANTS, { spec: 0.1 });
+    seg(base, hip, knee, 0.068, PANTS, { spec: 0.1 });
+    ell(base, knee, [0.068, 0.068, 0.068], PANTS);
+    seg(base, knee, ankle, 0.055, PANTS, { spec: 0.1 });
     draw(M.box, mul(base, Tr(...ankle), RX(footRot), Tr(0, -0.03, 0.06), Sc(0.1, 0.06, 0.2)), SHOE, { spec: 0.4 });
   }
 
@@ -428,19 +428,21 @@ void main() {
     }
     const b = mul(base, Tr(0, bob, 0));
     // Rumpf
-    ell(b, [0, 0.52, -0.08], [0.2, 0.11, 0.17], PANTS, { spec: 0.1 });
-    ell(b, [0, 0.82, -0.09], [0.215, 0.3, 0.175], SHIRT, { spec: 0.15 });
+    ell(b, [0, 0.52, -0.08], [0.155, 0.1, 0.14], PANTS, { spec: 0.1 });
+    ell(b, [0, 0.82, -0.09], [0.165, 0.3, 0.135], SHIRT, { spec: 0.15 });
+    // Hals
+    seg(b, [0, 1.04, -0.08], [0, 1.24, -0.07], 0.058, SKIN2, { spec: 0.1 });
     // Beine
     leg(base, [-0.1, 0.5, -0.05], [-0.12, 0.53 + rf.lift * 0.04, 0.24], [-0.07, 0.12 + rf.lift * 0.05, 0.27], -rf.lift * 0.35);
     leg(base, [0.1, 0.5, -0.05], [0.25, 0.53 + lf.lift * 0.03, 0.18], [0.42, 0.12 + lf.lift * 0.03, 0.2], -lf.lift * 0.3);
     // Arme
-    const SR = [-0.2, 1.02 + bob, -0.07], SL = [0.2, 1.02 + bob, -0.07];
-    ell(base, SR, [0.07, 0.07, 0.07], SHIRT); ell(base, SL, [0.07, 0.07, 0.07], SHIRT);
+    const SR = [-0.165, 1.02 + bob, -0.07], SL = [0.165, 1.02 + bob, -0.07];
+    ell(base, SR, [0.057, 0.057, 0.057], SHIRT); ell(base, SL, [0.057, 0.057, 0.057], SHIRT);
     hand(base, SR, -1, rh, T);
     hand(base, SL, 1, lh, T);
     // Kopf: nickt im Takt, schaut leicht zur Trommel der rechten Hand
     const look = rh.b === 'floor' || rh.b === 'ride' ? -0.25 : rh.b === 'crash' ? 0.25 : 0.08;
-    const head = mul(base, Tr(0, 1.4 + bob * 1.5, -0.06), RY(look * (mode === 'menu' ? 0.4 : 1)), RX(0.06 + pulse * 0.1));
+    const head = mul(base, Tr(0, 1.4 + bob * 1.5, -0.06), RY(look * (mode === 'menu' ? 0.4 : 1)), RX(0.06 + pulse * 0.1), Sc(0.88, 0.95, 0.92));
     face(head, T, lh.since ?? 9);
   }
 
