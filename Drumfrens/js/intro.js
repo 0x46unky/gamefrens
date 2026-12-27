@@ -546,7 +546,7 @@ void main() {
     if (bar < 15) { const k = shot(14, 15); return { eye: [1.5 - k * 0.25, 1.65, 1.85], at: [0.08, 1.12, 0.15], fov: 42 }; }
     if (bar < 16) { const k = shot(15, 16); return { eye: [-0.4 - k * 0.3, 3.2, 1.05], at: [0, 0.6, 0.2], fov: 50 }; }
     if (bar < 20) { const k = shot(16, 20); return orbit(0.5 + k * TAU * 0.55, 3.8, 1.8, [0, 0.8, 0], 40); }
-    if (bar < 24) { const k = smooth(0, 1, shot(20, 24)); return { eye: [0, 1.4 + k * 0.1, 5 - k * 1.5], at: [0, 1.25 + k * 0.2, 0], fov: 36 }; }
+    if (bar < 24) { const k = smooth(0, 1, shot(20, 24)); return { eye: [0, 1.4 + k * 0.1, 5 - k * 1.5], at: [0, 1.4 + k * 0.08, 0], fov: 36 }; }
     return { eye: [0, 2, 5.5], at: [0, 1.2, 0], fov: 40 };
   }
 
@@ -580,6 +580,12 @@ void main() {
     oc.font = FONT(sz * 0.42); oc.textAlign = 'center'; oc.fillStyle = '#e8577e';
     if (drop == null || drop > 0.3) { oc.fillStyle = '#150d26'; oc.fillText("MO's", VW / 2 + 1, 22 + 1); oc.fillStyle = '#e8577e'; oc.fillText("MO's", VW / 2, 22); }
     chrome('DRUMFRENS', VW / 2, 22 + sz * 0.95, sz, T, { drop, wave: 3.5, amp: 2 });
+    if (drop == null || drop > 1.2) {
+      const y = 22 + sz * 0.95 + 11;
+      oc.font = FONT(8); oc.textAlign = 'center';
+      oc.fillStyle = '#150d26'; oc.fillText('EDITION 40', VW / 2 + 1, y + 1);
+      oc.fillStyle = '#f4b942'; oc.fillText('EDITION 40', VW / 2, y);
+    }
   }
   function crowd(T, beat, hands) {
     const n = Math.ceil(VW / 22) + 1;
