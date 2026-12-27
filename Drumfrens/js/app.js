@@ -1,5 +1,6 @@
 // Oberfläche und Ablauf: Start → Intro-Video → Menü → Spiel → Ergebnis.
 (() => {
+  const APP_VERSION = 2; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang', SET_KEY = 'drum.settings', BEST_KEY = 'drum.best';
   let lang = localStorage.getItem(LANG_KEY) || ((navigator.language || '').toLowerCase().startsWith('de') ? 'de' : 'en');
@@ -19,13 +20,16 @@
     document.documentElement.lang = lang;
     document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
     document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
     Highway.labels = {
       perfect: t('perfectPop'), good: t('goodPop'), ok: t('okPop'), miss: t('missPop'), lanes: t('lanes').split('|'),
       keys: ['A · ←', 'S · ↓', 'D · →'], combo: t('combo'), score: t('score'), groove: t('groove'), locale: lang === 'de' ? 'de-DE' : 'en-US',
     };
     renderSongs();
-    if (state === 'result') showResult(lastResult);
+    if (state === 'result' && $('ov-board').classList.contains('hidden')) showResult(lastResult);
+    if (!$('ov-board').classList.contains('hidden')) loadBoard();
+    renderAccount();
   }
   document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
     lang = b.dataset.lang; localStorage.setItem(LANG_KEY, lang); applyLang();
@@ -52,7 +56,7 @@
   document.addEventListener('fullscreenchange', () => setTimeout(resize, 120));
 
   // ---------- Ansichten ----------
-  const OVS = ['ov-start', 'ov-menu', 'ov-pause', 'ov-result', 'intro-bar'];
+  const OVS = ['ov-start', 'ov-menu', 'ov-pause', 'ov-result', 'intro-bar', 'ov-board'];
   function show(id) { OVS.forEach(o => $(o).classList.toggle('hidden', o !== id)); }
   function showRetro(on) { glc.classList.toggle('hidden', !on); ovc.classList.toggle('hidden', !on); hwc.classList.toggle('hidden', on); }
 
@@ -76,6 +80,15 @@
   }
 
   // ---------- Menü ----------
+  const revOf = id => SONGS.get(id).rev || 1;
+  const gradeOf = acc => acc >= 0.95 ? 'S' : acc >= 0.85 ? 'A' : acc >= 0.7 ? 'B' : acc >= 0.55 ? 'C' : 'D';
+  const devMark = d => d && d !== Online.device ? `<span class="dev">${d === 'mobile' ? '📱' : '🖥️'}</span>` : '';
+  /** Bestwert lokal oder vom Server (andere Geräte), der höhere zählt. */
+  function bestOf(id, diff) {
+    const loc = best[id] && best[id][diff], on = Online.bestAll(id, diff, revOf(id));
+    if (on && (!loc || on.score > loc.score)) return { score: on.score, grade: gradeOf(on.acc / 1000), d: on.d };
+    return loc || null;
+  }
   const fmt = n => n.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US');
   function renderSongs() {
     const list = $('song-list');
@@ -84,9 +97,9 @@
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'song' + (s.id === set.song ? ' active' : '');
       b.setAttribute('role', 'option'); b.setAttribute('aria-selected', s.id === set.song);
-      const rec = best[s.id] && best[s.id][set.diff];
+      const rec = bestOf(s.id, set.diff);
       const mins = Math.floor(SONGS.length(s) / 60), secs = String(Math.round(SONGS.length(s) % 60)).padStart(2, '0');
-      b.innerHTML = `<b></b><span class="best">${rec ? `<strong>${rec.grade}</strong>${fmt(rec.score)}` : t('noBest')}</span>` +
+      b.innerHTML = `<b></b><span class="best">${rec ? `<strong>${rec.grade}</strong>${fmt(rec.score)}${devMark(rec.d)}` : t('noBest')}</span>` +
         `<span class="meta"></span>`;
       b.querySelector('b').textContent = s.title[lang] || s.title.en;
       b.querySelector('.meta').textContent = `${s.style[lang] || s.style.en} · ${s.bpm} BPM · ${mins}:${secs}`;
@@ -169,6 +182,11 @@
   const KEYS = { KeyA: 0, KeyJ: 0, ArrowLeft: 0, KeyS: 1, KeyK: 1, ArrowDown: 1, Space: 1, KeyD: 2, KeyL: 2, ArrowRight: 2 };
   window.addEventListener('keydown', e => {
     if (e.target && e.target.tagName === 'INPUT') return;
+    if ($('dlg-player').open) return;
+    if (!$('ov-board').classList.contains('hidden')) {
+      if (e.code === 'Escape') { e.preventDefault(); $('btn-board-back').click(); }
+      return;
+    }
     if (state === 'play') {
       if (e.code in KEYS) { e.preventDefault(); if (!e.repeat) strike(KEYS[e.code], e.timeStamp); return; }
       if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); pause(); }
@@ -231,7 +249,7 @@
     r.newBest = !prev || r.score > prev.score;
     if (r.newBest) {
       best[s.id] = best[s.id] || {};
-      best[s.id][d] = { score: r.score, acc: Math.round(r.acc * 1000) / 10, grade: r.grade, combo: r.maxCombo, at: Date.now() };
+      best[s.id][d] = { score: r.score, acc: Math.round(r.acc * 1000) / 10, grade: r.grade, combo: r.maxCombo, notes: r.notes, at: Date.now() };
       localStorage.setItem(BEST_KEY, JSON.stringify(best));
     }
     // Timing-Auswertung
@@ -239,11 +257,12 @@
       const avg = lastHits.reduce((a, b) => a + b, 0) / lastHits.length;
       r.avgMs = Math.round(avg * 1000);
     }
-    r.song = s; r.diff = d;
+    r.song = s; r.diff = d; r.online = '';
     lastResult = r;
     game = null;
     state = 'result';
     showResult(r);
+    reportOnline(r);
   }
   function showResult(r) {
     if (!r) return;
@@ -263,6 +282,7 @@
       if (a > 25) tm += t('timingTip', { v: (set.offset + r.avgMs > 0 ? '+' : '') + Math.round((set.offset + r.avgMs) / 10) * 10 });
     }
     $('res-timing').textContent = tm;
+    $('res-online').textContent = r.online || '';
     show('ov-result');
     showRetro(false);
     $('btn-pause').classList.add('hidden');
@@ -270,7 +290,159 @@
   $('btn-again').addEventListener('click', () => startGame());
   $('btn-menu').addEventListener('click', showMenu);
 
+  // ---------- Online-Bestenliste (Supabase, siehe js/online.js) ----------
+  /** Punkte melden und den Platz im Ergebnis zeigen. */
+  async function reportOnline(r) {
+    const refresh = () => { if (lastResult === r) $('res-online').textContent = r.online; };
+    if (!Online.getPlayer()) { r.online = t('onlineNo'); refresh(); return; }
+    Online.submit(r.song.id, r.diff, revOf(r.song.id), r);
+    const ok = await Online.flush().catch(() => false);
+    if (!ok) { r.online = t('onlineOff'); refresh(); return; }
+    try {
+      const me = await Online.myRank(r.song.id, r.diff, revOf(r.song.id));
+      if (me) r.online = t('onlineRank', { r: me.rank, n: me.total }) + (me.score > r.score ? ' · ' + t('onlineHigher', { score: fmt(me.score) }) : '');
+    } catch (_) { r.online = t('onlineOff'); }
+    refresh();
+    Online.syncBest().catch(() => {});
+  }
+  /** Bestwerte aus dem Browser nachmelden, die dem Server fehlen (z. B. als Gast gespielt). */
+  function submitLocalBests() {
+    for (const s of SONGS.LIST) for (const d of Engine.DIFFS) {
+      const b = best[s.id] && best[s.id][d];
+      if (b && b.notes) Online.submit(s.id, d, revOf(s.id), { score: b.score, acc: b.acc / 100, maxCombo: b.combo, notes: b.notes });
+    }
+    Online.flush().catch(() => {});
+  }
+  function syncBest() {
+    if (!Online.getPlayer()) return;
+    Online.syncBest().then(ch => { submitLocalBests(); if (ch && state === 'menu') renderSongs(); }).catch(() => {});
+  }
+
+  const board = { song: set.song, diff: set.diff, from: 'ov-menu' };
+  function openBoard() {
+    if (state === 'intro') showMenu();
+    if (state === 'play') { state = 'pause'; Sound.suspend(); }
+    board.from = ['ov-menu', 'ov-pause', 'ov-result', 'ov-start'].find(o => !$(o).classList.contains('hidden')) || (state === 'pause' ? 'ov-pause' : 'ov-menu');
+    if (state === 'result' && lastResult) { board.song = lastResult.song.id; board.diff = lastResult.diff; }
+    else if (game) { board.song = game.song.id; board.diff = game.diff; }
+    else { board.song = set.song; board.diff = set.diff; }
+    show('ov-board');
+    loadBoard();
+  }
+  let boardReq = 0;
+  async function loadBoard() {
+    const s = SONGS.get(board.song), rev = revOf(s.id), req = ++boardReq;
+    $('board-song').textContent = `${SONGS.LIST.indexOf(s) + 1}. ${s.title[lang] || s.title.en}`;
+    $('board-style').textContent = `${s.style[lang] || s.style.en} · ${s.bpm} BPM`;
+    document.querySelectorAll('[data-board-diff]').forEach(x => x.classList.toggle('active', x.dataset.boardDiff === board.diff));
+    const list = $('board-list');
+    list.innerHTML = `<li class="info">${t('boardLoading')}</li>`;
+    $('board-me').textContent = '';
+    try {
+      const [rows, me] = await Promise.all([Online.leaderboard(s.id, board.diff, rev, 30), Online.myRank(s.id, board.diff, rev).catch(() => null)]);
+      if (req !== boardReq) return;
+      list.innerHTML = '';
+      if (!rows || !rows.length) list.innerHTML = `<li class="info">${t('boardEmpty')}</li>`;
+      const myName = (Online.getPlayer() || {}).name;
+      const pct = a => (a / 10).toFixed(1).replace('.', lang === 'de' ? ',' : '.') + ' %';
+      (rows || []).forEach((r, i) => {
+        const li = document.createElement('li');
+        if (r.name === myName) li.className = 'me';
+        li.innerHTML = '<span class="pl"></span><span class="dev"></span><span class="nm"></span><span class="sub"></span><span class="sc"></span>';
+        li.querySelector('.pl').textContent = `${i + 1}.`;
+        li.querySelector('.dev').textContent = r.device === 'mobile' ? '📱' : '🖥️';
+        li.querySelector('.dev').title = t(r.device === 'mobile' ? 'devMobile' : 'devPc');
+        li.querySelector('.nm').textContent = r.name;
+        li.querySelector('.sub').textContent = `${gradeOf(r.acc / 1000)} · ${pct(r.acc)}`;
+        li.querySelector('.sc').textContent = fmt(r.score);
+        list.appendChild(li);
+      });
+      $('board-me').textContent = Online.getPlayer() ? (me ? t('myRank', { r: me.rank, n: me.total, score: fmt(me.score) }) : t('myNone')) : '';
+    } catch (_) {
+      if (req === boardReq) list.innerHTML = `<li class="info">${t('boardErr')}</li>`;
+    }
+  }
+  function closeBoard() {
+    show(board.from);
+    if (board.from === 'ov-result') showResult(lastResult);
+    if (board.from === 'ov-menu') renderSongs();
+  }
+  $('btn-board').addEventListener('click', openBoard);
+  $('btn-board-top').addEventListener('click', openBoard);
+  $('btn-res-board').addEventListener('click', openBoard);
+  $('btn-board-back').addEventListener('click', closeBoard);
+  document.querySelectorAll('[data-board-step]').forEach(b => b.addEventListener('click', () => {
+    const n = SONGS.LIST.length, k = SONGS.LIST.findIndex(x => x.id === board.song);
+    board.song = SONGS.LIST[(k + Number(b.dataset.boardStep) + n) % n].id;
+    loadBoard();
+  }));
+  document.querySelectorAll('[data-board-diff]').forEach(b => b.addEventListener('click', () => { board.diff = b.dataset.boardDiff; loadBoard(); }));
+
+  // ---------- Spieler (Vorlage Snekfrens; ein Profil für alle Gamefrens-Spiele) ----------
+  let toastTimer = 0;
+  function toast(msg, kind = '') {
+    const el = $('toast');
+    el.textContent = msg; el.className = `toast show ${kind}`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.className = 'toast'; }, 1800);
+  }
+  function renderAccount() {
+    const p = Online.getPlayer();
+    $('player-name').textContent = p ? p.name : t('guest');
+    $('board-account').textContent = p ? '' : t('boardGuest');
+  }
+  function accountChanged() {
+    renderAccount();
+    if (!$('ov-board').classList.contains('hidden')) loadBoard();
+    if (state === 'menu') renderSongs();
+  }
+  const dlgPlayer = $('dlg-player');
+  function openPlayerDialog() {
+    if (state === 'play') pause();
+    const p = Online.getPlayer();
+    $('player-error').textContent = '';
+    $('player-current').classList.toggle('hidden', !p);
+    if (p) { $('player-current-name').textContent = p.name; $('player-code').value = p.id; }
+    $('input-player-name').value = '';
+    $('input-code').value = '';
+    dlgPlayer.showModal();
+  }
+  function errorText(err) {
+    if (/name_taken|duplicate/i.test(err.message)) return t('errTaken');
+    if (/players_name_check|check constraint/i.test(err.message)) return t('errName');
+    if (/unknown_code|invalid input syntax/i.test(err.message)) return t('errCode');
+    return t('errNetwork');
+  }
+  function loggedIn(p) {
+    dlgPlayer.close();
+    syncBest();
+    accountChanged();
+    toast(t('welcome') + p.name, 'good');
+  }
+  $('btn-player').addEventListener('click', openPlayerDialog);
+  $('form-register').addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = $('input-player-name').value.trim();
+    if (name.length < 2 || name.length > 20) { $('player-error').textContent = t('errName'); return; }
+    try { loggedIn(await Online.register(name)); } catch (err) { $('player-error').textContent = errorText(err); }
+  });
+  $('form-login').addEventListener('submit', async e => {
+    e.preventDefault();
+    const code = $('input-code').value.trim();
+    if (!code) return;
+    try { loggedIn(await Online.login(code)); } catch (err) { $('player-error').textContent = errorText(err); }
+  });
+  $('btn-logout').addEventListener('click', () => { Online.clearPlayer(); dlgPlayer.close(); accountChanged(); });
+  $('btn-copy-code').addEventListener('click', async () => {
+    const p = Online.getPlayer();
+    try { await navigator.clipboard.writeText(p.id); $('btn-copy-code').textContent = t('codeCopied'); } catch (_) { $('player-code').select(); }
+    setTimeout(() => { $('btn-copy-code').textContent = t('copy'); }, 1500);
+  });
+  // in einem anderen Tab (anderes Spiel) an- oder abgemeldet
+  window.addEventListener('storage', e => { if (e.key === 'frens.player') { syncBest(); accountChanged(); } });
+
   // ---------- Start ----------
+  $('footer').textContent = `MO's Drumfrens v${APP_VERSION}`;
   Highway.init(hwc);
   Intro.init(glc, ovc);
   resize();
@@ -279,4 +451,6 @@
   show('ov-start');
   if (Intro.ok) Intro.menu();
   state = 'start';
+  Online.flush().catch(() => {});
+  syncBest();
 })();

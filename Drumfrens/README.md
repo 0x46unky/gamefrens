@@ -24,6 +24,13 @@ Test: `node test/engine.test.js`.
   Auswertung des Timings (im Schnitt zu früh/zu spät, mit Tipp für die Verzögerung). Rekord je Lied und Stufe im Browser.
 - Gespielte Schläge erklingen sofort; das Lied läuft ohne Schlagzeug – wer nicht trifft, hört Lücken.
 
+## Online-Bestenliste
+Wie bei den anderen Gamefrens-Spielen: Über 👤 einen Spieler anlegen (oder mit dem Spieler-Code aus einem anderen
+Spiel anmelden). Gemeldet wird die beste Punktzahl je Lied und Stufe; 🏆 zeigt die Liste (Lied mit ◀ ▶, Stufe wählbar).
+Ohne Verbindung warten Ergebnisse im Browser und werden später gesendet. Server: Tabelle `drum_scores` und
+RPC-Funktionen in `supabase/schema.sql` (gleiches Supabase-Projekt, Tabelle für den Browser gesperrt, Punkte auf
+Plausibilität geprüft). Ändert sich ein Lied, bekommt es in `js/songs.js` ein höheres `rev` und damit eine neue Liste.
+
 ## Stufen und Einstellungen
 - **Leicht:** nur Viertel (höchstens zwei Noten zugleich) · **Mittel:** Achtel ohne Ghost-Notes · **Schwer:** alles,
   mit Sechzehnteln, Ghost-Notes, synkopierter Bassdrum und Tom-Fills (Toms liegen auf der Snare-Spur, Becken auf der Hi-Hat-Spur).
@@ -39,7 +46,8 @@ eines Abschnitts kommt ein Fill, am Anfang des nächsten ein Becken. Die Notenli
 
 ## Intro (`js/intro.js`)
 Echtes 3D per WebGL in 180 Zeilen Höhe, grob hochskaliert, Farben geordnet gedithert, Rasterzeilen. MO im Stil
-einfacher Avatar-Figuren (großer runder Kopf, Vollbart mit Schnurrbart, Haarkranz, runde Brille, blinzelnde Augen)
+einfacher Avatar-Figuren (runder, schmaler Kopf, schwarzer Vollbart mit Kranz um den Mund, kurzer flacher Haarkranz,
+runde Brille, blinzelnde Augen)
 an einem Schlagzeug mit Bassdrum („MO“-Fell), Snare, Hi-Hat, zwei Toms, Stand-Tom, Crash und Ride. Hände (mit
 einfacher inverser Kinematik für die Arme), Füße und Kopfnicken folgen exakt den Noten der Titelmusik; Felle und
 Becken wackeln beim Schlag. Spotlicht mit sichtbarem Lichtkegel, farbige Scheinwerfer, Publikum als Silhouetten.

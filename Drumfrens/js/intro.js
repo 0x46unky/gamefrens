@@ -161,9 +161,9 @@ void main() {
 
   // ---------- Farben ----------
   const C = {};
-  ['#f2c6a0', '#e0a882', '#4a2a14', '#3b2210', '#2ec4b6', '#3a2a5e', '#1c1230', '#150d26', '#b8324f', '#d9dce8', '#efe8f5',
+  ['#f2c6a0', '#e0a882', '#110c09', '#2a1014', '#c46a6a', '#1c1612', '#2ec4b6', '#3a2a5e', '#1c1230', '#150d26', '#b8324f', '#d9dce8', '#efe8f5',
     '#9aa0b4', '#e0b040', '#e8c890', '#2a1c45', '#3a2a5e', '#ffffff', '#4a3870', '#0f0a1a', '#3a1a20', '#7bd389', '#e8577e'].forEach(h => { C[h] = GL.hexRgb(h); });
-  const SKIN = C['#f2c6a0'], SKIN2 = C['#e0a882'], HAIR = C['#4a2a14'], BEARD = C['#3b2210'], SHIRT = C['#2ec4b6'], PANTS = C['#3a2a5e'];
+  const SKIN = C['#f2c6a0'], SKIN2 = C['#e0a882'], HAIR = C['#110c09'], BEARD = C['#1c1612'], SHIRT = C['#2ec4b6'], PANTS = C['#3a2a5e'];
   const SHOE = C['#1c1230'], SHELL = C['#b8324f'], CHROME = C['#d9dce8'], HEAD = C['#efe8f5'], METAL = C['#9aa0b4'];
   const BRASS = C['#e0b040'], WOOD = C['#e8c890'], FRAME = C['#0f0a1a'];
 
@@ -198,7 +198,7 @@ void main() {
       M = {
         sph: mk(sphere()), sphLo: mk(sphere(10, 7)), cyl: mk(cylinder()), disc: mk(disc()), cone: mk(cone()), box: mk(box()),
         ring: mk(torus(0.16, 0, TAU, 24, 6)), hoop: mk(torus(0.05, 0, TAU, 28, 4)),
-        hair: mk(torus(0.24, Math.PI * 0.36, Math.PI * 1.64, 22, 8)),
+        hair: mk(torus(0.12, Math.PI * 0.36, Math.PI * 1.64, 22, 8)), mouthRing: mk(torus(0.42, 0, TAU, 24, 8)),
       };
       tex = texture();
       ok = true;
@@ -437,33 +437,42 @@ void main() {
   }
 
   function face(hm, T, snareAge) {
-    ell(hm, [0, 0, 0], [0.3, 0.32, 0.29], SKIN, { spec: 0.2 });
+    // schmales, rundes Gesicht
+    ell(hm, [0, 0.0, 0], [0.235, 0.275, 0.265], SKIN, { spec: 0.2 });
     // Ohren
-    for (const s of [-1, 1]) ell(hm, [s * 0.29, -0.01, -0.01], [0.05, 0.075, 0.045], SKIN2);
-    // Haarkranz: hinten und an den Seiten, oben kahl
-    draw(M.hair, mul(hm, Tr(0, 0.04, -0.01), Sc(0.295, 0.42, 0.285)), HAIR, { spec: 0.1 });
-    for (const s of [-1, 1]) ell(hm, [s * 0.27, -0.07, 0.05], [0.045, 0.12, 0.08], HAIR);
-    // Vollbart, Schnurrbart, Mund
-    ell(hm, [0, -0.18, 0.03], [0.31, 0.24, 0.29], BEARD, { spec: 0.05 });
-    ell(hm, [0, -0.095, 0.292], [0.105, 0.035, 0.04], BEARD);
+    for (const s of [-1, 1]) ell(hm, [s * 0.232, -0.01, -0.01], [0.04, 0.07, 0.04], SKIN2);
+    // Haarkranz: kurz und flach anliegend, hinten und an den Seiten, oben kahl; Koteletten gehen in den Bart über
+    // zwei flache Ringe übereinander, jeweils dem Kopf angepasst
+    for (const [y, rx, rz] of [[0.1, 0.222, 0.25], [0.02, 0.236, 0.266]]) draw(M.hair, mul(hm, Tr(0, y, -0.005), Sc(rx, 0.45, rz)), HAIR, { spec: 0.02 });
+    ell(hm, [0, -0.02, -0.162], [0.2, 0.135, 0.11], HAIR, { spec: 0.02 });
+    for (const s of [-1, 1]) ell(hm, [s * 0.212, -0.08, 0.05], [0.026, 0.12, 0.08], BEARD, { spec: 0.02 });
+    // Vollbart: Kinn und Wangen
+    ell(hm, [0, -0.2, 0.03], [0.218, 0.24, 0.26], BEARD, { spec: 0.15 });
+    for (const s of [-1, 1]) ell(hm, [s * 0.1, -0.19, 0.12], [0.125, 0.18, 0.17], BEARD, { spec: 0.15 });
+    ell(hm, [0, -0.33, 0.12], [0.15, 0.13, 0.15], BEARD, { spec: 0.15 });
+    // Bartkranz rund um den Mund (Schnurrbart geht seitlich ins Kinn über)
+    draw(M.mouthRing, mul(hm, Tr(0, -0.18, 0.3), RX(Math.PI / 2), Sc(0.088, 0.08, 0.075)), BEARD, { spec: 0.45 });
+    // Mund (lacht bei Snare-Schlägen) mitten im Kranz: Lippen, Öffnung, Zähne
     const grin = Math.max(0, 1 - snareAge / 0.25);
-    ell(hm, [0, -0.165, 0.315], [0.06, 0.014 + grin * 0.016, 0.014], C['#3a1a20']);
+    ell(hm, [0, -0.18, 0.296], [0.05, 0.03 + grin * 0.008, 0.022], C['#c46a6a'], { spec: 0.3 });
+    ell(hm, [0, -0.178, 0.31], [0.038 + grin * 0.006, 0.006 + grin * 0.015, 0.012], C['#2a1014']);
+    if (grin > 0.05) ell(hm, [0, -0.17, 0.316], [0.03, 0.005 * grin + 0.001, 0.008], C['#ffffff'], { spec: 0.4 });
     // Nase
-    ell(hm, [0, -0.035, 0.29], [0.045, 0.04, 0.042], SKIN2, { spec: 0.3 });
+    ell(hm, [0, -0.03, 0.27], [0.038, 0.045, 0.045], SKIN2, { spec: 0.3 });
     // Augen (blinzeln ab und zu)
     const blink = (T % 3.7) < 0.12 ? 0.15 : 1;
     for (const s of [-1, 1]) {
-      ell(hm, [s * 0.105, 0.04, 0.255], [0.045, 0.055 * blink, 0.02], C['#ffffff'], { spec: 0.4 });
-      ell(hm, [s * 0.1, 0.035, 0.27], [0.026, 0.036 * blink, 0.012], C['#1c1230'], { spec: 0.6 });
+      ell(hm, [s * 0.085, 0.04, 0.242], [0.04, 0.05 * blink, 0.02], C['#ffffff'], { spec: 0.4 });
+      ell(hm, [s * 0.081, 0.035, 0.258], [0.023, 0.033 * blink, 0.011], C['#1c1230'], { spec: 0.6 });
       // Augenbrauen
-      draw(M.box, mul(hm, Tr(s * 0.105, 0.13, 0.252), RZ(s * -0.12), Sc(0.09, 0.022, 0.03)), BEARD);
+      draw(M.box, mul(hm, Tr(s * 0.087, 0.125, 0.236), RZ(s * -0.12), Sc(0.075, 0.02, 0.03)), HAIR);
     }
     // Brille: zwei Ringe, Steg, Bügel bis zu den Ohren
     for (const s of [-1, 1]) {
-      draw(M.ring, mul(hm, Tr(s * 0.105, 0.04, 0.29), RX(Math.PI / 2), Sc(0.075, 0.075, 0.062)), FRAME, { spec: 0.8 });
-      seg(hm, [s * 0.18, 0.05, 0.27], [s * 0.29, 0.04, 0.02], 0.009, FRAME);
+      draw(M.ring, mul(hm, Tr(s * 0.087, 0.04, 0.28), RX(Math.PI / 2), Sc(0.066, 0.066, 0.056)), FRAME, { spec: 0.8 });
+      seg(hm, [s * 0.15, 0.05, 0.265], [s * 0.232, 0.04, 0.0], 0.008, FRAME);
     }
-    seg(hm, [-0.032, 0.055, 0.3], [0.032, 0.055, 0.3], 0.01, FRAME);
+    seg(hm, [-0.022, 0.055, 0.29], [0.022, 0.055, 0.29], 0.009, FRAME);
   }
 
   // ---------- Licht ----------

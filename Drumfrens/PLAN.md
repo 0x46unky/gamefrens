@@ -68,5 +68,6 @@ Fill von oben → Titel. Überspringbar; im Menü steht MO im Hintergrund.
 - ✅ Node-Test: Stufen bauen aufeinander auf, Autospieler erreicht in jedem Lied und jeder Stufe 100 %
 - ✅ Im Browser getestet (Headless Chrome): Intro mit allen Kameraeinstellungen, Menü, Spiel mit Tastatur-Autospieler
   (99,7 %, Timing ±3 ms), Ergebnis, Handy hochkant
-- [ ] später: Online-Bestenliste (Supabase, gemeinsamer Gamefrens-Spieler), Kalibrierung per Klopftest,
+- ✅ v2: Online-Bestenliste (Supabase, gemeinsamer Gamefrens-Spieler, `supabase/schema.sql`), MO überarbeitet
+- [ ] später: Kalibrierung per Klopftest,
   weitere Spuren (Toms, Becken), Star-Power-artiger „Funk-Modus“, Mehrspieler-Duell
