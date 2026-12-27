@@ -191,6 +191,21 @@ const Sound = (() => {
   }
 
   // ---------- Stimmen ----------
+  // Leichte Verzerrung für den Lead: ein gemeinsamer Knoten je Lied-Ausgang (nicht je Ton, spart Rechenzeit)
+  const LEAD_DRIVE = 3, LEAD_POST = 0.175;
+  const leadIns = new WeakMap();
+  function leadIn(out) {
+    let pre = leadIns.get(out);
+    if (!pre) {
+      const sh = ctx.createWaveShaper(), post = ctx.createGain(), N = 1025, curve = new Float32Array(N);
+      for (let i = 0; i < N; i++) curve[i] = Math.tanh(2.2 * (i / (N - 1) * 2 - 1)) / Math.tanh(2.2);
+      sh.curve = curve; sh.oversample = '2x';
+      pre = ctx.createGain(); pre.gain.value = LEAD_DRIVE; post.gain.value = LEAD_POST;
+      pre.connect(sh).connect(post).connect(out);
+      leadIns.set(out, pre);
+    }
+    return pre;
+  }
   const LEAD_VOL = 0.15;
   const PAD_VOL = 0.085;   // je Ton
   const voice = {
@@ -245,7 +260,7 @@ const Sound = (() => {
         lg.gain.setValueAtTime(0, t + 0.15); lg.gain.linearRampToValueAtTime(base * 0.006, t + 0.4);
         lfo.connect(lg).connect(pitch); lfo.start(t); lfo.stop(end);
       }
-      o.connect(f); pul.connect(f); f.connect(g).connect(out);
+      o.connect(f); pul.connect(f); f.connect(g).connect(leadIn(out));
       o.start(t); pul.start(t); o.stop(end); pul.stop(end);
     },
     /** Fläche: gehaltener Akkord, weich ein- und ausgeblendet, Filter öffnet sich langsam und schließt wieder. */
