@@ -161,10 +161,10 @@ void main() {
 
   // ---------- Farben ----------
   const C = {};
-  ['#f2c6a0', '#e0a882', '#110c09', '#2a1014', '#c46a6a', '#1c1612', '#2ec4b6', '#3a2a5e', '#1c1230', '#150d26', '#b8324f', '#d9dce8', '#efe8f5',
+  ['#f2c6a0', '#e0a882', '#110c09', '#2a1014', '#c46a6a', '#1c1612', '#2ec4b6', '#3a2a5e', '#1c1230', '#150d26', '#d9a76a', '#d9dce8', '#efe8f5',
     '#9aa0b4', '#e0b040', '#e8c890', '#2a1c45', '#3a2a5e', '#ffffff', '#4a3870', '#0f0a1a', '#3a1a20', '#7bd389', '#e8577e'].forEach(h => { C[h] = GL.hexRgb(h); });
   const SKIN = C['#f2c6a0'], SKIN2 = C['#e0a882'], HAIR = C['#110c09'], BEARD = C['#1c1612'], SHIRT = C['#2ec4b6'], PANTS = C['#3a2a5e'];
-  const SHOE = C['#1c1230'], SHELL = C['#b8324f'], CHROME = C['#d9dce8'], HEAD = C['#efe8f5'], METAL = C['#9aa0b4'];
+  const SHOE = C['#1c1230'], SHELL = C['#d9a76a'], CHROME = C['#d9dce8'], HEAD = C['#efe8f5'], METAL = C['#9aa0b4'];
   const BRASS = C['#e0b040'], WOOD = C['#e8c890'], FRAME = C['#0f0a1a'];
 
   function texture() {
@@ -308,7 +308,7 @@ void main() {
   function kit(base, T) {
     // Bassdrum (Achse z) mit Logo-Fell vorn und Schlägel
     const kw = wob('kick', T);
-    draw(M.cyl, mul(base, Tr(0, 0.33, 0.37), RX(Math.PI / 2), Sc(0.33, 0.36, 0.33)), SHELL, { spec: 0.6 });
+    draw(M.cyl, mul(base, Tr(0, 0.33, 0.37), RX(Math.PI / 2), Sc(0.33, 0.36, 0.33)), SHELL, { spec: 0.45 });
     for (const z of [0.37, 0.71]) draw(M.cyl, mul(base, Tr(0, 0.33, z), RX(Math.PI / 2), Sc(0.345, 0.025, 0.345)), CHROME, { spec: 0.9 });
     draw(M.disc, mul(base, Tr(0, 0.33, 0.737), Sc(0.322 * (1 + Math.abs(kw) * 0.02))), HEAD, { tex: true, spec: 0.1 });
     seg(base, [-0.25, 0.08, 0.6], [-0.36, 0, 0.66], 0.012, METAL);
@@ -321,7 +321,7 @@ void main() {
     draw(M.box, mul(base, Tr(-0.03, 0.03, 0.2), RX(-0.15), Sc(0.08, 0.02, 0.22)), METAL);
     // Snare
     const sw = wob('snare', T);
-    cylC(base, [0.24, 0.645, 0.36], 0.17, 0.11, SHELL, { spec: 0.6 });
+    cylC(base, [0.24, 0.645, 0.36], 0.17, 0.11, SHELL, { spec: 0.45 });
     cylC(base, [0.24, 0.703, 0.36], 0.168, 0.006 + Math.abs(sw) * 0.004, HEAD, { spec: 0.1 });
     draw(M.hoop, mul(base, Tr(0.24, 0.703, 0.36), Sc(0.172)), CHROME, { spec: 0.9 });
     seg(base, [0.24, 0, 0.36], [0.24, 0.59, 0.36], 0.012, METAL);
@@ -337,14 +337,14 @@ void main() {
     // Toms
     for (const [d, x] of [['tom1', 0.17], ['tom2', -0.17]]) {
       const w = wob(d, T), m = mul(base, Tr(x, 0.86, 0.6), RX(-0.42));
-      draw(M.cyl, mul(m, Tr(0, -0.075, 0), Sc(0.13, 0.15, 0.13)), SHELL, { spec: 0.6 });
+      draw(M.cyl, mul(m, Tr(0, -0.075, 0), Sc(0.13, 0.15, 0.13)), SHELL, { spec: 0.45 });
       draw(M.cyl, mul(m, Tr(0, 0.075, 0), Sc(0.126, 0.006 + Math.abs(w) * 0.004, 0.126)), HEAD, { spec: 0.1 });
       draw(M.hoop, mul(m, Tr(0, 0.076, 0), Sc(0.132)), CHROME, { spec: 0.9 });
     }
     seg(base, [0, 0.62, 0.62], [0, 0.82, 0.62], 0.014, METAL);
     // Stand-Tom
     const fw = wob('floor', T);
-    cylC(base, [-0.5, 0.52, 0.3], 0.19, 0.3, SHELL, { spec: 0.6 });
+    cylC(base, [-0.5, 0.52, 0.3], 0.19, 0.3, SHELL, { spec: 0.45 });
     cylC(base, [-0.5, 0.671, 0.3], 0.186, 0.006 + Math.abs(fw) * 0.004, HEAD, { spec: 0.1 });
     draw(M.hoop, mul(base, Tr(-0.5, 0.672, 0.3), Sc(0.192)), CHROME, { spec: 0.9 });
     for (let k = 0; k < 3; k++) { const a = k / 3 * TAU + 0.3; seg(base, [-0.5 + Math.cos(a) * 0.2, 0.5, 0.3 + Math.sin(a) * 0.2], [-0.5 + Math.cos(a) * 0.25, 0, 0.3 + Math.sin(a) * 0.25], 0.009, METAL); }

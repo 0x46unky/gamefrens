@@ -1,6 +1,6 @@
 // Oberfläche und Ablauf: Start → Intro-Video → Menü → Spiel → Ergebnis.
 (() => {
-  const APP_VERSION = 5; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 6; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang', SET_KEY = 'drum.settings', BEST_KEY = 'drum.best';
   let lang = localStorage.getItem(LANG_KEY) || ((navigator.language || '').toLowerCase().startsWith('de') ? 'de' : 'en');

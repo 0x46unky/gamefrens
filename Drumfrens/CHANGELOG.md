@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten im Menü („MO's Drumfrens vN“
 
 | Version | Neu |
 |---|---|
+| **v6** | Schlagzeug im Intro in hellem Holz statt Rot; MO im Hauptmenü-Kärtchen mit Bartkranz |
 | **v5** | MO: Bartkranz um den Mund etwas größer |
 | **v4** | MO: statt Vollbart nur noch ein flach anliegender schwarzer Bartkranz um den Mund (Schnurrbart und Kinn), Wangen bartlos |
 | **v3** | Intro in höherer Auflösung (240 statt 180 Zeilen). MO: kleinere Lippen, deutlicherer Bartkranz um den Mund, Bart an den Wangen schmaler |
