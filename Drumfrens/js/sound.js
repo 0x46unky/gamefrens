@@ -120,7 +120,8 @@ const Sound = (() => {
   function prerender() {
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if (!OAC) return;
-    prerenderPad(OAC);
+    prerenderSaw(OAC, PAD_HZ, 0, b => { padBuf = b; });
+    prerenderSaw(OAC, LEAD_HZ, 12, b => { leadBuf = b; });
     for (const [name, [dur, fn]] of Object.entries(SAMPLES)) {
       try {
         const oc = new OAC(1, Math.ceil(dur * ctx.sampleRate), ctx.sampleRate);
@@ -134,19 +135,26 @@ const Sound = (() => {
   // Flächenklang: ein 2 s langer, nahtlos laufender Stereo-Ton (je Seite zwei leicht verstimmte Sägezähne). Alle
   // Frequenzen haben in 2 s ganze Schwingungen, deshalb knackt die Schleife nicht. Tonhöhe über playbackRate.
   const PAD_HZ = 220, PAD_LEN = 2;
-  let padBuf = null;
-  function prerenderPad(OAC) {
+  // Der Lead nutzt denselben Aufbau eine Oktave höher und mit nur 12 Obertönen (warm, kein Aliasing bei hohen Tönen).
+  const LEAD_HZ = 440;
+  let padBuf = null, leadBuf = null;
+  function prerenderSaw(OAC, hz, harmonics, done) {
     try {
       const oc = new OAC(2, PAD_LEN * ctx.sampleRate, ctx.sampleRate), mg = oc.createChannelMerger(2);
       mg.connect(oc.destination);
       [[-1, 0.5], [-0.5, 1]].forEach((det, side) => {
         for (const d of det) {
           const o = oc.createOscillator(), g = oc.createGain();
-          o.type = 'sawtooth'; o.frequency.value = PAD_HZ + d; g.gain.value = 0.5;
+          if (harmonics) {
+            const re = new Float32Array(harmonics + 1), im = new Float32Array(harmonics + 1);
+            for (let k = 1; k <= harmonics; k++) im[k] = 1 / k;
+            o.setPeriodicWave(oc.createPeriodicWave(re, im));
+          } else o.type = 'sawtooth';
+          o.frequency.value = hz + d; g.gain.value = 0.5;
           o.connect(g).connect(mg, 0, side); o.start(0);
         }
       });
-      const done = b => { padBuf = b; }, p = oc.startRendering();
+      const p = oc.startRendering();
       if (p && p.then) p.then(done, () => {}); else oc.oncomplete = e => done(e.renderedBuffer);
     } catch (_) { /* dann eben live */ }
   }
@@ -183,6 +191,7 @@ const Sound = (() => {
   }
 
   // ---------- Stimmen ----------
+  const LEAD_VOL = 0.12;
   const PAD_VOL = 0.085;   // je Ton
   const voice = {
     /** Slap-Bass: Rechteck durch einen Tiefpass, der schnell zugeht; Oktav-Pops (hohe Töne) heller. */
@@ -212,18 +221,32 @@ const Sound = (() => {
         o.start(t); o.stop(t + dur + 0.1);
       }
     },
-    /** Lead: Pulswelle mit Vibrato, das nach kurzer Zeit einsetzt; leises Echo eine Oktave höher. */
-    lead(out, t, midi, dur, duty = 0.5) {
-      const o = ctx.createOscillator(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
-      o.setPeriodicWave(pulseWave(duty));
-      o.frequency.value = freq(midi);
-      lfo.frequency.value = 5.5;
-      lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(freq(midi) * 0.012, t + Math.min(0.25, dur));
-      lfo.connect(lg).connect(o.frequency);
-      env(g, t, 0.085, 0.006, Math.max(0, dur - 0.05), 0.06);
-      o.connect(g).connect(out);
-      o.start(t); lfo.start(t); o.stop(t + dur + 0.1); lfo.stop(t + dur + 0.1);
-      osc(out, t + 0.09, 'pulse0.25', freq(midi + 12), 0, dur * 0.6, 0.014, 0.01);
+    /** Lead: warmer Synth – leicht verstimmte Sägezähne plus Dreieck als Grundton, durch einen Tiefpass, der sich beim
+     *  Anschlag öffnet und wieder schließt; weicher Ausklang, lange Töne mit sanftem Vibrato. */
+    lead(out, t, midi, dur) {
+      const hz = freq(midi), g = ctx.createGain(), f = ctx.createBiquadFilter(), tri = ctx.createOscillator(), rel = 0.14;
+      const end = t + dur + rel + 0.05;
+      let o, pitch, base;
+      if (leadBuf) {
+        o = ctx.createBufferSource(); o.buffer = leadBuf; o.loop = true; pitch = o.playbackRate; base = hz / LEAD_HZ;
+      } else { o = ctx.createOscillator(); o.type = 'sawtooth'; pitch = o.frequency; base = hz; }
+      pitch.value = base;
+      tri.type = 'triangle'; tri.frequency.value = hz;
+      f.type = 'lowpass'; f.Q.value = 1;
+      f.frequency.setValueAtTime(hz * 1.5, t);
+      f.frequency.linearRampToValueAtTime(Math.min(4200, hz * 4), t + 0.04);
+      f.frequency.setTargetAtTime(Math.min(2600, hz * 2.2), t + 0.05, 0.12);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(LEAD_VOL, t + 0.018);
+      g.gain.setTargetAtTime(LEAD_VOL * 0.8, t + 0.03, 0.15);
+      g.gain.setTargetAtTime(0, t + Math.max(0.05, dur - 0.03), rel / 4);
+      if (dur > 0.3) {
+        const lfo = ctx.createOscillator(), lg = ctx.createGain();
+        lfo.frequency.value = 5;
+        lg.gain.setValueAtTime(0, t + 0.15); lg.gain.linearRampToValueAtTime(base * 0.006, t + 0.4);
+        lfo.connect(lg).connect(pitch); lfo.start(t); lfo.stop(end);
+      }
+      o.connect(f); tri.connect(f); f.connect(g).connect(out);
+      o.start(t); tri.start(t); o.stop(end); tri.stop(end);
     },
     /** Fläche: gehaltener Akkord, weich ein- und ausgeblendet, Filter öffnet sich langsam und schließt wieder. */
     pad(out, t, midis, dur, vol = 1) {

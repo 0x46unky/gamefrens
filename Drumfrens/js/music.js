@@ -24,7 +24,7 @@ const Music = (() => {
     if (drums) for (let l = 0; l < 3; l++) { const k = bar.drums[Engine.LANES[l]][s]; if (k !== '.') Sound.drum(out, l, k, t); }
     if (bar.bass) for (const [st, semi, len] of bar.bass) if (st === s) Sound.voice.bass(out, t, 36 + ch.root + semi, len * sd * 0.92);
     if (bar.stab) for (const [st, len] of bar.stab) if (st === s) Sound.voice.stab(out, t, voicing(ch), len * sd * 0.7);
-    for (const [, st, semi, len] of bar.lead) if (st === s) Sound.voice.lead(out, t, song.key + semi, len * sd * 0.95, bar.arp ? 0.25 : 0.5);
+    for (const [, st, semi, len] of bar.lead) if (st === s) Sound.voice.lead(out, t, song.key + semi, len * sd * 0.95);
     if (bar.arp) Sound.voice.arp(out, t, 64 + ch.root + ch.iv[s % ch.iv.length] + (s & 4 ? 12 : 0), sd * 0.8);
   }
 

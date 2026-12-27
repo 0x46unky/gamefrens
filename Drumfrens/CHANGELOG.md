@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten im Menü („MO's Drumfrens vN“
 
 | Version | Neu |
 |---|---|
+| **v15** | Melodie mit wärmerem Synth statt Pulswelle. Pixel Pocket und MO's Breakdown: Break direkt nach dem ersten Refrain, Flächen dadurch früher (Notenzahl und Höchstpunktzahl unverändert, Bestenlisten laufen weiter) |
 | **v14** | „Edition 40“ unter dem Titel (Start, Menü, Intro); Flächensounds steigen in allen Liedern erst nach dem Break ein |
 | **v13** | Flächensounds noch etwas leiser; sie steigen erst im Verlauf ein: ab dem ersten Refrain, bei der Titelmusik (Intro) nach dem Break |
 | **v12** | Flächensounds etwas leiser |
