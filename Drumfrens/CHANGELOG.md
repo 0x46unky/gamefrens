@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten im Menü („MO's Drumfrens vN“
 
 | Version | Neu |
 |---|---|
+| **v12** | Flächensounds etwas leiser |
 | **v11** | Flächensounds in allen Liedern und im Intro: breiter Synth-Teppich, der den Akkorden folgt, in Teilen ohne Melodie etwas lauter. Sanfte Begrenzung am Ausgang: laute Schläge übersteuern nicht mehr (Knacksen) |
 | **v10** | Intro: MO ist nach dem Anfang in jeder Einstellung zu sehen (Nahaufnahme nur der Trommeln ersetzt, Titel verdeckt sein Gesicht nicht mehr); Texte zweizeilig und immer an die Bildbreite angepasst |
 | **v9** | Intro ohne schwarze Artefakte: Kamera fliegt beim Rundflug nicht mehr hinter die Rückwand (Bild war sekundenlang schwarz), Publikum mit richtigen Armen und ohne abgeschnittene Körper, genauere Lichtberechnung für Handy-Grafikchips. Haare hinten kürzer, auch im Hauptmenü-Kärtchen |
