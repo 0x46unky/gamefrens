@@ -1,5 +1,7 @@
 // Alle Klänge per WebAudio (keine Audiodateien): Schlagzeug, Slap-Bass, Clavinet-Stabs, Lead, Arpeggio, Klick.
 // Wege: Musik (Lied ohne Schlagzeug) und Schlagzeug (eigene Schläge) → Kompressor → Ausgang. Stumm wird gespeichert.
+// Last: Schlagzeugklänge werden nach dem Start einmal vorab berechnet (OfflineAudioContext) und dann nur noch als
+// Puffer abgespielt – ein Knoten je Schlag statt bis zu zehn. Auf Touch-Geräten größerer Audiopuffer gegen Knacksen.
 // Zeit: heard() schätzt die Audio-Zeit, die gerade aus dem Lautsprecher kommt (getOutputTimestamp), atPerf()
 // rechnet einen Zeitstempel von performance.now() (z. B. eines Tastendrucks) in diese Zeit um.
 const Sound = (() => {
@@ -12,7 +14,8 @@ const Sound = (() => {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
-      try { ctx = new AC({ latencyHint: 'interactive' }); } catch (_) { ctx = new AC(); }
+      const mobile = matchMedia('(pointer: coarse)').matches;
+      try { ctx = new AC({ latencyHint: mobile ? 'balanced' : 'interactive' }); } catch (_) { ctx = new AC(); }
       const comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -10; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.15;
       master = ctx.createGain();
@@ -22,6 +25,7 @@ const Sound = (() => {
       noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
       const d = noiseBuf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      prerender();
     }
     if (ctx.state === 'suspended' && !pausedByGame) ctx.resume();
     return ctx;
@@ -53,7 +57,7 @@ const Sound = (() => {
     g.gain.exponentialRampToValueAtTime(0.0001, t + a + Math.max(0, hold) + rel);
   }
   function noise(out, t, dur, vol, type, f, q = 0.7, f2 = null) {
-    const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+    const a = out.context, s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain();
     s.buffer = noiseBuf; s.loop = true;
     fl.type = type; fl.frequency.setValueAtTime(f, t); fl.Q.value = q;
     if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
@@ -62,7 +66,7 @@ const Sound = (() => {
     s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
   }
   function osc(out, t, type, f0, f1, dur, vol, a = 0.002) {
-    const o = ctx.createOscillator(), g = ctx.createGain();
+    const o = out.context.createOscillator(), g = out.context.createGain();
     if (type.startsWith('pulse')) o.setPeriodicWave(pulseWave(+type.slice(5) || 0.5)); else o.type = type;
     o.frequency.setValueAtTime(f0, t);
     if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.6);
@@ -98,8 +102,49 @@ const Sound = (() => {
     },
     stick(out, t, v = 1) { osc(out, t, 'square', 1900, 1900, 0.025, 0.12 * v); noise(out, t, 0.02, 0.2 * v, 'bandpass', 3500, 3); },
   };
+  // ---------- Vorab berechnete Schläge ----------
+  const SAMPLES = {
+    hat: [0.07, o => drums.hat(o, 0)], open: [0.36, o => drums.open(o, 0)], crash: [1.36, o => drums.crash(o, 0)],
+    snare: [0.22, o => drums.snare(o, 0)], ghost: [0.22, o => drums.ghost(o, 0)], kick: [0.36, o => drums.kick(o, 0)],
+    tomt: [0.38, o => drums.tom(o, 0, 210)], tomm: [0.38, o => drums.tom(o, 0, 160)], tomf: [0.38, o => drums.tom(o, 0, 105)],
+    stick: [0.06, o => drums.stick(o, 0)],
+  };
+  const buf = {};
+  function prerender() {
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!OAC) return;
+    for (const [name, [dur, fn]] of Object.entries(SAMPLES)) {
+      try {
+        const oc = new OAC(1, Math.ceil(dur * ctx.sampleRate), ctx.sampleRate);
+        fn(oc.destination);
+        const done = b => { buf[name] = b; };
+        const p = oc.startRendering();
+        if (p && p.then) p.then(done, () => {}); else oc.oncomplete = e => done(e.renderedBuffer);
+      } catch (_) { /* dann eben live */ }
+    }
+  }
+  /** Schlag als Puffer (falls fertig), sonst live erzeugen. */
+  function hit(out, name, t, live, vol = 1) {
+    const b = buf[name];
+    if (!b) { live(); return; }
+    const s = out.context.createBufferSource();
+    s.buffer = b;
+    if (vol !== 1) { const g = out.context.createGain(); g.gain.value = vol; s.connect(g).connect(out); } else s.connect(out);
+    s.start(t);
+  }
+
   /** Klang zu einem Notenzeichen ('x' auf Spur 0 = Hi-Hat zu …). */
   function drum(out, lane, kind, t) {
+    if (lane === 0) {
+      const n = kind === 'o' ? 'open' : kind === 'c' ? 'crash' : 'hat';
+      hit(out, n, t, () => drums[n](out, t));
+    } else if (lane === 1) {
+      const n = kind === 'g' ? 'ghost' : kind === 't' ? 'tomt' : kind === 'm' ? 'tomm' : kind === 'f' ? 'tomf' : 'snare';
+      hit(out, n, t, () => drumLive(out, lane, kind, t));
+    } else hit(out, 'kick', t, () => drums.kick(out, t));
+  }
+  function stick(out, t, v) { hit(out, 'stick', t, () => drums.stick(out, t, v), v); }
+  function drumLive(out, lane, kind, t) {
     if (lane === 0) (kind === 'o' ? drums.open : kind === 'c' ? drums.crash : drums.hat)(out, t);
     else if (lane === 1) {
       if (kind === 'g') drums.ghost(out, t);
@@ -125,15 +170,17 @@ const Sound = (() => {
       o.connect(f).connect(g).connect(out);
       o.start(t); o.stop(t + dur + 0.1);
     },
-    /** Clavinet-Stab: kurzer Pulswellen-Akkord. */
+    /** Clavinet-Stab: kurzer Pulswellen-Akkord (alle Töne durch einen gemeinsamen Filter). */
     stab(out, t, midis, dur) {
+      const f = ctx.createBiquadFilter(), g = ctx.createGain();
+      f.type = 'bandpass'; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(900, t + 0.1); f.Q.value = 1.2;
+      env(g, t, 0.07, 0.003, Math.max(0, dur - 0.08), 0.07);
+      f.connect(g).connect(out);
       for (const m of midis) {
-        const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+        const o = ctx.createOscillator();
         o.setPeriodicWave(pulseWave(0.125));
         o.frequency.value = freq(m);
-        f.type = 'bandpass'; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(900, t + 0.1); f.Q.value = 1.2;
-        env(g, t, 0.07, 0.003, Math.max(0, dur - 0.08), 0.07);
-        o.connect(f).connect(g).connect(out);
+        o.connect(f);
         o.start(t); o.stop(t + dur + 0.1);
       }
     },
@@ -183,7 +230,7 @@ const Sound = (() => {
   }
 
   return {
-    ctx: getCtx, bus, drums, drum, voice, heard, atPerf, play,
+    ctx: getCtx, bus, drums, drum, stick, voice, heard, atPerf, play,
     unlock: getCtx,
     /** Für die Pause: die ganze Audio-Uhr anhalten. */
     async suspend() { pausedByGame = true; if (ctx && ctx.state === 'running') await ctx.suspend(); },

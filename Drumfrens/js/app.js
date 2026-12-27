@@ -1,6 +1,6 @@
 // Oberfläche und Ablauf: Start → Intro-Video → Menü → Spiel → Ergebnis.
 (() => {
-  const APP_VERSION = 6; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 7; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang', SET_KEY = 'drum.settings', BEST_KEY = 'drum.best';
   let lang = localStorage.getItem(LANG_KEY) || ((navigator.language || '').toLowerCase().startsWith('de') ? 'de' : 'en');
@@ -45,6 +45,34 @@
     if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     else { const el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen).call(el); }
   });
+
+  // ---------- Qualität (passt sich an langsame Geräte an) ----------
+  // 2 = alles, 1 = ohne Weichzeichner-Schatten und Pixeldichte ≤ 1,5, 0 = Pixeldichte 1, schlichte Bühne, Intro 180 Zeilen.
+  // Wird es zu langsam, geht es eine Stufe runter; die Stufe wird gespeichert.
+  const Q_KEY = 'drum.quality';
+  let quality = +(localStorage.getItem(Q_KEY) ?? (matchMedia('(pointer: coarse)').matches ? 1 : 2));
+  if (!(quality >= 0 && quality <= 2)) quality = 1;
+  function applyQuality() { Highway.quality = quality; Intro.quality(quality); }
+  function lower() {
+    if (quality <= 0) return;
+    quality--; localStorage.setItem(Q_KEY, quality);
+    applyQuality(); resize();
+  }
+  /** Misst Abstände gezeichneter Bilder; ist der Schnitt über limit ms, eine Stufe runter. */
+  function meter(limit, n) {
+    let last = 0, sum = 0, cnt = 0;
+    return {
+      reset() { last = 0; sum = 0; cnt = 0; },
+      tick(ms) {
+        const d = last ? ms - last : 0; last = ms;
+        if (!d || d > 250) return;   // Pause, Tabwechsel
+        sum += d; cnt++;
+        if (cnt >= n) { if (sum / cnt > limit) lower(); sum = 0; cnt = 0; }
+      },
+    };
+  }
+  const playMeter = meter(24, 90), introMeter = meter(48, 45);
+  Intro.onFrame = ms => introMeter.tick(ms);
 
   // ---------- Größe ----------
   function resize() {
@@ -141,6 +169,7 @@
     resize();
     if (Music.start(song, { countIn: true, lead: 0.6 }) == null) { alert(t('noAudio')); showMenu(); return; }
     cancelAnimationFrame(raf);
+    playMeter.reset(); lastDraw = 0;
     raf = requestAnimationFrame(loop);
   }
   function stopGame() {
@@ -159,9 +188,13 @@
     }
     game.events.length = 0;
   }
-  function loop() {
+  let lastDraw = 0;
+  function loop(ms) {
     if (state !== 'play' || !game) return;
     raf = requestAnimationFrame(loop);
+    if (ms - lastDraw < 12.5) return;   // höchstens ~60 Bilder/s, auch auf 90/120-Hz-Bildschirmen
+    lastDraw = ms;
+    playMeter.tick(ms);
     const T = songTime();
     Engine.update(game, T);
     drain();
@@ -445,6 +478,7 @@
   $('footer').textContent = `MO's Drumfrens v${APP_VERSION}`;
   Highway.init(hwc);
   Intro.init(glc, ovc);
+  applyQuality();
   resize();
   applyLang();
   muteIcon();

@@ -1,4 +1,5 @@
-// Sequenzer: plant ein Lied Sechzehntel für Sechzehntel auf der Audio-Uhr (etwa 0,2 s im Voraus).
+// Sequenzer: plant ein Lied Sechzehntel für Sechzehntel auf der Audio-Uhr (etwa 0,3 s im Voraus, damit kurze
+// Ruckler des Hauptthreads nicht zu Lücken führen).
 // Im Spiel ohne Schlagzeug (das spielt man selbst), im Intro-Video mit. Vor Takt 0 auf Wunsch vier Stockschläge.
 const Music = (() => {
   let song = null, bars = null, t0 = 0, step = 0, total = 0, timer = null, out = null, drums = false, running = false;
@@ -22,7 +23,7 @@ const Music = (() => {
     const c = Sound.ctx();
     while (step < total) {
       const t = t0 + SONGS.stepTime(song, step);
-      if (t > c.currentTime + 0.2) break;
+      if (t > c.currentTime + 0.3) break;
       if (t > c.currentTime - 0.05) playStep(step, t);
       step++;
     }
@@ -38,7 +39,7 @@ const Music = (() => {
     out = Sound.bus(0.8);
     const beat = 60 / s.bpm, ci = opts.countIn ? 4 : 0;
     t0 = c.currentTime + (opts.lead ?? 0.2) + ci * beat;
-    for (let i = 0; i < ci; i++) Sound.drums.stick(out, t0 - (ci - i) * beat, i ? 0.8 : 1.2);
+    for (let i = 0; i < ci; i++) Sound.stick(out, t0 - (ci - i) * beat, i ? 0.8 : 1.2);
     step = 0; total = bars.length * 16; running = true;
     tick();
     timer = setInterval(tick, 25);

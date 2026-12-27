@@ -5,21 +5,34 @@ const Highway = (() => {
   const LIGHT = ['#ffe3a3', '#ffb3c6', '#a9c8ff'];
   const K = 2.6, P1 = 1 / (1 + K);
   let cv, c, w = 0, h = 0, dpr = 1;
-  let geo = null;
+  let geo = null, bgGrad = null, roadGrad = null, fadeGrad = null;
+  // Qualität: 2 = volle Pixeldichte und Leuchten, 1 = Pixeldichte ≤ 1,5 ohne Weichzeichner-Schatten,
+  // 0 = Pixeldichte 1, keine Lichtkegel, Publikum nur jede zweite Figur
+  let q = 2;
   const pressT = [-9, -9, -9], fx = [], pops = [], laneMiss = [-9, -9, -9];
   let kickFlash = -9;
   let labels = { perfect: 'PERFECT', good: 'GOOD', ok: 'OK', miss: 'MISS', lanes: ['HI-HAT', 'SNARE', 'BASS'], keys: ['A', 'S', 'D'], combo: 'combo', score: 'Score', groove: 'Groove' };
 
   function init(canvas) { cv = canvas; c = cv.getContext('2d'); }
   function resize(cw, ch, ratio) {
-    w = cw; h = ch; dpr = ratio;
+    w = cw; h = ch; dpr = Math.min(ratio, q >= 2 ? 2 : q === 1 ? 1.5 : 1);
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     cv.style.width = w + 'px'; cv.style.height = h + 'px';
     const hitY = h - Math.max(64, Math.min(120, h * 0.15));
     const horY = Math.max(64, h * 0.12);
     const hw = Math.min(w * 0.44, (hitY - horY) * 0.62, 320);
     geo = { cx: w / 2, hitY, horY, hw };
+    // Verläufe hängen nur von der Größe ab: einmal anlegen statt in jedem Bild
+    bgGrad = c.createLinearGradient(0, 0, 0, h);
+    bgGrad.addColorStop(0, '#0d0719'); bgGrad.addColorStop(0.6, '#1c1230'); bgGrad.addColorStop(1, '#150d26');
+    roadGrad = c.createLinearGradient(0, yOf(1), 0, yOf(-0.16));
+    roadGrad.addColorStop(0, 'rgba(21,13,38,.2)'); roadGrad.addColorStop(0.35, 'rgba(21,13,38,.88)'); roadGrad.addColorStop(1, 'rgba(28,18,48,.96)');
+    fadeGrad = c.createLinearGradient(0, horY - 10, 0, horY + (hitY - horY) * 0.18);
+    fadeGrad.addColorStop(0, 'rgba(13,7,25,1)'); fadeGrad.addColorStop(1, 'rgba(13,7,25,0)');
   }
+  /** Weicher Schatten nur in höchster Qualität (auf schwachen Geräten sehr teuer). */
+  const glow = (col, blur) => { if (q >= 2) { c.shadowColor = col; c.shadowBlur = blur; } };
+  const noGlow = () => { if (q >= 2) c.shadowBlur = 0; };
   const pz = z => 1 / (1 + K * z);
   const yOf = z => geo.horY + (geo.hitY - geo.horY) * (pz(z) - P1) / (1 - P1);
   const xOf = (off, z) => geo.cx + off * geo.hw * pz(z);
@@ -36,7 +49,7 @@ const Highway = (() => {
   /** Ereignis aus der Spiellogik anzeigen. */
   function event(ev, now) {
     if (ev.type === 'hit') {
-      const n = 10 + (ev.judge === 'perfect' ? 10 : 0);
+      const n = (10 + (ev.judge === 'perfect' ? 10 : 0)) >> (q > 0 ? 0 : 1);
       for (let i = 0; i < n; i++) {
         const a = -Math.PI * (0.1 + Math.random() * 0.8), v = 90 + Math.random() * 220;
         fx.push({ lane: ev.lane, x: 0, y: 0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: now, life: 0.35 + Math.random() * 0.3 });
@@ -54,11 +67,10 @@ const Highway = (() => {
 
   // ---------- Hintergrund ----------
   function stage(T, beat, groove, now) {
-    const g = c.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#0d0719'); g.addColorStop(0.6, '#1c1230'); g.addColorStop(1, '#150d26');
-    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = bgGrad; c.fillRect(0, 0, w, h);
     const bt = T / beat, pulse = Math.pow(1 - (bt - Math.floor(bt)), 3);
     const kf = Math.max(0, 1 - (now - kickFlash) / 0.25);
+    if (q > 0) {
     c.save();
     c.globalCompositeOperation = 'lighter';
     const beams = [['#a77bf3', -0.25], ['#2ec4b6', 1.25], ['#e8577e', 0.12], ['#f4b942', 0.88]];
@@ -76,10 +88,11 @@ const Highway = (() => {
       c.closePath(); c.fill();
     });
     c.restore();
+    }
     // Publikum: Köpfe und Schultern, nicken im Takt, bei viel Groove Hände hoch
     const n = Math.ceil(w / 34) + 1, base = h + 6;
     c.fillStyle = '#0a0414';
-    for (let i = 0; i < n; i++) {
+    for (let i = q > 0 ? 0 : 1; i < n; i += q > 0 ? 1 : 2) {
       const x = i * 34 - 10 + (i % 2) * 8, ph = (i * 0.37) % 1;
       const bob = Math.max(0, Math.sin((bt + ph) * Math.PI * 2)) * 4 * (0.3 + groove);
       const y = base - 34 - (i % 3) * 6 - bob;
@@ -99,9 +112,7 @@ const Highway = (() => {
     c.beginPath();
     c.moveTo(xOf(-1, zt), yOf(zt)); c.lineTo(xOf(1, zt), yOf(zt));
     c.lineTo(xOf(1, zb), yOf(zb)); c.lineTo(xOf(-1, zb), yOf(zb)); c.closePath();
-    const g = c.createLinearGradient(0, yOf(zt), 0, yOf(zb));
-    g.addColorStop(0, 'rgba(21,13,38,.2)'); g.addColorStop(0.35, 'rgba(21,13,38,.88)'); g.addColorStop(1, 'rgba(28,18,48,.96)');
-    c.fillStyle = g; c.fill();
+    c.fillStyle = roadGrad; c.fill();
     // Spurfarben, ganz zart; Fehler färbt kurz rot
     for (let l = 0; l < 3; l++) {
       const o = laneOff(l), m = Math.max(0, 1 - (now - laneMiss[l]) / 0.3), p = Math.max(0, 1 - (now - pressT[l]) / 0.18);
@@ -110,7 +121,7 @@ const Highway = (() => {
       c.lineTo(xOf(o + 1 / 3, zb), yOf(zb)); c.lineTo(xOf(o - 1 / 3, zb), yOf(zb)); c.closePath();
       const lg = c.createLinearGradient(0, yOf(zt), 0, geo.hitY);
       lg.addColorStop(0, 'rgba(0,0,0,0)');
-      lg.addColorStop(1, m > 0 ? `rgba(255,80,90,${0.25 * m})` : hexA(COL[l], 0.06 + p * 0.22));
+      lg.addColorStop(1, m > 0 ? `rgba(255,80,90,${(0.25 * m).toFixed(3)})` : hexA(COL[l], (0.06 + p * 0.22).toFixed(3)));
       c.fillStyle = lg; c.fill();
     }
     // Taktlinien
@@ -131,9 +142,9 @@ const Highway = (() => {
     }
     const rail = groove > 0.8 ? '#7bd389' : groove > 0.45 ? '#2ec4b6' : '#4a3870';
     c.strokeStyle = rail; c.lineWidth = 3;
-    c.shadowColor = rail; c.shadowBlur = 8 + groove * 10;
+    glow(rail, 8 + groove * 10);
     for (const o of [-1, 1]) { c.beginPath(); c.moveTo(xOf(o, zt), yOf(zt)); c.lineTo(xOf(o, zb), yOf(zb)); c.stroke(); }
-    c.shadowBlur = 0;
+    noGlow();
     // Trefferlinie
     c.strokeStyle = 'rgba(241,236,250,.5)'; c.lineWidth = 2;
     c.beginPath(); c.moveTo(xOf(-1, 0), geo.hitY); c.lineTo(xOf(1, 0), geo.hitY); c.stroke();
@@ -153,8 +164,8 @@ const Highway = (() => {
       c.fillStyle = hexA(COL[l], 0.15 + p * 0.5);
       c.beginPath(); c.ellipse(x, y, rx * (1 + p * 0.08), ry * (1 + p * 0.08), 0, 0, Math.PI * 2); c.fill();
       c.strokeStyle = COL[l]; c.lineWidth = 3 + p * 2;
-      c.shadowColor = COL[l]; c.shadowBlur = 6 + p * 18;
-      c.stroke(); c.shadowBlur = 0;
+      glow(COL[l], 6 + p * 18);
+      c.stroke(); noGlow();
       c.fillStyle = hexA('#f1ecfa', 0.75);
       c.font = `700 ${Math.max(10, Math.min(13, lw * 0.11))}px system-ui, sans-serif`;
       c.textAlign = 'center'; c.textBaseline = 'top';
@@ -170,23 +181,22 @@ const Highway = (() => {
   /** Note zeichnen: Hi-Hat als Becken, Snare als Trommel, Bassdrum als breiter Balken. */
   function gem(n, z) {
     const s = pz(z), x = xOf(laneOff(n.lane), z), y = yOf(z), lw = geo.hw * 2 / 3 * s;
-    const col = COL[n.lane];
-    c.save();
-    if (z < 0) c.globalAlpha = Math.max(0, 1 + z * 6);
+    const col = COL[n.lane], a0 = c.globalAlpha;
+    if (z < 0) c.globalAlpha = a0 * Math.max(0, 1 + z * 6);
     if (n.lane === 2) {
       const ww = lw * 0.86, hh = Math.max(4, lw * 0.16);
-      c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 8 * s;
+      c.fillStyle = col; glow(col, 8 * s);
       round(x - ww / 2, y - hh / 2, ww, hh, hh / 2); c.fill();
-      c.shadowBlur = 0;
+      noGlow();
       c.fillStyle = 'rgba(255,255,255,.55)'; round(x - ww / 2 + hh * 0.4, y - hh / 2 + 1.5 * s, ww - hh * 0.8, hh * 0.3, hh * 0.15); c.fill();
     } else {
       const ghost = n.kind === 'g', tom = 'tmf'.includes(n.kind), crash = n.kind === 'c', open = n.kind === 'o';
       const rx = lw * (crash ? 0.46 : ghost ? 0.26 : 0.38), ry = rx * (n.lane === 0 ? 0.34 : 0.46);
       if (ghost) c.globalAlpha *= 0.6;
-      c.shadowColor = col; c.shadowBlur = 8 * s;
+      glow(col, 8 * s);
       c.fillStyle = col;
       c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.fill();
-      c.shadowBlur = 0;
+      noGlow();
       if (n.lane === 0) {   // Becken: Glanzring und Kuppe
         c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = Math.max(1, 1.4 * s);
         c.beginPath(); c.ellipse(x, y, rx * 0.66, ry * 0.66, 0, 0, Math.PI * 2); c.stroke();
@@ -202,7 +212,7 @@ const Highway = (() => {
         if (tom) { c.fillStyle = '#b8324f'; c.beginPath(); c.ellipse(x, y - ry * 0.12, rx * 0.25, ry * 0.22, 0, 0, Math.PI * 2); c.fill(); }
       }
     }
-    c.restore();
+    c.globalAlpha = a0;
   }
   function round(x, y, ww, hh, r) {
     c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + ww, y, x + ww, y + hh, r); c.arcTo(x + ww, y + hh, x, y + hh, r);
@@ -309,13 +319,14 @@ const Highway = (() => {
       if (n.res === 'miss') { c.globalAlpha = 0.35; gem(n, z); c.globalAlpha = 1; } else gem(n, z);
     }
     // Horizont weich ausblenden
-    const fade = c.createLinearGradient(0, geo.horY - 10, 0, geo.horY + (geo.hitY - geo.horY) * 0.18);
-    fade.addColorStop(0, 'rgba(13,7,25,1)'); fade.addColorStop(1, 'rgba(13,7,25,0)');
-    c.fillStyle = fade; c.fillRect(xOf(-1, 1) - 20, geo.horY - 10, geo.hw * 2 * P1 + 40, (geo.hitY - geo.horY) * 0.18 + 10);
+    c.fillStyle = fadeGrad; c.fillRect(xOf(-1, 1) - 20, geo.horY - 10, geo.hw * 2 * P1 + 40, (geo.hitY - geo.horY) * 0.18 + 10);
     effects(now);
     hud(g, T, st.len, beat);
     countIn(T, beat);
   }
 
-  return { init, resize, draw, press, event, reset, laneAt, COL, set labels(v) { labels = { ...labels, ...v }; } };
+  return {
+    init, resize, draw,
+    /** Qualitätsstufe setzen (danach resize aufrufen). */
+    set quality(v) { q = v; }, get quality() { return q; }, press, event, reset, laneAt, COL, set labels(v) { labels = { ...labels, ...v }; } };
 })();

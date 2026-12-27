@@ -54,3 +54,12 @@ Becken wackeln beim Schlag. Spotlicht mit sichtbarem Lichtkegel, farbige Scheinw
 Ablauf: Dunkelheit mit Hi-Hat („GAMEFRENS präsentieren“) → Licht an → Kamerafahrt → Nahaufnahme → Titel
 „MO's DRUMFRENS“ → Bassdrum von unten → Fill von oben → Rundflug → Schlussbild, dann Menü. Überspringbar; im Menü
 wartet MO im Hintergrund. 🎬 im Menü spielt das Intro erneut.
+
+## Leistung auf schwachen Geräten
+- Ton: Schlagzeugklänge werden nach dem Start einmal vorab berechnet (`OfflineAudioContext`) und dann nur noch als
+  Puffer abgespielt; auf Touch-Geräten läuft WebAudio mit `latencyHint: 'balanced'` (größerer Puffer, kein Knacksen),
+  der Sequenzer plant 0,3 s voraus.
+- Bild: Notenbahn höchstens 60 Bilder/s, Intro und Menü-Hintergrund 30 Bilder/s. Drei Qualitätsstufen
+  (`drum.quality` im Browser): 2 = volle Pixeldichte mit Leuchten (Start am PC), 1 = Pixeldichte ≤ 1,5 ohne
+  Weichzeichner-Schatten (Start auf Touch-Geräten), 0 = Pixeldichte 1, ohne Lichtkegel, Intro in 180 Zeilen.
+  Wird es dauerhaft zu langsam (Notenbahn unter ~42, Intro unter ~21 Bildern/s), geht es automatisch eine Stufe runter.

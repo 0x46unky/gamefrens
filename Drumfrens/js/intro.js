@@ -3,8 +3,9 @@
 // schwarzer Bartkranz um den Mund, kurzer Haarkranz, Brille, schlichter Körper. Hände, Füße und Kopf folgen genau den Noten des Lieds.
 // Modi: 'video' (Intro mit Musik, Kameraschnitte im Takt, Schrift) und 'menu' (MO wartet im Hintergrund).
 const Intro = (() => {
-  const H = 240, TAU = Math.PI * 2;
-  let W = 320;
+  const TAU = Math.PI * 2;
+  let H = 240, W = 320, cssW = 320, cssH = 240, scan = null, lastFrame = 0;
+  const FRAME_MS = 1000 / 30 - 4;   // höchstens 30 Bilder/s (Retro-Video; spart auf 90/120-Hz-Handys viel)
   let cv = null, gl = null, ov = null, oc = null, P = null, PB = null, M = {}, tex = null, ok = false;
   let mode = 'off', raf = 0, song = null, ev = null, onEnd = null, txt = {}, t0 = 0, songLen = 0, barDur = 2;
 
@@ -209,10 +210,17 @@ void main() {
     return ok;
   }
 
-  function resize(cssW, cssH) {
+  function resize(w, h) {
     if (!ok) return;
-    W = Math.max(140, Math.min(560, Math.round(H * cssW / Math.max(1, cssH))));
+    cssW = w; cssH = h;
+    W = Math.max(140, Math.min(H * 7 / 3, Math.round(H * cssW / Math.max(1, cssH))));
     cv.width = W; cv.height = H; ov.width = W; ov.height = H;
+    scan = null;
+  }
+  /** Qualität 0 (schwache Geräte): 180 statt 240 Zeilen. */
+  function quality(qv) {
+    const nh = qv > 0 ? 240 : 180;
+    if (nh !== H) { H = nh; resize(cssW, cssH); }
   }
 
   // ---------- Zeichnen ----------
@@ -619,14 +627,22 @@ void main() {
       if (fade > 0) { oc.fillStyle = `rgba(5,2,10,${fade})`; oc.fillRect(0, 0, VW, VH); }
     }
     oc.setTransform(1, 0, 0, 1, 0, 0);
-    oc.fillStyle = 'rgba(0,0,0,.2)';
-    for (let y = 1; y < H; y += 2) oc.fillRect(0, y, W, 1);
+    if (!scan) {
+      const t = document.createElement('canvas'); t.width = 1; t.height = 2;
+      const g = t.getContext('2d'); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(0, 1, 1, 1);
+      scan = oc.createPattern(t, 'repeat');
+    }
+    oc.fillStyle = scan; oc.fillRect(0, 0, W, H);
   }
 
   // ---------- Ablauf ----------
   function frame() {
     if (mode === 'off') return;
     raf = requestAnimationFrame(frame);
+    const nowMs = performance.now();
+    if (nowMs - lastFrame < FRAME_MS) return;
+    lastFrame = nowMs;
+    if (onFrame) onFrame(nowMs);
     const T = mode === 'video' ? Math.max(0, Music.time()) : (performance.now() - t0) / 1000;
     if (mode === 'video') {
       const bar = T / barDur;
@@ -680,5 +696,9 @@ void main() {
     cancelAnimationFrame(raf);
   }
 
-  return { init, resize, play, menu, stop, get mode() { return mode; }, get ok() { return ok; } };
+  let onFrame = null;
+  return {
+    init, resize, play, menu, stop, quality,
+    /** Rückruf je gezeichnetem Bild (Zeitstempel in ms), für die Lastmessung. */
+    set onFrame(f) { onFrame = f; }, get mode() { return mode; }, get ok() { return ok; } };
 })();
