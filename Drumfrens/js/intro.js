@@ -115,9 +115,15 @@ const Intro = (() => {
 attribute vec3 a_pos; attribute vec3 a_nrm; attribute vec2 a_uv;
 uniform mat4 u_vp; uniform mat4 u_model; uniform mat3 u_nm;
 varying vec3 v_w; varying vec3 v_n; varying vec2 v_uv;
-void main() { vec4 w = u_model * vec4(a_pos, 1.0); v_w = w.xyz; v_n = u_nm * a_nrm; v_uv = a_uv; gl_Position = u_vp * w; }`;
-  const FS = `
+void main() { vec4 w = u_model * vec4(a_pos, 1.0); v_w = w.xyz; v_n = normalize(u_nm * a_nrm); v_uv = a_uv; gl_Position = u_vp * w; }`;
+  // Rechengenauigkeit: mediump reicht auf vielen Handy-Chips nicht (schwarze Pixel), daher highp, wo vorhanden
+  const PREC = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif`;
+  const FS = PREC + `
 varying vec3 v_w; varying vec3 v_n; varying vec2 v_uv;
 uniform vec3 u_col; uniform float u_emit; uniform float u_spec; uniform float u_tex; uniform sampler2D u_smp;
 uniform vec3 u_eye; uniform vec3 u_amb; uniform vec3 u_rim;
@@ -139,6 +145,7 @@ void main() {
   }
   c += base * u_rim * pow(1.0 - max(dot(n, V), 0.0), 2.5);
   c += base * u_emit;
+  c = clamp(c, 0.0, 1.0);
   c = floor(c * 7.0 + bayer(gl_FragCoord.xy)) / 7.0;
   gl_FragColor = vec4(c, 1.0);
 }`;
@@ -146,9 +153,8 @@ void main() {
 attribute vec3 a_pos; attribute vec3 a_nrm; attribute vec2 a_uv;
 uniform mat4 u_vp; uniform mat4 u_model; uniform mat3 u_nm;
 varying vec3 v_w; varying vec3 v_n; varying float v_h;
-void main() { vec4 w = u_model * vec4(a_pos, 1.0); v_w = w.xyz; v_n = u_nm * a_nrm; v_h = a_uv.y; gl_Position = u_vp * w; }`;
-  const FSB = `
-precision mediump float;
+void main() { vec4 w = u_model * vec4(a_pos, 1.0); v_w = w.xyz; v_n = normalize(u_nm * a_nrm); v_h = a_uv.y; gl_Position = u_vp * w; }`;
+  const FSB = PREC + `
 varying vec3 v_w; varying vec3 v_n; varying float v_h;
 uniform vec3 u_col; uniform vec3 u_eye;
 float b2(vec2 a) { return mod(2.0 * a.x + 3.0 * a.y, 4.0); }
@@ -215,7 +221,7 @@ void main() {
     cssW = w; cssH = h;
     W = Math.max(140, Math.min(H * 7 / 3, Math.round(H * cssW / Math.max(1, cssH))));
     cv.width = W; cv.height = H; ov.width = W; ov.height = H;
-    scan = null;
+    scan = null; lastFrame = 0;   // sofort neu zeichnen, sonst blitzt die geleerte Fläche schwarz auf
   }
   /** Qualität 0 (schwache Geräte): 180 statt 240 Zeilen. */
   function quality(qv) {
@@ -306,7 +312,7 @@ void main() {
   function stage(base) {
     draw(M.cyl, mul(Tr(0, -0.05, 0), Sc(7, 0.05, 7)), C['#150d26'], { spec: 0.05 });
     draw(M.cyl, mul(Tr(0, 0, 0), Sc(1.7, 0.1, 1.7)), C['#3a2a5e'], { spec: 0.15 });
-    draw(M.box, mul(Tr(0, 3, -3.2), Sc(14, 7, 0.2)), C['#1c1230'], { spec: 0 });
+    draw(M.box, mul(Tr(0, 3, -4.9), Sc(18, 7, 0.2)), C['#1c1230'], { spec: 0 });
     // Traverse mit Scheinwerfern
     draw(M.box, mul(Tr(0, 3.75, -1.8), Sc(6.2, 0.08, 0.08)), C['#4a3870'], { spec: 0.4 });
     for (const x of [-2.6, 2.6]) draw(M.cyl, mul(Tr(x, 3.55, -1.8), Sc(0.12, 0.2, 0.12)), C['#2a1c45'], { emit: L.beamOn * 1.2 });
@@ -453,8 +459,8 @@ void main() {
     for (const s of [-1, 1]) ell(hm, [s * 0.232, -0.01, -0.01], [0.04, 0.07, 0.04], SKIN2);
     // Haarkranz: kurz und flach anliegend, hinten und an den Seiten, oben kahl
     // zwei flache Ringe übereinander, jeweils dem Kopf angepasst
-    for (const [y, rx, rz] of [[0.1, 0.222, 0.25], [0.02, 0.236, 0.266]]) draw(M.hair, mul(hm, Tr(0, y, -0.005), Sc(rx, 0.45, rz)), HAIR, { spec: 0.02 });
-    ell(hm, [0, -0.02, -0.162], [0.2, 0.135, 0.11], HAIR, { spec: 0.02 });
+    for (const [y, rx, rz] of [[0.13, 0.21, 0.238], [0.075, 0.226, 0.252]]) draw(M.hair, mul(hm, Tr(0, y, -0.005), Sc(rx, 0.45, rz)), HAIR, { spec: 0.02 });
+    ell(hm, [0, 0.035, -0.165], [0.208, 0.13, 0.13], HAIR, { spec: 0.02 });
     // Bartkranz: flach anliegend rund um den Mund und übers Kinn, Wangen frei.
     // Ein Ellipsoid knapp unter der Haut – nur seine Kappe ragt heraus und bildet den flachen Fleck.
     ell(hm, [0, -0.182, 0.125], [0.112, 0.115, 0.095], BEARD, { spec: 0.08 });
@@ -478,7 +484,9 @@ void main() {
     // Brille: zwei Ringe, Steg, Bügel bis zu den Ohren
     for (const s of [-1, 1]) {
       draw(M.ring, mul(hm, Tr(s * 0.087, 0.04, 0.28), RX(Math.PI / 2), Sc(0.066, 0.066, 0.056)), FRAME, { spec: 0.8 });
-      seg(hm, [s * 0.15, 0.05, 0.265], [s * 0.232, 0.04, 0.0], 0.008, FRAME);
+      // Bügel außen am Kopf entlang (zwei Stücke, sonst verschwindet er in der Schläfe)
+      seg(hm, [s * 0.15, 0.05, 0.27], [s * 0.224, 0.048, 0.13], 0.008, FRAME);
+      seg(hm, [s * 0.224, 0.048, 0.13], [s * 0.245, 0.045, 0.0], 0.008, FRAME);
     }
     seg(hm, [-0.022, 0.055, 0.29], [0.022, 0.055, 0.29], 0.009, FRAME);
   }
@@ -579,13 +587,15 @@ void main() {
       const x = i * 22 - 6 + (i % 2) * 6, ph = (i * 0.41) % 1;
       const bob = Math.max(0, Math.sin((T / beat + ph) * TAU)) * 2.5;
       const y = VH - 14 - (i % 3) * 4 - bob;
-      oc.fillStyle = '#05020a';
+      oc.fillStyle = '#0d0719';
       oc.beginPath(); oc.arc(x, y, 7, 0, TAU); oc.fill();
-      oc.beginPath(); oc.ellipse(x, y + 19, 13, 13, 0, Math.PI, 0); oc.fill();
-      if (hands && (i * 5) % 3 === 0) {
+      // Schultern bis unter den Bildrand
+      oc.beginPath(); oc.ellipse(x, y + 19, 13, 13, 0, Math.PI, 0); oc.lineTo(x + 13, VH + 2); oc.lineTo(x - 13, VH + 2); oc.closePath(); oc.fill();
+      if (hands && (i * 5) % 3 === 0) {   // Arme von der Schulter bis zur Hand
         const up = 10 + Math.sin((T / beat + ph) * Math.PI) * 4;
-        oc.fillRect(x - 11, y + 2 - up, 3, up + 6);
-        oc.fillRect(x + 8, y + 2 - up, 3, up + 6);
+        oc.strokeStyle = '#0d0719'; oc.lineWidth = 4.5; oc.lineCap = oc.lineJoin = 'round';
+        for (const sd of [-1, 1]) { oc.beginPath(); oc.moveTo(x + sd * 9, y + 14); oc.lineTo(x + sd * 13, y + 4); oc.lineTo(x + sd * 11, y - up); oc.stroke(); }
+        oc.lineCap = 'butt';
       }
       oc.strokeStyle = 'rgba(167,123,243,.35)'; oc.lineWidth = 1;
       oc.beginPath(); oc.arc(x, y, 7, Math.PI * 1.1, Math.PI * 1.9); oc.stroke();
@@ -659,7 +669,7 @@ void main() {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
     gl.disable(gl.CULL_FACE);
-    const vp = mul(GL.M4.perspective(cam.fov * Math.PI / 180, W / H, 0.05, 40), GL.M4.lookAt(cam.eye, cam.at, [0, 1, 0]));
+    const vp = mul(GL.M4.perspective(cam.fov * Math.PI / 180, W / H, 0.2, 40), GL.M4.lookAt(cam.eye, cam.at, [0, 1, 0]));
     const info = setLights(cam.eye, T);
     gl.uniformMatrix4fv(u('u_vp'), false, vp);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
