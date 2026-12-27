@@ -12,7 +12,7 @@ const Music = (() => {
   /** Fläche am Taktanfang: gleicher Akkord über mehrere Takte wird durchgehalten; ohne Melodie etwas lauter. */
   function playPad(b, t) {
     const same = (x, y) => x && y && x.chord.sym === y.chord.sym && x.sec === y.sec;
-    if (same(bars[b - 1], bars[b])) return;
+    if (!bars[b].pad || same(bars[b - 1], bars[b])) return;
     let n = 1;
     while (same(bars[b], bars[b + n])) n++;
     Sound.voice.pad(out, t, voicing(bars[b].chord), n * 16 * SONGS.stepDur(song), bars[b].lead.length ? 1 : 1.25);

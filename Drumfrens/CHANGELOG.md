@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten im Menü („MO's Drumfrens vN“
 
 | Version | Neu |
 |---|---|
+| **v13** | Flächensounds noch etwas leiser; sie steigen erst im Verlauf ein: ab dem ersten Refrain, bei der Titelmusik (Intro) nach dem Break |
 | **v12** | Flächensounds etwas leiser |
 | **v11** | Flächensounds in allen Liedern und im Intro: breiter Synth-Teppich, der den Akkorden folgt, in Teilen ohne Melodie etwas lauter. Sanfte Begrenzung am Ausgang: laute Schläge übersteuern nicht mehr (Knacksen) |
 | **v10** | Intro: MO ist nach dem Anfang in jeder Einstellung zu sehen (Nahaufnahme nur der Trommeln ersetzt, Titel verdeckt sein Gesicht nicht mehr); Texte zweizeilig und immer an die Bildbreite angepasst |

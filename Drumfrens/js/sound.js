@@ -183,7 +183,7 @@ const Sound = (() => {
   }
 
   // ---------- Stimmen ----------
-  const PAD_VOL = 0.11;   // je Ton
+  const PAD_VOL = 0.085;   // je Ton
   const voice = {
     /** Slap-Bass: Rechteck durch einen Tiefpass, der schnell zugeht; Oktav-Pops (hohe Töne) heller. */
     bass(out, t, midi, dur) {

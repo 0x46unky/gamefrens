@@ -41,7 +41,7 @@ Plausibilität geprüft). Ändert sich ein Lied, bekommt es in `js/songs.js` ein
 ## Lieder (eigene Kompositionen, `js/songs.js`)
 Rampenlicht (Titelmusik, 108 BPM) · Pixel Pocket (Swing-Funk, 96) · Cartridge Strut (Sechzehntel-Funk, 102) ·
 Disco Bitwise (Disco, 116) · MO's Breakdown (Ghost-Notes & Breaks, 110). Jedes Lied besteht aus Abschnitten mit
-Akkorden, Slap-Bass, Clavinet-Stabs, Flächen (folgen den Akkorden), Melodie, Arpeggio und Schlagzeugmustern (16 Zeichen je Spur und Takt); am Ende
+Akkorden, Slap-Bass, Clavinet-Stabs, Flächen (folgen den Akkorden, steigen ab dem ersten Refrain ein, bei der Titelmusik nach dem Break), Melodie, Arpeggio und Schlagzeugmustern (16 Zeichen je Spur und Takt); am Ende
 eines Abschnitts kommt ein Fill, am Anfang des nächsten ein Becken. Die Notenliste jeder Stufe wird daraus abgeleitet.
 
 ## Intro (`js/intro.js`)

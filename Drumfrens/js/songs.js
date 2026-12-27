@@ -3,6 +3,7 @@
 // Schlagzeug-Zeichen – Spur h (Hi-Hat): x zu, o offen, c Becken · Spur s (Snare): x Schlag, g Ghost-Note,
 // t/m/f Tom hoch/mittel/Stand-Tom · Spur k (Bassdrum): x.
 // Bass: [Sechzehntel, Halbton über Akkordgrundton, Länge] · Stabs: [Sechzehntel, Länge] ·
+// padFrom: Abschnitt, ab dem die Fläche einsteigt (sonst ab dem ersten Refrain 'chorus') ·
 // Melodie: 4-Takt-Phrase [Takt, Sechzehntel, Halbton über Grundton des Lieds, Länge].
 const SONGS = (() => {
   const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -22,7 +23,7 @@ const SONGS = (() => {
   const LIST = [
     {
       id: 'spotlight', title: { de: 'Rampenlicht', en: 'Spotlight' }, style: { de: 'Titelmusik', en: 'Title theme' },
-      bpm: 108, swing: 0.08, key: 64, intro: true,
+      bpm: 108, swing: 0.08, key: 64, intro: true, padFrom: 'theme2',
       drums: {
         I: { h: 'x.x.x.x.x.x.x.x.', s: '................', k: '................' },
         A: { h: 'x.x.x.x.x.x.x.x.', s: '....x.......x...', k: 'x.....x...x.....' },
@@ -207,7 +208,7 @@ const SONGS = (() => {
   /** Alle Takte eines Lieds mit Akkord, Schlagzeug (inkl. Fill und Becken am Abschnittsanfang), Bass, Stabs, Melodie. */
   function bars(song) {
     if (cache.has(song)) return cache.get(song);
-    const out = [];
+    const out = [], padSec = song.sections.findIndex(s => s.name === (song.padFrom || 'chorus'));
     song.sections.forEach((sec, si) => {
       for (let b = 0; b < sec.bars; b++) {
         const last = b === sec.bars - 1;
@@ -220,7 +221,7 @@ const SONGS = (() => {
           sec: si, name: sec.name, bar: b, chord: ch, drums: dr,
           bass: sec.bass === 'end' ? [[0, 0, 12]] : sec.bass ? song.bass[sec.bass] : null,
           stab: sec.stab === 'end' ? [[0, 12]] : sec.stab ? song.stabs[sec.stab] : null,
-          lead, arp: !!sec.arp, end: sec.dr === 'E',
+          lead, arp: !!sec.arp, pad: padSec >= 0 && si >= padSec, end: sec.dr === 'E',
         });
       }
     });
