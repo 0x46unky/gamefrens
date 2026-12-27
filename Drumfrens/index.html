@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>MO's Drumfrens</title>
+  <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="logo"><a href="../" title="Gamefrens"><span class="logo-pre">MO's</span> Drumfrens</a></h1>
+    <div class="actions">
+      <button type="button" id="btn-full" class="icon-btn hidden" data-i18n-title="fullscreen" title="Vollbild">⛶</button>
+      <button type="button" id="btn-mute" class="icon-btn" data-i18n-title="sound" title="Ton">🔊</button>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" data-lang="de">DE</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="field" class="field">
+    <canvas id="gl" class="retro"></canvas>
+    <canvas id="ov" class="retro"></canvas>
+    <canvas id="hw" class="hidden"></canvas>
+    <button type="button" id="btn-pause" class="icon-btn hud-pause hidden" data-i18n-title="pause" title="Pause">⏸</button>
+
+    <!-- Start (Ton braucht einen Tipp) -->
+    <div id="ov-start" class="overlay start-ov">
+      <h2 class="ov-title big-title"><span class="pre">MO's</span>Drumfrens</h2>
+      <p class="muted tagline" data-i18n="tagline"></p>
+      <button type="button" id="btn-start" class="primary big" data-i18n="start">▶ Start</button>
+      <button type="button" id="btn-skip-start" class="link" data-i18n="skipIntro">Intro überspringen</button>
+    </div>
+
+    <!-- Intro läuft -->
+    <div id="intro-bar" class="intro-bar hidden">
+      <button type="button" id="btn-skip" class="secondary" data-i18n="skip">Überspringen ⏭</button>
+    </div>
+
+    <!-- Menü -->
+    <div id="ov-menu" class="overlay menu-ov hidden">
+      <h2 class="ov-title"><span class="pre">MO's</span>Drumfrens</h2>
+      <p class="muted tagline" data-i18n="tagline"></p>
+      <div id="song-list" class="song-list" role="listbox"></div>
+      <div class="choice">
+        <span class="choice-label" data-i18n="difficulty">Stufe</span>
+        <div class="chips" id="seg-diff">
+          <button type="button" data-diff="easy" data-i18n="easy">Leicht</button>
+          <button type="button" data-diff="medium" data-i18n="medium">Mittel</button>
+          <button type="button" data-diff="hard" data-i18n="hard">Schwer</button>
+        </div>
+      </div>
+      <div class="choice">
+        <span class="choice-label" data-i18n="speed">Notentempo</span>
+        <div class="chips" id="seg-speed">
+          <button type="button" data-speed="slow" data-i18n="slow">ruhig</button>
+          <button type="button" data-speed="normal" data-i18n="normal">normal</button>
+          <button type="button" data-speed="fast" data-i18n="fast">schnell</button>
+        </div>
+      </div>
+      <div class="choice">
+        <span class="choice-label" data-i18n="offset">Verzögerung</span>
+        <div class="stepper">
+          <button type="button" class="secondary step" data-offset="-10" aria-label="−">−</button>
+          <span id="offset-val">0 ms</span>
+          <button type="button" class="secondary step" data-offset="10" aria-label="+">+</button>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" id="btn-play" class="primary big" data-i18n="play">Los geht’s!</button>
+        <button type="button" id="btn-intro" class="secondary">🎬 <span data-i18n="introBtn">Intro</span></button>
+      </div>
+      <p class="controls-hint touch-only" data-i18n="controlsTouch"></p>
+      <p class="controls-hint mouse-only" data-i18n="controlsKeys"></p>
+      <details class="controls-hint">
+        <summary data-i18n="rulesTitle">Regeln</summary>
+        <p data-i18n="rules"></p>
+        <p data-i18n="offsetHint"></p>
+      </details>
+      <p class="muted small">MO's Drumfrens v1</p>
+    </div>
+
+    <!-- Pause -->
+    <div id="ov-pause" class="overlay hidden">
+      <h2 class="ov-title" data-i18n="paused">Pause</h2>
+      <button type="button" id="btn-resume" class="primary big" data-i18n="resume">Weiter</button>
+      <button type="button" id="btn-restart" class="secondary" data-i18n="restart">Neustart</button>
+      <button type="button" id="btn-quit" class="secondary" data-i18n="quit">Zum Menü</button>
+    </div>
+    <div id="count" class="count hidden"></div>
+
+    <!-- Ergebnis -->
+    <div id="ov-result" class="overlay hidden">
+      <p id="res-song" class="muted"></p>
+      <div class="grade-row">
+        <div id="res-grade" class="grade">S</div>
+        <div>
+          <div id="res-stars" class="stars"></div>
+          <div id="res-score" class="big-score"></div>
+          <p id="res-best" class="accent hidden" data-i18n="newBest">Neuer Rekord!</p>
+        </div>
+      </div>
+      <table class="res-table">
+        <tr><td data-i18n="accuracy">Trefferquote</td><td id="res-acc"></td></tr>
+        <tr><td data-i18n="maxCombo">Längste Serie</td><td id="res-combo"></td></tr>
+        <tr><td class="j-perfect" data-i18n="perfect">Perfekt</td><td id="res-perfect"></td></tr>
+        <tr><td class="j-good" data-i18n="good">Gut</td><td id="res-good"></td></tr>
+        <tr><td class="j-ok" data-i18n="ok">OK</td><td id="res-ok"></td></tr>
+        <tr><td class="j-miss" data-i18n="miss">Daneben</td><td id="res-miss"></td></tr>
+        <tr><td data-i18n="extra">Fehlschläge</td><td id="res-extra"></td></tr>
+      </table>
+      <p id="res-timing" class="muted small"></p>
+      <div class="row">
+        <button type="button" id="btn-again" class="primary big" data-i18n="again">Nochmal</button>
+        <button type="button" id="btn-menu" class="secondary" data-i18n="menu">Menü</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/i18n.js?v=1"></script>
+  <script src="js/songs.js?v=1"></script>
+  <script src="js/engine.js?v=1"></script>
+  <script src="js/sound.js?v=1"></script>
+  <script src="js/music.js?v=1"></script>
+  <script src="js/highway.js?v=1"></script>
+  <script src="js/gl.js?v=1"></script>
+  <script src="js/intro.js?v=1"></script>
+  <script src="js/app.js?v=1"></script>
+</body>
+</html>

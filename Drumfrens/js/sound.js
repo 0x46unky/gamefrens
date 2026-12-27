@@ -1,0 +1,200 @@
+// Alle Klänge per WebAudio (keine Audiodateien): Schlagzeug, Slap-Bass, Clavinet-Stabs, Lead, Arpeggio, Klick.
+// Wege: Musik (Lied ohne Schlagzeug) und Schlagzeug (eigene Schläge) → Kompressor → Ausgang. Stumm wird gespeichert.
+// Zeit: heard() schätzt die Audio-Zeit, die gerade aus dem Lautsprecher kommt (getOutputTimestamp), atPerf()
+// rechnet einen Zeitstempel von performance.now() (z. B. eines Tastendrucks) in diese Zeit um.
+const Sound = (() => {
+  const MUTE_KEY = 'drum.mute';
+  let ctx = null, master = null, noiseBuf = null;
+  let muted = localStorage.getItem(MUTE_KEY) === '1';
+  const waves = {};
+
+  function getCtx() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try { ctx = new AC({ latencyHint: 'interactive' }); } catch (_) { ctx = new AC(); }
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -10; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.15;
+      master = ctx.createGain();
+      master.gain.value = muted ? 0 : 0.9;
+      master.connect(comp).connect(ctx.destination);
+      const len = ctx.sampleRate;
+      noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ctx.state === 'suspended' && !pausedByGame) ctx.resume();
+    return ctx;
+  }
+  let pausedByGame = false;
+
+  /** Neuer Teil-Ausgang (z. B. für ein Lied – trennen beendet alle schon geplanten Töne). */
+  function bus(vol = 1) {
+    const c = getCtx();
+    if (!c) return null;
+    const g = c.createGain();
+    g.gain.value = vol;
+    g.connect(master);
+    return g;
+  }
+
+  function pulseWave(duty) {
+    if (waves[duty]) return waves[duty];
+    const n = 32, re = new Float32Array(n), im = new Float32Array(n);
+    for (let i = 1; i < n; i++) re[i] = 2 / (i * Math.PI) * Math.sin(i * Math.PI * duty);
+    return (waves[duty] = ctx.createPeriodicWave(re, im));
+  }
+  const freq = m => 440 * Math.pow(2, (m - 69) / 12);
+
+  function env(g, t, vol, a, hold, rel) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + a);
+    if (hold > 0) g.gain.setValueAtTime(vol, t + a + hold);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + a + Math.max(0, hold) + rel);
+  }
+  function noise(out, t, dur, vol, type, f, q = 0.7, f2 = null) {
+    const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noiseBuf; s.loop = true;
+    fl.type = type; fl.frequency.setValueAtTime(f, t); fl.Q.value = q;
+    if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(fl).connect(g).connect(out);
+    s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+  }
+  function osc(out, t, type, f0, f1, dur, vol, a = 0.002) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    if (type.startsWith('pulse')) o.setPeriodicWave(pulseWave(+type.slice(5) || 0.5)); else o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.6);
+    env(g, t, vol, a, 0, dur);
+    o.connect(g).connect(out);
+    o.start(t); o.stop(t + a + dur + 0.03);
+    return o;
+  }
+
+  // ---------- Schlagzeug ----------
+  const drums = {
+    kick(out, t, v = 1) {
+      osc(out, t, 'sine', 155, 42, 0.3, 0.95 * v);
+      osc(out, t, 'triangle', 600, 120, 0.025, 0.25 * v);
+      noise(out, t, 0.012, 0.25 * v, 'lowpass', 3000);
+    },
+    snare(out, t, v = 1) {
+      noise(out, t, 0.18, 0.55 * v, 'bandpass', 2400, 0.6);
+      noise(out, t, 0.09, 0.3 * v, 'highpass', 5000);
+      osc(out, t, 'triangle', 230, 175, 0.09, 0.45 * v);
+    },
+    ghost(out, t) { drums.snare(out, t, 0.3); },
+    hat(out, t, v = 1) { noise(out, t, 0.045, 0.3 * v, 'highpass', 7800, 0.8); },
+    open(out, t, v = 1) { noise(out, t, 0.32, 0.22 * v, 'highpass', 7000, 0.8); noise(out, t, 0.2, 0.08 * v, 'bandpass', 10000, 2); },
+    crash(out, t, v = 1) {
+      noise(out, t, 1.3, 0.3 * v, 'highpass', 4500, 0.6);
+      noise(out, t, 0.5, 0.18 * v, 'bandpass', 3200, 1.5, 2200);
+      for (const f of [523, 787, 1210]) osc(out, t, 'square', f, f, 0.25, 0.012 * v);
+    },
+    tom(out, t, f, v = 1) {
+      osc(out, t, 'sine', f * 1.5, f, 0.32, 0.8 * v);
+      noise(out, t, 0.05, 0.15 * v, 'bandpass', f * 6, 1);
+    },
+    stick(out, t, v = 1) { osc(out, t, 'square', 1900, 1900, 0.025, 0.12 * v); noise(out, t, 0.02, 0.2 * v, 'bandpass', 3500, 3); },
+  };
+  /** Klang zu einem Notenzeichen ('x' auf Spur 0 = Hi-Hat zu …). */
+  function drum(out, lane, kind, t) {
+    if (lane === 0) (kind === 'o' ? drums.open : kind === 'c' ? drums.crash : drums.hat)(out, t);
+    else if (lane === 1) {
+      if (kind === 'g') drums.ghost(out, t);
+      else if (kind === 't') drums.tom(out, t, 210);
+      else if (kind === 'm') drums.tom(out, t, 160);
+      else if (kind === 'f') drums.tom(out, t, 105);
+      else drums.snare(out, t);
+    } else drums.kick(out, t);
+  }
+
+  // ---------- Stimmen ----------
+  const voice = {
+    /** Slap-Bass: Rechteck durch einen Tiefpass, der schnell zugeht; Oktav-Pops (hohe Töne) heller. */
+    bass(out, t, midi, dur) {
+      const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.setPeriodicWave(pulseWave(0.25));
+      o.frequency.setValueAtTime(freq(midi), t);
+      const pop = midi >= 48;
+      f.type = 'lowpass'; f.Q.value = 7;
+      f.frequency.setValueAtTime(pop ? 3200 : 2000, t);
+      f.frequency.exponentialRampToValueAtTime(pop ? 700 : 320, t + 0.12);
+      env(g, t, pop ? 0.32 : 0.42, 0.004, Math.max(0, dur - 0.06), 0.06);
+      o.connect(f).connect(g).connect(out);
+      o.start(t); o.stop(t + dur + 0.1);
+    },
+    /** Clavinet-Stab: kurzer Pulswellen-Akkord. */
+    stab(out, t, midis, dur) {
+      for (const m of midis) {
+        const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+        o.setPeriodicWave(pulseWave(0.125));
+        o.frequency.value = freq(m);
+        f.type = 'bandpass'; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(900, t + 0.1); f.Q.value = 1.2;
+        env(g, t, 0.07, 0.003, Math.max(0, dur - 0.08), 0.07);
+        o.connect(f).connect(g).connect(out);
+        o.start(t); o.stop(t + dur + 0.1);
+      }
+    },
+    /** Lead: Pulswelle mit Vibrato, das nach kurzer Zeit einsetzt; leises Echo eine Oktave höher. */
+    lead(out, t, midi, dur, duty = 0.5) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+      o.setPeriodicWave(pulseWave(duty));
+      o.frequency.value = freq(midi);
+      lfo.frequency.value = 5.5;
+      lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(freq(midi) * 0.012, t + Math.min(0.25, dur));
+      lfo.connect(lg).connect(o.frequency);
+      env(g, t, 0.085, 0.006, Math.max(0, dur - 0.05), 0.06);
+      o.connect(g).connect(out);
+      o.start(t); lfo.start(t); o.stop(t + dur + 0.1); lfo.stop(t + dur + 0.1);
+      osc(out, t + 0.09, 'pulse0.25', freq(midi + 12), 0, dur * 0.6, 0.014, 0.01);
+    },
+    arp(out, t, midi, dur) { osc(out, t, 'pulse0.125', freq(midi), 0, dur, 0.03); },
+  };
+
+  // ---------- Zeit ----------
+  /** Audio-Zeit, die gerade zu hören ist. */
+  function heard() {
+    if (!ctx) return 0;
+    if (ctx.getOutputTimestamp) {
+      const ts = ctx.getOutputTimestamp();
+      if (ts && ts.contextTime > 0 && ts.performanceTime > 0) return ts.contextTime + (performance.now() - ts.performanceTime) / 1000;
+    }
+    return ctx.currentTime - (ctx.baseLatency || 0) - (ctx.outputLatency || 0);
+  }
+  /** Zeitpunkt (performance.now-Skala, z. B. event.timeStamp) als gehörte Audio-Zeit. */
+  function atPerf(ms) {
+    if (!ctx) return 0;
+    if (ctx.getOutputTimestamp) {
+      const ts = ctx.getOutputTimestamp();
+      if (ts && ts.contextTime > 0 && ts.performanceTime > 0) return ts.contextTime + (ms - ts.performanceTime) / 1000;
+    }
+    return heard() - (performance.now() - ms) / 1000;
+  }
+
+  /** Eigener Schlag: sofort hörbar. */
+  let drumBus = null;
+  function play(lane, kind) {
+    const c = getCtx();
+    if (!c || muted) return;
+    if (!drumBus) drumBus = bus(0.95);
+    drum(drumBus, lane, kind, c.currentTime);
+  }
+
+  return {
+    ctx: getCtx, bus, drums, drum, voice, heard, atPerf, play,
+    unlock: getCtx,
+    /** Für die Pause: die ganze Audio-Uhr anhalten. */
+    async suspend() { pausedByGame = true; if (ctx && ctx.state === 'running') await ctx.suspend(); },
+    async resume() { pausedByGame = false; if (ctx && ctx.state !== 'running') await ctx.resume(); },
+    get muted() { return muted; },
+    toggle() {
+      muted = !muted;
+      localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+      if (ctx) master.gain.setTargetAtTime(muted ? 0 : 0.9, ctx.currentTime, 0.02);
+      else getCtx();
+      return muted;
+    },
+  };
+})();

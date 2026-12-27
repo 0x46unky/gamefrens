@@ -1,0 +1,48 @@
+# MO's Drumfrens
+
+Rhythmusspiel fürs Schlagzeug: Zu funkigen Chiptunes fallen Noten auf drei Spuren – **Hi-Hat** (links), **Snare**
+(Mitte) und **Bassdrum** (rechts) – auf eine Trefferlinie zu. Wer im richtigen Moment schlägt, spielt die
+Schlagzeuglinie des Lieds selbst. Als Intro spielt MO – mit braunem Vollbart, Haarkranz und Brille – im Rampenlicht
+(3D-Retro-Video per WebGL). Ohne Bibliotheken, alle Klänge per WebAudio, Deutsch/Englisch.
+
+**Spielen:** https://0x46unky.github.io/gamefrens/Drumfrens/
+
+## Lokal starten
+Im Gamefrens-Ordner (eine Ebene höher): `python -m http.server 8000` und http://localhost:8000/Drumfrens/ öffnen.
+Test: `node test/engine.test.js`.
+
+## Steuerung
+- **PC:** A / J / ← Hi-Hat · S / K / ↓ / Leertaste Snare · D / L / → Bassdrum · P / Esc Pause. Im Menü ↑ ↓ Lied, Enter spielen.
+- **Handy (hoch- oder querkant):** linkes, mittleres oder rechtes Drittel antippen; mehrere Finger gleichzeitig gehen.
+
+## Regeln
+- Zeitfenster: **Perfekt** ±45 ms (100 P.), **Gut** ±90 ms (70 P.), **OK** ±135 ms (40 P.), sonst **Daneben**.
+- Je 8 Treffer am Stück steigt der Multiplikator (×2, ×3, bis ×4). Daneben oder ein Schlag ohne Note beendet die Serie.
+- **Groove-Meter** steigt mit Treffern und fällt mit Fehlern; mit viel Groove gehen mehr Scheinwerfer an und das
+  Publikum reißt die Arme hoch.
+- Ergebnis: Punkte, Trefferquote, Note (S ≥ 95 %, A ≥ 85 %, B ≥ 70 %, C ≥ 55 %, sonst D), Sterne, längste Serie,
+  Auswertung des Timings (im Schnitt zu früh/zu spät, mit Tipp für die Verzögerung). Rekord je Lied und Stufe im Browser.
+- Gespielte Schläge erklingen sofort; das Lied läuft ohne Schlagzeug – wer nicht trifft, hört Lücken.
+
+## Stufen und Einstellungen
+- **Leicht:** nur Viertel (höchstens zwei Noten zugleich) · **Mittel:** Achtel ohne Ghost-Notes · **Schwer:** alles,
+  mit Sechzehnteln, Ghost-Notes, synkopierter Bassdrum und Tom-Fills (Toms liegen auf der Snare-Spur, Becken auf der Hi-Hat-Spur).
+- **Notentempo:** ruhig / normal / schnell (wie lange eine Note sichtbar ist).
+- **Verzögerung:** −150 … +300 ms, für Kopfhörer mit Verzögerung. Die Audio-Uhr wird ohnehin über
+  `getOutputTimestamp` mit dem Gehörten abgeglichen.
+
+## Lieder (eigene Kompositionen, `js/songs.js`)
+Rampenlicht (Titelmusik, 108 BPM) · Pixel Pocket (Swing-Funk, 96) · Cartridge Strut (Sechzehntel-Funk, 102) ·
+Disco Bitwise (Disco, 116) · MO's Breakdown (Ghost-Notes & Breaks, 110). Jedes Lied besteht aus Abschnitten mit
+Akkorden, Slap-Bass, Clavinet-Stabs, Melodie, Arpeggio und Schlagzeugmustern (16 Zeichen je Spur und Takt); am Ende
+eines Abschnitts kommt ein Fill, am Anfang des nächsten ein Becken. Die Notenliste jeder Stufe wird daraus abgeleitet.
+
+## Intro (`js/intro.js`)
+Echtes 3D per WebGL in 180 Zeilen Höhe, grob hochskaliert, Farben geordnet gedithert, Rasterzeilen. MO im Stil
+einfacher Avatar-Figuren (großer runder Kopf, Vollbart mit Schnurrbart, Haarkranz, runde Brille, blinzelnde Augen)
+an einem Schlagzeug mit Bassdrum („MO“-Fell), Snare, Hi-Hat, zwei Toms, Stand-Tom, Crash und Ride. Hände (mit
+einfacher inverser Kinematik für die Arme), Füße und Kopfnicken folgen exakt den Noten der Titelmusik; Felle und
+Becken wackeln beim Schlag. Spotlicht mit sichtbarem Lichtkegel, farbige Scheinwerfer, Publikum als Silhouetten.
+Ablauf: Dunkelheit mit Hi-Hat („GAMEFRENS präsentieren“) → Licht an → Kamerafahrt → Nahaufnahme → Titel
+„MO's DRUMFRENS“ → Bassdrum von unten → Fill von oben → Rundflug → Schlussbild, dann Menü. Überspringbar; im Menü
+wartet MO im Hintergrund. 🎬 im Menü spielt das Intro erneut.
