@@ -191,7 +191,7 @@ const Sound = (() => {
   }
 
   // ---------- Stimmen ----------
-  const LEAD_VOL = 0.12;
+  const LEAD_VOL = 0.15;
   const PAD_VOL = 0.085;   // je Ton
   const voice = {
     /** Slap-Bass: Rechteck durch einen Tiefpass, der schnell zugeht; Oktav-Pops (hohe Töne) heller. */
@@ -221,23 +221,23 @@ const Sound = (() => {
         o.start(t); o.stop(t + dur + 0.1);
       }
     },
-    /** Lead: warmer Synth – leicht verstimmte Sägezähne plus Dreieck als Grundton, durch einen Tiefpass, der sich beim
-     *  Anschlag öffnet und wieder schließt; weicher Ausklang, lange Töne mit sanftem Vibrato. */
+    /** Lead: warm, aber kernig – leicht verstimmte Sägezähne plus Pulswelle durch einen Tiefpass mit etwas Resonanz, der
+     *  beim Anschlag schnell aufreißt und wieder schließt; kurzer Ausklang, lange Töne mit sanftem Vibrato. */
     lead(out, t, midi, dur) {
-      const hz = freq(midi), g = ctx.createGain(), f = ctx.createBiquadFilter(), tri = ctx.createOscillator(), rel = 0.14;
+      const hz = freq(midi), g = ctx.createGain(), f = ctx.createBiquadFilter(), pul = ctx.createOscillator(), rel = 0.1;
       const end = t + dur + rel + 0.05;
       let o, pitch, base;
       if (leadBuf) {
         o = ctx.createBufferSource(); o.buffer = leadBuf; o.loop = true; pitch = o.playbackRate; base = hz / LEAD_HZ;
       } else { o = ctx.createOscillator(); o.type = 'sawtooth'; pitch = o.frequency; base = hz; }
       pitch.value = base;
-      tri.type = 'triangle'; tri.frequency.value = hz;
-      f.type = 'lowpass'; f.Q.value = 1;
-      f.frequency.setValueAtTime(hz * 1.5, t);
-      f.frequency.linearRampToValueAtTime(Math.min(4200, hz * 4), t + 0.04);
-      f.frequency.setTargetAtTime(Math.min(2600, hz * 2.2), t + 0.05, 0.12);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(LEAD_VOL, t + 0.018);
-      g.gain.setTargetAtTime(LEAD_VOL * 0.8, t + 0.03, 0.15);
+      pul.setPeriodicWave(pulseWave(0.3)); pul.frequency.value = hz;
+      f.type = 'lowpass'; f.Q.value = 4;
+      f.frequency.setValueAtTime(hz * 3, t);
+      f.frequency.linearRampToValueAtTime(Math.min(6500, hz * 9), t + 0.012);
+      f.frequency.setTargetAtTime(Math.min(3800, hz * 3.6), t + 0.02, 0.09);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(LEAD_VOL, t + 0.005);
+      g.gain.setTargetAtTime(LEAD_VOL * 0.65, t + 0.015, 0.08);
       g.gain.setTargetAtTime(0, t + Math.max(0.05, dur - 0.03), rel / 4);
       if (dur > 0.3) {
         const lfo = ctx.createOscillator(), lg = ctx.createGain();
@@ -245,8 +245,8 @@ const Sound = (() => {
         lg.gain.setValueAtTime(0, t + 0.15); lg.gain.linearRampToValueAtTime(base * 0.006, t + 0.4);
         lfo.connect(lg).connect(pitch); lfo.start(t); lfo.stop(end);
       }
-      o.connect(f); tri.connect(f); f.connect(g).connect(out);
-      o.start(t); tri.start(t); o.stop(end); tri.stop(end);
+      o.connect(f); pul.connect(f); f.connect(g).connect(out);
+      o.start(t); pul.start(t); o.stop(end); pul.stop(end);
     },
     /** Fläche: gehaltener Akkord, weich ein- und ausgeblendet, Filter öffnet sich langsam und schließt wieder. */
     pad(out, t, midis, dur, vol = 1) {

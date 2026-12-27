@@ -44,7 +44,7 @@ Mehrere Finger gleichzeitig gehen (Hi-Hat + Bassdrum kommen oft zusammen). Handy
 | 5 | MO's Breakdown | 110 | Ghost-Notes, Synkopen, Breaks |
 
 Instrumente: Slap-Bass (Rechteck mit Filterhüllkurve, Oktav-Pops), Clavinet-Stabs (kurze Pulswellen-Akkorde),
-Lead (warmer Synth: verstimmte Sägezähne + Dreieck durch Tiefpass), Arpeggio-Glitzer.
+Lead (warmer Synth: verstimmte Sägezähne + Pulswelle durch Tiefpass mit Resonanz), Arpeggio-Glitzer.
 
 ## Intro: 3D-Retro-Video
 MO – Schlagzeuger im Stil einer Avatar-Figur (großer runder Kopf, einfache Formen) mit braunem Vollbart,
