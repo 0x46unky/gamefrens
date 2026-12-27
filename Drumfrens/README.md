@@ -2,7 +2,7 @@
 
 Rhythmusspiel fürs Schlagzeug: Zu funkigen Chiptunes fallen Noten auf drei Spuren – **Hi-Hat** (links), **Snare**
 (Mitte) und **Bassdrum** (rechts) – auf eine Trefferlinie zu. Wer im richtigen Moment schlägt, spielt die
-Schlagzeuglinie des Lieds selbst. Als Intro spielt MO – mit braunem Vollbart, Haarkranz und Brille – im Rampenlicht
+Schlagzeuglinie des Lieds selbst. Als Intro spielt MO – mit Bartkranz um den Mund, Haarkranz und Brille – im Rampenlicht
 (3D-Retro-Video per WebGL). Ohne Bibliotheken, alle Klänge per WebAudio, Deutsch/Englisch.
 
 **Spielen:** https://0x46unky.github.io/gamefrens/Drumfrens/
@@ -46,7 +46,7 @@ eines Abschnitts kommt ein Fill, am Anfang des nächsten ein Becken. Die Notenli
 
 ## Intro (`js/intro.js`)
 Echtes 3D per WebGL in 240 Zeilen Höhe, grob hochskaliert, Farben geordnet gedithert, Rasterzeilen. MO im Stil
-einfacher Avatar-Figuren (runder, schmaler Kopf, schwarzer Vollbart mit Kranz um den Mund, kurzer flacher Haarkranz,
+einfacher Avatar-Figuren (runder, schmaler Kopf, flacher schwarzer Bartkranz um den Mund, Wangen frei, kurzer flacher Haarkranz,
 runde Brille, blinzelnde Augen)
 an einem Schlagzeug mit Bassdrum („MO“-Fell), Snare, Hi-Hat, zwei Toms, Stand-Tom, Crash und Ride. Hände (mit
 einfacher inverser Kinematik für die Arme), Füße und Kopfnicken folgen exakt den Noten der Titelmusik; Felle und

@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten im Menü („MO's Drumfrens vN“
 
 | Version | Neu |
 |---|---|
+| **v4** | MO: statt Vollbart nur noch ein flach anliegender schwarzer Bartkranz um den Mund (Schnurrbart und Kinn), Wangen bartlos |
 | **v3** | Intro in höherer Auflösung (240 statt 180 Zeilen). MO: kleinere Lippen, deutlicherer Bartkranz um den Mund, Bart an den Wangen schmaler |
 | **v2** | Online-Bestenliste wie bei Downhillfrens (Supabase, gemeinsamer Gamefrens-Spieler über 👤): beste Punktzahl je Lied und Stufe, Platz im Ergebnis, 🏆 in Kopfzeile, Menü und Ergebnis, Rekorde anderer Geräte im Menü. Intro: MO mit schmalerem, runderem Gesicht, schwarzem Vollbart mit Kranz um den Mund und kurzem, flachem Haarkranz. Kopfzeile passt auf schmale Handys |
 | **v1** | Erste Version: Schlagzeug-Rhythmusspiel mit drei Spuren (Hi-Hat, Snare, Bassdrum), fünf eigene funky Chiptunes in je drei Stufen, Punkte mit Serie und Multiplikator, Groove-Meter, Note und Timing-Auswertung, Rekorde im Browser, Notentempo und Verzögerung einstellbar. 3D-Retro-Intro: MO (Vollbart, Haarkranz, Brille) spielt im Rampenlicht die Titelmusik, Kameraschnitte im Takt. PC und Handy, Deutsch/Englisch |

@@ -1,6 +1,6 @@
 // 3D-Retro-Video: MO spielt im Rampenlicht. Echtes 3D per WebGL in 240 Zeilen Höhe, grob hochskaliert,
 // Farben geordnet gedithert, Rasterzeilen. MO ist eine Figur im Stil einfacher Avatar-Figuren: großer runder Kopf,
-// brauner Vollbart, Haarkranz, Brille, schlichter Körper. Hände, Füße und Kopf folgen genau den Noten des Lieds.
+// schwarzer Bartkranz um den Mund, kurzer Haarkranz, Brille, schlichter Körper. Hände, Füße und Kopf folgen genau den Noten des Lieds.
 // Modi: 'video' (Intro mit Musik, Kameraschnitte im Takt, Schrift) und 'menu' (MO wartet im Hintergrund).
 const Intro = (() => {
   const H = 240, TAU = Math.PI * 2;
@@ -198,7 +198,7 @@ void main() {
       M = {
         sph: mk(sphere()), sphLo: mk(sphere(10, 7)), cyl: mk(cylinder()), disc: mk(disc()), cone: mk(cone()), box: mk(box()),
         ring: mk(torus(0.16, 0, TAU, 24, 6)), hoop: mk(torus(0.05, 0, TAU, 28, 4)),
-        hair: mk(torus(0.12, Math.PI * 0.36, Math.PI * 1.64, 22, 8)), mouthRing: mk(torus(0.42, 0, TAU, 24, 8)),
+        hair: mk(torus(0.12, Math.PI * 0.36, Math.PI * 1.64, 22, 8)),
       };
       tex = texture();
       ok = true;
@@ -441,22 +441,20 @@ void main() {
     ell(hm, [0, 0.0, 0], [0.235, 0.275, 0.265], SKIN, { spec: 0.2 });
     // Ohren
     for (const s of [-1, 1]) ell(hm, [s * 0.232, -0.01, -0.01], [0.04, 0.07, 0.04], SKIN2);
-    // Haarkranz: kurz und flach anliegend, hinten und an den Seiten, oben kahl; Koteletten gehen in den Bart über
+    // Haarkranz: kurz und flach anliegend, hinten und an den Seiten, oben kahl
     // zwei flache Ringe übereinander, jeweils dem Kopf angepasst
     for (const [y, rx, rz] of [[0.1, 0.222, 0.25], [0.02, 0.236, 0.266]]) draw(M.hair, mul(hm, Tr(0, y, -0.005), Sc(rx, 0.45, rz)), HAIR, { spec: 0.02 });
     ell(hm, [0, -0.02, -0.162], [0.2, 0.135, 0.11], HAIR, { spec: 0.02 });
-    for (const s of [-1, 1]) ell(hm, [s * 0.212, -0.08, 0.05], [0.026, 0.12, 0.08], BEARD, { spec: 0.02 });
-    // Vollbart: Kinn und Wangen
-    ell(hm, [0, -0.2, 0.01], [0.2, 0.24, 0.26], BEARD, { spec: 0.15 });
-    for (const s of [-1, 1]) ell(hm, [s * 0.085, -0.21, 0.1], [0.1, 0.15, 0.15], BEARD, { spec: 0.15 });
-    ell(hm, [0, -0.33, 0.12], [0.15, 0.13, 0.15], BEARD, { spec: 0.15 });
-    // Bartkranz rund um den Mund (Schnurrbart geht seitlich ins Kinn über)
-    draw(M.mouthRing, mul(hm, Tr(0, -0.18, 0.305), RX(Math.PI / 2), Sc(0.09, 0.095, 0.078)), BEARD, { spec: 0.6 });
+    // Bartkranz: flach anliegend rund um den Mund und übers Kinn, Wangen frei.
+    // Ein Ellipsoid knapp unter der Haut – nur seine Kappe ragt heraus und bildet den flachen Fleck.
+    ell(hm, [0, -0.18, 0.13], [0.1, 0.105, 0.09], BEARD, { spec: 0.08 });
+    // flacher Schnurrbart über dem Mund, geht seitlich in den Kranz über
+    ell(hm, [0, -0.145, 0.175], [0.082, 0.036, 0.055], BEARD, { spec: 0.08 });
     // Mund (lacht bei Snare-Schlägen) mitten im Kranz: Lippen, Öffnung, Zähne
     const grin = Math.max(0, 1 - snareAge / 0.25);
-    ell(hm, [0, -0.18, 0.3], [0.035, 0.019 + grin * 0.006, 0.02], C['#c46a6a'], { spec: 0.3 });
-    ell(hm, [0, -0.178, 0.312], [0.027 + grin * 0.005, 0.004 + grin * 0.011, 0.01], C['#2a1014']);
-    if (grin > 0.05) ell(hm, [0, -0.171, 0.318], [0.021, 0.004 * grin + 0.001, 0.007], C['#ffffff'], { spec: 0.4 });
+    ell(hm, [0, -0.182, 0.224], [0.035, 0.019 + grin * 0.006, 0.014], C['#c46a6a'], { spec: 0.3 });
+    ell(hm, [0, -0.18, 0.236], [0.027 + grin * 0.005, 0.004 + grin * 0.011, 0.008], C['#2a1014']);
+    if (grin > 0.05) ell(hm, [0, -0.173, 0.241], [0.021, 0.004 * grin + 0.001, 0.006], C['#ffffff'], { spec: 0.4 });
     // Nase
     ell(hm, [0, -0.03, 0.27], [0.038, 0.045, 0.045], SKIN2, { spec: 0.3 });
     // Augen (blinzeln ab und zu)
