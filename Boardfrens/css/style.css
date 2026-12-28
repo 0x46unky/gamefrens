@@ -96,6 +96,11 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; padd
 .seat .pname { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .play .side { display: contents; }
 .seats { order: -1; }
+.seats.many { flex-wrap: wrap; gap: .35rem; }
+.seats.many .seat { flex-basis: 40%; padding: .2rem .5rem; }
+@media (min-width: 701px) and (min-height: 521px) { .seats.many { flex-wrap: nowrap; max-width: 46rem; } }
+.seat .dot.side2 { box-shadow: none; border: 3px dashed rgba(21, 13, 38, .45); }
+.seat .dot.side3 { box-shadow: none; border: 3px double rgba(21, 13, 38, .6); }
 .well { line-height: 0; }
 /* Handy quer: Brett links, alles andere rechts daneben */
 @media (orientation: landscape) and (max-height: 520px) {

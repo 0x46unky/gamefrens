@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Boardfrens</title>
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
   <header class="topbar">
@@ -27,18 +27,25 @@
       <p class="muted" data-i18n="tagline"></p>
       <div class="games" id="menu-games"></div>
       <p id="rules" class="muted small"></p>
-      <p class="muted small" data-i18n="soon"></p>
       <hr>
       <h3 data-i18n="vsBots"></h3>
       <div class="choice" id="choice-level" role="group">
         <span class="choice-label" data-i18n="strength"></span>
         <button type="button" data-v="1" data-i18n="easy"></button><button type="button" data-v="2" data-i18n="medium"></button><button type="button" data-v="3" data-i18n="hard"></button>
       </div>
+      <div class="choice hidden" id="choice-rivals" role="group">
+        <span class="choice-label" data-i18n="rivals"></span>
+        <button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button>
+      </div>
       <button type="button" id="btn-bot" class="primary big" data-i18n="play"></button>
       <p id="record" class="muted small"></p>
       <hr>
       <h3 data-i18n="localTitle"></h3>
-      <button type="button" id="btn-local" class="secondary" data-i18n="playLocal"></button>
+      <div class="choice hidden" id="choice-people" role="group">
+        <span class="choice-label" data-i18n="people"></span>
+        <button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button>
+      </div>
+      <button type="button" id="btn-local" class="secondary"></button>
       <hr>
       <h3 data-i18n="vsTitle"></h3>
       <label id="guest-field" class="field hidden">
@@ -60,6 +67,10 @@
       <button type="button" id="btn-copy-link" class="link" data-i18n="copyLink"></button>
       <ul id="lobby-players" class="lobby-players"></ul>
       <div class="games" id="room-games"></div>
+      <div class="choice hidden" id="choice-fill" role="group">
+        <span class="choice-label" data-i18n="fill"></span>
+        <button type="button" data-v="0">0</button><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button>
+      </div>
       <p id="lobby-rules" class="muted small"></p>
       <p id="lobby-info" class="muted" role="status"></p>
       <button type="button" id="btn-start" class="primary big hidden" data-i18n="start"></button>
@@ -131,24 +142,26 @@
 
   <p id="footer" class="footer">Boardfrens</p>
 
-  <script src="js/config.js?v=5"></script>
-  <script src="js/i18n.js?v=5"></script>
-  <script src="js/games/four.js?v=5"></script>
-  <script src="js/games/mill.js?v=5"></script>
-  <script src="js/games/reversi.js?v=5"></script>
-  <script src="js/games/draughts.js?v=5"></script>
-  <script src="js/games/chess.js?v=5"></script>
-  <script src="js/core.js?v=5"></script>
-  <script src="js/board.js?v=5"></script>
-  <script src="js/games/four-view.js?v=5"></script>
-  <script src="js/games/mill-view.js?v=5"></script>
-  <script src="js/games/reversi-view.js?v=5"></script>
-  <script src="js/games/draughts-view.js?v=5"></script>
-  <script src="js/games/chess-view.js?v=5"></script>
-  <script src="js/sound.js?v=5"></script>
-  <script src="js/online.js?v=5"></script>
-  <script src="js/realtime.js?v=5"></script>
-  <script src="js/versus.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
+  <script src="js/config.js?v=6"></script>
+  <script src="js/i18n.js?v=6"></script>
+  <script src="js/games/four.js?v=6"></script>
+  <script src="js/games/mill.js?v=6"></script>
+  <script src="js/games/reversi.js?v=6"></script>
+  <script src="js/games/draughts.js?v=6"></script>
+  <script src="js/games/chess.js?v=6"></script>
+  <script src="js/games/ludo.js?v=6"></script>
+  <script src="js/core.js?v=6"></script>
+  <script src="js/board.js?v=6"></script>
+  <script src="js/games/four-view.js?v=6"></script>
+  <script src="js/games/mill-view.js?v=6"></script>
+  <script src="js/games/reversi-view.js?v=6"></script>
+  <script src="js/games/draughts-view.js?v=6"></script>
+  <script src="js/games/chess-view.js?v=6"></script>
+  <script src="js/games/ludo-view.js?v=6"></script>
+  <script src="js/sound.js?v=6"></script>
+  <script src="js/online.js?v=6"></script>
+  <script src="js/realtime.js?v=6"></script>
+  <script src="js/versus.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
 </body>
 </html>

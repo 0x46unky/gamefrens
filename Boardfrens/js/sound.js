@@ -33,6 +33,10 @@ const Sound = (() => {
   const play = {
     /** Stein trifft auf Holz (delay in s: Fallzeit) */
     stone(delay = 0) { tone(520, 0.05, 'triangle', 0.22, delay, 180); tone(170, 0.09, 'sine', 0.2, delay, 90); },
+    /** Würfel klackert über den Tisch */
+    roll() { [0, 0.07, 0.15, 0.25, 0.38].forEach((d, i) => tone(900 - i * 90, 0.03, 'triangle', 0.16 - i * 0.015, d, 300)); },
+    /** Figur geht n Felder und schlägt vielleicht jemanden */
+    walk(n, step, hit) { for (let i = 1; i <= n; i++) tone(420 + i * 25, 0.04, 'triangle', 0.13, i * step, 200); if (hit) tone(240, 0.3, 'sawtooth', 0.07, n * step, 70); },
     turn() { tone(660, 0.09, 'sine', 0.06); },
     ask() { tone(523, 0.1, 'sine', 0.08); tone(784, 0.14, 'sine', 0.08, 0.1); },
     win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, 'triangle', 0.1, i * 0.11)); },

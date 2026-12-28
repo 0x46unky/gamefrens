@@ -1,6 +1,6 @@
 // Oberfläche: Menü, Lobby und Ablauf einer Partie. Kennt keine Spielregeln (die stehen in js/games/).
 (() => {
-  const APP_VERSION = 5; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 6; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const COLORS = ['#7bd389', '#e8577e', '#f4b942', '#4d8ef0', '#a77bf3', '#f08a4b'];
   const SIDE = matchMedia('(orientation: landscape) and (max-height: 520px)'); // Handy quer: Brett links, Rest rechts
   const BOT_MS = 650;    // so lange "überlegt" der Computer mindestens
@@ -15,13 +15,15 @@
   lang = lang.toLowerCase().startsWith('de') ? 'de' : 'en';
   let player = Online.getPlayer();
   let gameId = Object.hasOwn(Games, store.get('game', '')) ? store.get('game', '') : 'four';
+  let rivals = Math.max(1, Math.min(3, store.get('rivals', 3) | 0));   // Computergegner bei Spielen für mehr als zwei
+  let people = Math.max(2, Math.min(4, store.get('people', 4) | 0));   // Menschen an einem Gerät
   let level = Math.max(1, Math.min(3, store.get('level', 2) | 0));
 
   let mode = 'menu';     // menu | lobby | play
-  // Laufende Partie: { kind: 'bot' | 'local' | 'online', game, players: [{ id, name, bot }], log, state, counted }
+  // Laufende Partie: { kind: 'bot' | 'local' | 'online', game, players: [{ id, name, bot, anchor }], table, log, state, counted, landAt }
   let game = null;
   let wins = {};         // Siege dieser Sitzung je Spieler-ID
-  let lastStarter = 0;   // gegen Computer / an einem Gerät: Anfang wechselt
+  let starter = 0;       // gegen Computer / an einem Gerät: Anfang wechselt
   let asked = false;     // eigene Bitte um Rücknahme läuft
   let askSeat = -1;      // Gegner bittet um Rücknahme
   let noticeTimer = null;
@@ -31,52 +33,64 @@
   // ---------- Computer (im Worker) ----------
   const Bot = (() => {
     let worker = null, id = 0, done = null;
-    const local = (g, log, lv) => { const n = id; setTimeout(() => { if (n === id && done) done(Games[g].think(Core.replay(g, log), lv)); }, 30); };
+    const local = (g, log, lv, table) => { const n = id; setTimeout(() => { if (n === id && done) done(Games[g].think(Core.replay(g, log, table), lv)); }, 30); };
     try {
       worker = new Worker('js/ai-worker.js?v=' + APP_VERSION);
       worker.onmessage = e => { if (e.data.id === id && done) done(e.data.move); };
-      worker.onerror = () => { worker = null; if (done && game) local(game.game, game.log, level); };
+      worker.onerror = () => { worker = null; if (done && game) local(game.game, game.log, level, game.table); };
     } catch (_) { worker = null; }
     return {
-      think(g, log, lv, fn) { id++; done = m => { done = null; fn(m); }; if (worker) worker.postMessage({ id, game: g, log, level: lv }); else local(g, log, lv); },
+      think(g, log, lv, table, fn) { id++; done = m => { done = null; fn(m); }; if (worker) worker.postMessage({ id, game: g, log, level: lv, table }); else local(g, log, lv, table); },
       cancel() { id++; done = null; },
     };
   })();
 
   // ---------- Partie ----------
   const mySeat = () => (!game ? -1 : game.kind === 'online' ? Versus.mySeat() : game.kind === 'bot' ? game.players.findIndex(p => !p.bot) : game.state.turn);
+  /** Stärke des Computers auf diesem Platz oder 0. Bei Spielen für mehrere kann er auch für jemanden einspringen. */
+  const botAt = i => (!game ? 0 : game.players[i].bot || (game.state.bots && game.state.bots[i]) || 0);
   const online = () => !!game && game.kind === 'online';
   function canMove() {
-    return !!game && mode === 'play' && !game.state.result && game.state.turn === mySeat() && (!online() || Versus.active());
+    return !!game && mode === 'play' && !game.state.result && game.state.turn === mySeat() && !botAt(mySeat()) && performance.now() >= game.landAt && (!online() || Versus.active());
   }
 
   function openGame(g) {
     Bot.cancel();
     clearNotice();
-    game = { ...g, state: Core.replay(g.game, g.log), counted: false };
+    const table = Core.setup(g.players, g.seed);
+    game = { ...g, table, state: Core.replay(g.game, g.log, table), counted: false, landAt: 0, planned: null };
     asked = false;
     askSeat = -1;
     mode = 'play';
     showView();
-    Board.open(game.game, game.state, { colors: COLORS, flip: game.kind !== 'local' && mySeat() === 1, canMove, onMove: m => { Sound.unlock(); setLog([...game.log, m], true); } });
+    Board.open(game.game, game.state, { colors: COLORS, flip: game.kind !== 'local' && mySeat() === 1, seat: game.kind === 'local' ? 0 : mySeat(), canMove, onMove: m => { Sound.unlock(); setLog([...game.log, m === 'roll' ? roll() : m], true); } });
     render();
     layout();   // erst danach messen: Namen, Status und Knöpfe brauchen Platz
     botTurn();
   }
 
+  /** Eintrag für den eigenen Wurf: online das nächste Glied der Würfelkette, sonst frischer Zufall. */
+  const roll = () => 'r' + (online() ? Versus.reveal(game.state) : Core.randomHex());
+
   function startLocal(kind) {
     Sound.unlock();
     const me = { id: 'me', name: player ? player.name : t(kind === 'bot' ? 'you' : 'player1') };
-    const other = kind === 'bot' ? { id: 'bot', name: t('computer'), bot: true } : { id: 'p2', name: t('player2') };
-    const players = lastStarter ? [other, me] : [me, other];
-    openGame({ kind, game: gameId, players, log: [], level });
+    const other = kind === 'bot' ? { id: 'bot', name: t('computer'), bot: level } : { id: 'p2', name: t('player2') };
+    const players = [me, other];
+    if (Games[gameId].seats > 2) {
+      const n = kind === 'bot' ? rivals + 1 : people;
+      if (kind === 'bot' && n > 2) other.name = t('computer') + ' 1';
+      for (let i = 2; i < n; i++) players.push(kind === 'bot' ? { id: 'bot' + i, name: t('computer') + ' ' + i, bot: level } : { id: 'p' + (i + 1), name: t('playerN', { n: i + 1 }) });
+    }
+    for (let i = 0; i < starter % players.length; i++) players.push(players.shift());
+    openGame({ kind, game: gameId, players, log: [], level, seed: Core.randomHex() });
   }
-  function playAgain() { lastStarter = 1 - lastStarter; startLocal(game.kind); }
+  function playAgain() { starter++; startLocal(game.kind); }
 
   /** Neue Zugliste übernehmen; own = eigener (oder Computer-)Zug, der online noch gesendet werden muss. */
   function setLog(log, own = false) {
     const old = game.log;
-    const state = Core.replay(game.game, log);
+    const state = Core.replay(game.game, log, game.table), view = Views[game.game];
     if (!state) return;
     const step = log.length === old.length + 1 && old.every((m, i) => m === log[i]) ? log[log.length - 1] : null;
     if (step === null && log.length === old.length && old.every((m, i) => m === log[i])) return;
@@ -88,24 +102,49 @@
     if (own && online()) Versus.update(log);
     const ms = Board.show(state, step);
     if (step !== null) {
-      Sound.play.stone(Views[game.game].instant ? 0 : ms / 1000);
-      $('sr').textContent = t('played', { name: game.players[mover].name, move: Views[game.game].say(step, t) });
+      if (view.sound) view.sound(step, state, Sound.play);
+      else Sound.play.stone(view.instant ? 0 : ms / 1000);
+      const said = view.say(step, t, state);
+      if (said) $('sr').textContent = t('played', { name: game.players[mover].name, move: said });
+      if (/^[bh]/.test(step)) notice(t(step[0] === 'b' ? 'botIn' : 'botOut', { name: game.players[+step[1]].name }), step[0] === 'b');
     } else if (online() && log.length < old.length) notice(t('undone'));
     const g = game;
+    game.landAt = view.defer ? performance.now() + ms : 0;
     if (state.result) setTimeout(() => { if (game === g && g.state === state) finish(); }, ms + 150);
-    else if (step !== null && online() && canMove()) Sound.play.turn();
-    render();
+    else if (step !== null && online() && !view.sound && canMove()) Sound.play.turn();
+    // Würfelspiele: erst wenn der Würfel liegt, verraten, wie es weitergeht
+    if (view.defer && ms) setTimeout(() => { if (game === g && g.state === state) { render(); Board.redraw(); } }, ms + 10); else render();
     botTurn();
   }
 
   function botTurn() {
+    const g = game, { log, state } = g, view = Views[g.game], t0 = performance.now(), key = log + '|' + botAt(state.turn) + '|' + drives();
+    if (g.planned === key) return;             // läuft schon
+    g.planned = key;
     Bot.cancel();
-    const cur = game.players[game.state.turn];
-    if (game.kind !== 'bot' || game.state.result || !cur.bot) return;
-    const g = game, log = game.log, t0 = performance.now();
-    Bot.think(g.game, log, g.level, m => {
-      setTimeout(() => { if (game === g && g.log === log && mode === 'play') setLog([...log, m]); }, Math.max(0, BOT_MS - (performance.now() - t0)));
-    });
+    if (state.result || (online() && !Versus.active())) return;
+    const play = (m, wait) => setTimeout(() => { if (game === g && g.log === log && g.planned === key && mode === 'play') setLog([...log, m === 'roll' ? roll() : m], true); }, Math.max(0, wait));
+    const pause = () => Math.max(t0 + (view.pace || BOT_MS), g.landAt + 150) - performance.now();
+    const bot = botAt(state.turn);
+    if (bot) { if (drives()) Bot.think(g.game, log, bot, g.table, m => play(m, pause())); return; }
+    // Von selbst: Würfel mischen und der einzig mögliche Zug
+    const auto = view.auto && state.turn === mySeat() ? view.auto(state) : null;
+    if (auto !== null) play(auto, state.phase === 'mix' ? 0 : pause());
+  }
+  /** Spielt dieser Browser die Computer? Online der erste anwesende Mensch am Tisch. */
+  function drives() {
+    if (!online()) return true;
+    const i = game.players.findIndex((p, k) => !botAt(k) && Versus.isHere(p.id));
+    return i >= 0 && i === Versus.mySeat();
+  }
+  /** Online mit mehr als zwei Plätzen: Wer weg ist, wird vom Computer vertreten, bis er wieder da ist. */
+  function watchSeats() {
+    const { state } = game, me = Versus.mySeat();
+    if (!state.bots || !Versus.active() || me < 0) return;
+    if (state.bots[me] && !game.players[me].bot) return setLog([...game.log, 'h' + me], true);
+    const gone = game.players.findIndex((p, k) => !botAt(k) && !Versus.isHere(p.id));
+    if (gone >= 0 && drives()) return setLog([...game.log, 'b' + gone], true);
+    botTurn();                                 // vielleicht sind jetzt wir für die Computer zuständig
   }
 
   /** Partie ist aus und der letzte Stein liegt: zählen, Ton. */
@@ -176,14 +215,15 @@
       return t(game.kind === 'local' || me < 0 ? 'wins' : 'youLose', { name: names[s.result.winner] }) + why;
     }
     if (online()) {
-      const away = game.players.find(p => Versus.isAway(p.id));
+      const away = game.players.find((p, i) => !botAt(i) && Versus.isAway(p.id));
       if (away) return t('away', { name: away.name });
     }
     const pass = s.passed >= 0 ? (game.kind !== 'local' && s.passed === me ? t('passMe') : t('pass', { name: names[s.passed] })) + ' ' : '';
     return pass + turnText(s, me, names);
   }
   function turnText(s, me, names) {
-    if (game.players[s.turn].bot) return t('thinking');
+    if (s.phase === 'mix') return t('mixing');
+    if (botAt(s.turn)) return names.length > 2 ? t('turnOf', { name: names[s.turn] }) : t('thinking');
     const hint = Views[game.game].hint && Views[game.game].hint(s, t);   // z. B. "Zieh einen Stein"
     if (hint && s.turn === me) return game.kind === 'local' ? `${names[me]}: ${hint}` : hint;
     if (game.kind !== 'local' && s.turn === me) return t('yourTurn');
@@ -197,6 +237,7 @@
     if (!game) return;
     const s = game.state, me = mySeat(), over = !!s.result && game.counted;
     const bar = $('seats');
+    bar.classList.toggle('many', game.players.length > 2);
     bar.replaceChildren(...game.players.map((p, i) => {
       const el = document.createElement('div');
       el.className = 'seat' + (!s.result && s.turn === i ? ' turn' : '') + (over && s.result.winner === i ? ' won' : '');
@@ -204,6 +245,7 @@
       const dot = document.createElement('span'); dot.className = 'dot side' + i;
       const name = document.createElement('span'); name.className = 'pname'; name.textContent = p.name;
       if (game.kind !== 'local' && i === me && p.name !== t('you')) name.textContent += ` (${t('you')})`;
+      if (!p.bot && botAt(i)) name.textContent = '🤖 ' + name.textContent;
       const score = document.createElement('b'); score.textContent = wins[p.id] || 0;
       el.append(dot, name, score);
       return el;
@@ -212,7 +254,7 @@
     const host = online() && Versus.isHost();
     $('ask-box').classList.toggle('hidden', askSeat < 0);
     if (askSeat >= 0) $('ask-text').textContent = t('wantsUndo', { name: game.players[askSeat].name });
-    $('btn-undo').classList.toggle('hidden', over || me < 0);
+    $('btn-undo').classList.toggle('hidden', over || me < 0 || !!Games[game.game].noUndo);
     $('btn-undo').textContent = t(!online() ? 'undo' : asked ? 'asked' : 'askUndo');
     $('btn-undo').disabled = asked || (game.kind === 'local' ? !game.log.length || !!s.result : !canUndo(me));
     $('btn-rematch').classList.toggle('hidden', !over || (online() && !host));
@@ -242,6 +284,12 @@
     });
     $('rules').textContent = t('r_' + gameId);
     document.querySelectorAll('#choice-level button').forEach(b => b.classList.toggle('active', Number(b.dataset.v) === level));
+    const many = Games[gameId].seats > 2;
+    for (const [id, v] of [['choice-rivals', rivals], ['choice-people', people]]) {
+      $(id).classList.toggle('hidden', !many);
+      document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle('active', Number(b.dataset.v) === v));
+    }
+    $('btn-local').textContent = t(many ? 'playShared' : 'playLocal');
     const s = store.get('stats', {})[gameId + level];
     $('record').textContent = s ? t('record', s) : t('noRecord');
   }
@@ -260,6 +308,10 @@
       li.append(name, tag);
       return li;
     }));
+    const many = seats > 2, bots = many ? Math.min(Versus.fill(), seats - Math.min(seats, members.length)) : 0;
+    for (let i = 1; i <= bots; i++) { const li = document.createElement('li'); li.textContent = '🤖 Computer ' + i; $('lobby-players').append(li); }
+    $('choice-fill').classList.toggle('hidden', !many || !host);
+    document.querySelectorAll('#choice-fill button').forEach(b => b.classList.toggle('active', Number(b.dataset.v) === Versus.fill()));
     $('lobby-rules').textContent = t('r_' + Versus.game());
     $('btn-start').classList.toggle('hidden', !host);
     $('btn-start').disabled = members.length < 2;
@@ -298,7 +350,7 @@
     $('btn-start').classList.add('hidden');
     $('lobby-info').textContent = t('connecting');
     try {
-      setUrlRoom(await Versus.join(code, name, gameId));
+      setUrlRoom(await Versus.join(code, name, gameId, Math.max(0, Math.min(3, store.get('fill', 0) | 0))));
       render();
     } catch (err) {
       if (mode !== 'lobby') return;       // schon selbst abgebrochen
@@ -318,8 +370,8 @@
   }
   function toLobby() { mode = 'lobby'; showView(); render(); }
 
-  Versus.on('change', render);
-  Versus.on('tick', () => { if (online()) $('status').textContent = statusText(); });
+  Versus.on('change', () => { if (game && performance.now() < game.landAt) return; render(); });
+  Versus.on('tick', () => { if (!online()) return; if (performance.now() >= game.landAt) $('status').textContent = statusText(); watchSeats(); });
   Versus.on('status', s => {
     if (s === 'reconnecting') notice(t('reconnecting'), true);
     if (s === 'error' && mode !== 'menu') notice(t('connError'), true);
@@ -341,11 +393,11 @@
 
   // ---------- Bedienung ----------
   const on = (id, fn, ev = 'click') => $(id).addEventListener(ev, fn);
-  on('btn-bot', () => { lastStarter = 0; wins = {}; startLocal('bot'); });
-  on('btn-local', () => { lastStarter = 0; wins = {}; startLocal('local'); });
+  on('btn-bot', () => { starter = 0; wins = {}; startLocal('bot'); });
+  on('btn-local', () => { starter = 0; wins = {}; startLocal('local'); });
   on('btn-create', () => enterRoom(null));
   on('form-join', e => { e.preventDefault(); const c = Versus.normalizeCode($('input-room').value); if (c.length >= 4) enterRoom(c); }, 'submit');
-  on('btn-start', () => { Sound.unlock(); Versus.start(); });
+  on('btn-start', () => { Sound.unlock(); Versus.start(level); });
   on('btn-leave', toMenu);
   on('btn-undo', undo);
   on('btn-allow', () => {
@@ -355,7 +407,7 @@
   on('btn-refuse', () => { askSeat = -1; Versus.deny(); render(); });
   on('btn-rematch', () => {
     if (!online()) return playAgain();
-    if (!Versus.start()) toLobby();        // Gegner ist inzwischen gegangen
+    if (!Versus.start(level)) toLobby();        // Gegner ist inzwischen gegangen
   });
   on('btn-lobby', toLobby);
   on('btn-quit', () => { if (game && !game.state.result && game.log.length && !confirm(t('quitConfirm'))) return; toMenu(); });
@@ -366,6 +418,9 @@
     setTimeout(() => { $('btn-copy-link').textContent = t('copyLink'); }, 1500);
   });
   document.querySelectorAll('#choice-level button').forEach(b => b.addEventListener('click', () => { level = Number(b.dataset.v); store.set('level', level); render(); }));
+  for (const [id, fn] of [['choice-rivals', v => { rivals = v; store.set('rivals', v); render(); }], ['choice-people', v => { people = v; store.set('people', v); render(); }], ['choice-fill', v => { store.set('fill', v); Versus.setFill(v); }]]) {
+    document.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener('click', () => fn(Number(b.dataset.v))));
+  }
   document.querySelectorAll('.lang-switch button').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; store.set('lang', lang); applyTexts(); }));
   window.addEventListener('resize', layout);
   window.addEventListener('pagehide', () => { if (Versus.room) Versus.leave(); });

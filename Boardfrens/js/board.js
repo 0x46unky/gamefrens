@@ -1,7 +1,7 @@
 // Brett auf dem Canvas: Größe, Zeiger, Tastatur, Bewegungen. Was darauf zu sehen ist, weiß nur Views[spiel].
 const Views = {};
 
-/** Spielsteine mit Augen, von allen Spielen nutzbar. Die Seiten unterscheiden sich auch ohne Farbe (Ring / Punkte). */
+/** Spielsteine mit Augen, von allen Spielen nutzbar. Die Seiten unterscheiden sich auch ohne Farbe (Ring, Punkte, Striche, Bögen). */
 const Stones = {
   draw(ctx, x, y, r, side, color, { look = null, mood = 'calm', dim = false, last = false, crown = false } = {}) {
     ctx.save();
@@ -14,6 +14,8 @@ const Stones = {
     ctx.fillStyle = 'rgba(21,13,38,.38)';
     ctx.lineWidth = 0.09;
     if (side === 0) { ctx.beginPath(); ctx.arc(0, 0, 0.8, 0, 7); ctx.stroke(); }
+    else if (side === 2) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.39; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 0.7, Math.sin(a) * 0.7); ctx.lineTo(Math.cos(a) * 0.92, Math.sin(a) * 0.92); ctx.stroke(); }
+    else if (side === 3) for (const a of [0.35, 1.92, 3.49, 5.06]) { ctx.beginPath(); ctx.arc(0, 0, 0.8, a, a + 0.87); ctx.stroke(); }
     else for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; ctx.beginPath(); ctx.arc(Math.cos(a) * 0.82, Math.sin(a) * 0.82, 0.075, 0, 7); ctx.fill(); }
     // Augen schauen zum letzten Zug oder zum Stein in der Hand
     let dx = 0, dy = 0;
@@ -105,7 +107,9 @@ const Board = (() => {
     if (!view || !state || !canMove() || e.ctrlKey || e.altKey || e.metaKey) return;
     if (document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
     if ((e.key === 'Enter' || e.key === ' ' || (e.key === 'ArrowDown' && !view.release)) && e.target.tagName !== 'BUTTON') {
-      if (hover !== null && !e.repeat) { const at = hover; press(at); release(at); e.preventDefault(); }
+      // Mit enter: eine noch vom vorigen Zug gemerkte Figur gilt nicht mehr, wenn sie jetzt nicht ziehen darf
+      const at = view.enter && (hover === null || !Games[view.id].legal(state, hover)) ? view.enter(state) : hover;
+      if (at !== null && !e.repeat) { press(at); release(at); e.preventDefault(); }
       return;
     }
     const h = view.key(state, hover, e.key);
@@ -113,11 +117,12 @@ const Board = (() => {
   });
 
   return {
-    /** Neue Partie. opts: { colors, canMove(), onMove(zug), flip: Brett aus Sicht von Platz 1 } */
+    /** Neue Partie. opts: { colors, canMove(), onMove(zug), flip: Brett aus Sicht von Platz 1, seat: eigener Platz } */
     open(gameId, s, opts) {
       view = Views[gameId];
       view.id = gameId;
       view.flip = !!opts.flip;
+      view.seat = Math.max(0, opts.seat | 0);
       view.reset();
       state = s;
       hover = null;
