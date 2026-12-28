@@ -1,7 +1,10 @@
 // Ablauf der Messung und Punkte.
 const Bench = (() => {
   const T = typeof Tests !== 'undefined' ? Tests : require('./tests.js');
-  const WARM = 250, WINDOW = 1000, MIN_RUNS = 5, PAUSE = 120;
+  const WARM = 250, WINDOW = 1000, MIN_RUNS = 3, PAUSE = 120;
+  // Ein Kern: alle Aufgaben zweimal mit Abstand, der bessere Durchgang zählt. Belegt ein anderes Programm gerade denselben
+  // Kern, trifft das sonst eine ganze Aufgabe. Weichen die Durchgänge stark ab, gilt die Messung als unruhig.
+  const PASSES = 2, PASS_WINDOW = 600, NOISY = 1.12;
 
   /** Zeit je Durchgang (ms) aus den Einzelzeiten: unteres Viertel, damit kurze Störungen durch andere Programme nicht zählen. */
   function typical(times) {
@@ -14,6 +17,8 @@ const Bench = (() => {
   }
   /** Referenz = 1000 Punkte; halbe Zeit = doppelte Punkte. */
   const points = (test, ms) => test.ref / ms * 1000;
+  /** Unruhig: im Mittel über alle Aufgaben liegen die beiden Durchgänge weiter als 12 % auseinander. pairs: [[ms, ms], …] */
+  const noisy = pairs => mean(pairs.map(p => Math.max(...p) / Math.min(...p))) > NOISY;
   /** Geometrisches Mittel: jede Aufgabe zählt gleich viel, egal wie lang sie dauert. */
   const mean = list => Math.exp(list.reduce((s, x) => s + Math.log(x), 0) / list.length);
 
@@ -43,32 +48,34 @@ const Bench = (() => {
       w.postMessage(msg);
     });
 
-    async function measure(test, group) {
+    async function measure(test, group, mode) {
       await Promise.all(group.map(w => ask(w, { cmd: 'prepare', id: test.id, warm: WARM })));
       await sleep(PAUSE);
-      return Promise.all(group.map(w => ask(w, { cmd: 'go', ms: WINDOW, min: group.length > 1 ? 2 : MIN_RUNS })));
+      return Promise.all(group.map(w => ask(w, { cmd: 'go', ms: mode === 'single' ? PASS_WINDOW : WINDOW, min: mode === 'single' ? MIN_RUNS : 2 })));
     }
 
     async function all() {
-      const ms = {}, steps = T.LIST.length * 2;
+      const ms = {}, tries = {}, steps = T.LIST.length * (PASSES + 1);
       let step = 0;
-      for (const mode of ['single', 'multi']) {
+      for (let round = 0; round <= PASSES; round++) {
+        const mode = round < PASSES ? 'single' : 'multi';
         while (workers.length < (mode === 'single' ? 1 : threads)) workers.push(new Worker(url));
         for (const test of T.LIST) {
           onStep({ id: test.id, mode, state: 'run', step, steps });
-          const r = await measure(test, workers);
-          const t = mode === 'single' ? typical(r[0].times) : combined(r);
+          const r = await measure(test, workers, mode);
+          let t = mode === 'single' ? typical(r[0].times) : combined(r);
+          if (mode === 'single') t = Math.min(...(tries[test.id] = [...(tries[test.id] || []), t]));
           (ms[test.id] = ms[test.id] || {})[mode] = t;
           onStep({ id: test.id, mode, state: 'done', ms: t, points: points(test, t), step: ++step, steps });
         }
       }
-      return { ms, threads, rev: T.REV, ...score(ms) };
+      return { ms, threads, rev: T.REV, noisy: noisy(Object.values(tries)), ...score(ms) };
     }
 
     const done = Promise.race([all(), stopped]).finally(() => workers.forEach(w => w.terminate()));
     return { done, cancel: reason => fail(new Error(reason)) };
   }
 
-  return { start, score, points, typical, combined, mean };
+  return { start, score, points, typical, combined, mean, noisy };
 })();
 if (typeof module !== 'undefined') module.exports = Bench;

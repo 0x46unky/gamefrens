@@ -84,6 +84,17 @@ main { flex: 1; width: 100%; max-width: 44rem; margin: 0 auto; padding: 1rem .7r
 .tasks tr.run td:first-child b { color: var(--accent); }
 .num { text-align: right !important; font-variant-numeric: tabular-nums; }
 .board-table small { display: block; color: var(--muted); }
+#board-body td { vertical-align: top; border-top: 1px solid var(--border); padding: .55rem .35rem; }
+#board-body td:nth-child(2) { max-width: none; width: 100%; white-space: normal; overflow-wrap: anywhere; }
+#board-body td.num, #board-body small.narrow { white-space: nowrap; }
+#board-body small { font-weight: 400; line-height: 1.4; color: var(--muted); }
+.board-table .narrow { display: none; }
+@media (max-width: 600px) {
+  .board-table .wide { display: none; }
+  .board-table .narrow { display: block; }
+  #dlg-board { padding: 1rem; }
+  #board-body b { font-size: 1.15rem; }
+}
 .board-scroll { max-height: 60vh; overflow: auto; }
 summary { cursor: pointer; font-weight: 700; color: var(--accent); }
 @media (orientation: portrait) and (max-width: 600px) { #player-name { display: none; } }

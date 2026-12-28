@@ -13,9 +13,10 @@ Deutsch/Englisch, Spieler-Code wie bei den Gamefrens-Spielen.
 | Kürzester Weg über 360 000 Kreuzungen (Dijkstra) | Raytracing 480 × 300 |
 
 ## Messung und Punkte
-- Je Aufgabe: Daten anlegen, mindestens 250 ms warmlaufen (nicht gezählt), dann 1 s lang messen. Jeder Durchgang wird
+- Je Aufgabe: Daten anlegen, mindestens 250 ms warmlaufen (nicht gezählt), dann 0,6 s (ein Kern) bzw. 1 s (alle) lang messen. Jeder Durchgang wird
   über eine Prüfsumme kontrolliert; es kommen nur Rechenarten vor, die jeder Browser bitgenau gleich rechnet.
-- Ein Kern: unteres Viertel der Einzelzeiten (kurze Störungen zählen nicht). Alle Kerne: je Thread ein Worker, es zählen
+- Ein Kern: unteres Viertel der Einzelzeiten (kurze Störungen zählen nicht), alle Aufgaben zweimal mit Abstand, der
+  bessere Durchgang zählt. Weichen beide im Mittel über 12 % ab, zeigt das Ergebnis einen Hinweis. Alle Kerne: je Thread ein Worker, es zählen
   die Durchgänge aller Worker je Zeit.
 - Punkte je Aufgabe = Referenzzeit ÷ Zeit × 1000. Referenz: ein Kern eines Ryzen 7 7800X3D in Chrome.
 - Zusammengefasst über das geometrische Mittel (wie Geekbench und SPEC); Gesamt = √(ein Kern × alle Kerne).

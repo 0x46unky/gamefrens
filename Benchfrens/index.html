@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Benchfrens</title>
-  <link rel="stylesheet" href="css/style.css?v=1">
+  <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
   <header class="topbar">
@@ -39,6 +39,7 @@
         <p class="score-label" data-i18n="score"></p>
         <p id="res-total" class="score"></p>
         <p id="res-best" class="accent"></p>
+        <p id="res-noisy" class="muted small hidden" data-i18n="noisy"></p>
         <div class="stats">
           <div class="stat"><span id="res-single" class="stat-value"></span><span class="stat-label" data-i18n="single"></span></div>
           <div class="stat"><span id="res-multi" class="stat-value"></span><span class="stat-label" id="res-multi-label"></span></div>
@@ -134,7 +135,7 @@
     </div>
     <div class="board-scroll">
       <table class="board-table">
-        <thead><tr><th>#</th><th data-i18n="name"></th><th class="num" data-i18n="score"></th><th class="num" data-i18n="oneCore"></th><th class="num" data-i18n="allCores"></th></tr></thead>
+        <thead><tr><th>#</th><th data-i18n="name"></th><th class="num" data-i18n="score"></th><th class="num wide" data-i18n="oneCore"></th><th class="num wide" data-i18n="allCores"></th></tr></thead>
         <tbody id="board-body"></tbody>
       </table>
     </div>
@@ -143,12 +144,12 @@
 
   <p id="footer" class="footer">Benchfrens</p>
 
-  <script src="js/config.js?v=1"></script>
-  <script src="js/i18n.js?v=1"></script>
-  <script src="js/tests.js?v=1"></script>
-  <script src="js/bench.js?v=1"></script>
-  <script src="js/device.js?v=1"></script>
-  <script src="js/online.js?v=1"></script>
-  <script src="js/app.js?v=1"></script>
+  <script src="js/config.js?v=2"></script>
+  <script src="js/i18n.js?v=2"></script>
+  <script src="js/tests.js?v=2"></script>
+  <script src="js/bench.js?v=2"></script>
+  <script src="js/device.js?v=2"></script>
+  <script src="js/online.js?v=2"></script>
+  <script src="js/app.js?v=2"></script>
 </body>
 </html>

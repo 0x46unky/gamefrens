@@ -1,6 +1,6 @@
 // Verbindet alles: Start, Fortschritt, Ergebnis, letzte Läufe, Spieler und Bestenliste.
 (() => {
-  const APP_VERSION = 1;               // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 2;               // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const LANG_KEY = 'frens.lang', HISTORY_KEY = 'bench.history', BEST_KEY = 'bench.best', LABEL_KEY = 'bench.label';
   const $ = id => document.getElementById(id);
 
@@ -49,6 +49,7 @@
     for (const k of ['single', 'multi', 'int', 'float']) $('res-' + k).textContent = num(result[k]);
     $('res-multi-label').textContent = t('multiN', { n: result.threads });
     $('res-best').textContent = newBest ? t('bestNew') : t('bestOld', { n: num(best()) });
+    $('res-noisy').classList.toggle('hidden', !result.noisy);
     $('form-submit').classList.toggle('hidden', !player || result.sent === true);
     $('submit-status').textContent = status ? t(status[0], status[1]) : player ? '' : t('needPlayer');
   }
@@ -208,7 +209,10 @@
       $('board-body').replaceChildren(...rows.map((r, i) => {
         const tr = el('tr', null, player && r.name === player.name ? 'me' : ''), who = el('td', r.name);
         who.append(el('small', r.label), el('small', `${r.browser} · ${r.threads === 1 ? t('cores1') : t('coresN', { n: r.threads })}`));
-        tr.append(el('td', i + 1), who, el('td', num(r.total), 'num'), el('td', num(r.single), 'num'), el('td', num(r.multi), 'num'));
+        // schmale Handys: Werte für einen und alle Kerne stehen unter den Punkten statt in eigenen Spalten
+        const total = el('td', null, 'num');
+        total.append(el('b', num(r.total)), el('small', `${t('oneCore')}: ${num(r.single)}`, 'narrow'), el('small', `${t('allCores')}: ${num(r.multi)}`, 'narrow'));
+        tr.append(el('td', i + 1), who, total, el('td', num(r.single), 'num wide'), el('td', num(r.multi), 'num wide'));
         return tr;
       }));
     } catch (err) {

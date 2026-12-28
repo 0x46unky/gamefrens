@@ -4,7 +4,7 @@
 // ref = Millisekunden je Durchgang auf dem Referenzgerät (Ryzen 7 7800X3D, ein Kern, Chrome) = 1000 Punkte.
 // Aufgaben oder ref ändern heißt: REV erhöhen, sonst sind Ergebnisse nicht mehr vergleichbar.
 const Tests = (() => {
-  const REV = 1;
+  const REV = 2;
 
   /** Zufallszahlen 0…2³²−1 mit festem Startwert. */
   function rng(seed) {
@@ -284,14 +284,14 @@ const Tests = (() => {
   }
 
   const LIST = [
-    { id: 'primes', kind: 'int', setup: primes, ref: 17.5, expect: 1031130 },
-    { id: 'sha', kind: 'int', setup: sha, ref: 52, expect: 35404031 },
-    { id: 'pack', kind: 'int', setup: pack, ref: 31, expect: 610908 },
-    { id: 'route', kind: 'int', setup: route, ref: 38, expect: 3953755889 },
-    { id: 'matrix', kind: 'float', setup: matrix, ref: 46, expect: 510080077 },
-    { id: 'mandel', kind: 'float', setup: mandel, ref: 19.6, expect: 1925483452 },
-    { id: 'gravity', kind: 'float', setup: gravity, ref: 31.7, expect: 991955597 },
-    { id: 'ray', kind: 'float', setup: ray, ref: 27.5, expect: 3262458648 },
+    { id: 'primes', kind: 'int', setup: primes, ref: 11.1, expect: 1031130 },
+    { id: 'sha', kind: 'int', setup: sha, ref: 28.9, expect: 35404031 },
+    { id: 'pack', kind: 'int', setup: pack, ref: 22.8, expect: 610908 },
+    { id: 'route', kind: 'int', setup: route, ref: 26, expect: 3953755889 },
+    { id: 'matrix', kind: 'float', setup: matrix, ref: 23.8, expect: 510080077 },
+    { id: 'mandel', kind: 'float', setup: mandel, ref: 20, expect: 1925483452 },
+    { id: 'gravity', kind: 'float', setup: gravity, ref: 19.7, expect: 991955597 },
+    { id: 'ray', kind: 'float', setup: ray, ref: 18.2, expect: 3262458648 },
   ];
   return { REV, LIST, sha256 };
 })();
