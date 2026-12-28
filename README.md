@@ -20,6 +20,7 @@ Supabase-Projekt, daher gilt ein Spieler-Code überall.
 | Billardfrens | Billard mit Bällen, die Augen haben, in 2D oder 3D: Serie solo, 8-Ball 1 gegen 1 (Magenta gegen Cyan) und jeder gegen jeden, gegen Computer oder Mehrspieler | [Billardfrens/](Billardfrens/) |
 | Schmidtis Downhillfrens | Mountainbike-Downhill von der Seite in 3D-Optik (WebGL): fünf Landschaften, Stämme, Felsblöcke und Abgründe, Chiptune, Online-Bestenliste je Strecke | [Downhillfrens/](Downhillfrens/) |
 | MO's Drumfrens | Schlagzeug-Rhythmusspiel zu funky Chiptunes: Hi-Hat, Snare und Bassdrum im Takt treffen, drei Stufen, 3D-Retro-Intro mit MO im Rampenlicht | [Drumfrens/](Drumfrens/) |
+| Benchfrens | Prozessor-Benchmark (kein Spiel): acht Rechenaufgaben auf einem und allen Kernen, Bestenlisten für Handy und PC getrennt | [Benchfrens/](Benchfrens/) |
 | 10 Jahre Die Unternehmensberater | Grußvideo als Retro-3D-Demo (kein Spiel), lässt sich als Video speichern | [Berater/](Berater/) |
 
 ## Inaktiv
