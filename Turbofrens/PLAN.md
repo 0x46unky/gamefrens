@@ -35,8 +35,8 @@ Supabase-Realtime für Räume, Deutsch/Englisch.
 6. ✅ Mehrspieler-Räume (Lobby, Start, Positionen, Ergebnis)
 7. ⬜ Auf echten Handys testen (Neigungsgefühl, Tempo, Schwierigkeit)
 8. ✅ Sieben weitere Strecken nach VELOCITY (Strecken 2–8 aus `velocity/gen_art.py`): Themenfarben, Skyline-Bilder (`img/`, grün freigestellt), Griff, Schanzen, Lücken, Abschnitte ohne Leitplanke, Minen
-9. ⬜ Bestenliste (Rundenrekorde je Strecke) in Supabase
-10. ⬜ Geister der eigenen Bestzeit
+9. ✅ Bestenliste in Supabase: Zeitfahren und schnellste Runde je Strecke (v16)
+10. ✅ Geist der eigenen Bestzeit im Zeitfahren (v12), Geister aller Spieler über Supabase (v26)
 11. ✅ Sechs Gleiter mit eigenen Werten und Formen (wie VELOCITY), Gleiterwahl mit Vorschau
 
 ## Dateien

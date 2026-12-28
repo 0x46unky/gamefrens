@@ -49,14 +49,14 @@ und ohne Fremdbibliotheken, Supabase als Backend (nur über RPC-Funktionen), Deu
 - ✅ Solo mit Zeitmessung, Bestenliste Solo/Mehrspieler, Mehrspieler-Räume, Revanche, Zuschauer, eigene Töne
 - ✅ Bot-Simulation 1–8 Spieler: Ausfälle und Plätze beim Mitspieler identisch mit dem Gastgeber, Punkte ±0,05
 - ✅ Solo im Browser getestet (Headless Edge): Spur, Lücken, Zeit, Bestzeit, keine Konsolenfehler
-- ⬜ `supabase/schema.sql` in Supabase ausführen
-- ⬜ Bestenliste im Browser testen
+- ✅ `supabase/schema.sql` in Supabase ausgeführt
+- ✅ Bestenliste in Betrieb (Solo und Mehrspieler mit echten Einträgen)
 - ⬜ Mehrspieler mit mehreren echten Geräten testen (Verzögerung, Abbrüche)
 
 ### Phase 2 – Feinschliff
 - ⬜ Eigene Linie beim Mitspieler sofort vorausberechnen (fühlt sich bei Verzögerung direkter an)
 - ⬜ Extras auf dem Feld (z. B. kurz schneller/langsamer, Wände durchlässig) – eigene Ideen, keine Kopie
-- ⬜ Veröffentlichen auf GitHub Pages (Repo anlegen)
+- ✅ Veröffentlicht auf GitHub Pages: https://0x46unky.github.io/gamefrens/Curvefrens/
 
 ## Offene Punkte / Risiken
 - **Verzögerung**: Mitspieler lenken mit Netz-Laufzeit plus ~100 ms Puffer; der Gastgeber hat keine.

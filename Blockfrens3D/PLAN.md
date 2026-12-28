@@ -43,7 +43,7 @@ ohne Fremdbibliotheken, später Supabase als Backend (nur über RPC-Funktionen),
 - ⬜ Auf echtem Handy testen (Tastengröße, Wischempfindlichkeit)
 - ⬜ Einstellungen: Schachtgröße, Tastenbelegung, leichte Neigung der Kamera
 - ⬜ Schattenwurf des Steins auf den Stapel / die Wände als zusätzliche Tiefenhilfe
-- ⬜ Veröffentlichen auf GitHub Pages
+- ✅ Veröffentlicht auf GitHub Pages: https://0x46unky.github.io/gamefrens/Blockfrens3D/
 
 ### Phase 4 – VS-Modus ⬜
 - Räume über Supabase Realtime wie bei Blockfrens; Müllebenen statt Müllreihen

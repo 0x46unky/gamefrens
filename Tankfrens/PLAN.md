@@ -37,7 +37,7 @@ Fremdbibliotheken, Supabase als Backend (nur über RPC-Funktionen), Deutsch/Engl
   Ereignisse und Plätze identisch mit dem Gastgeber, Geschosse im Mittel 0,04 Einheiten daneben
 - ✅ Im Browser getestet (Headless Chrome): Solo bis Spielende, Handy-Hochformat, Mehrspieler mit zwei Tabs über
   Supabase Realtime; keine Konsolenfehler
-- ⬜ `supabase/schema.sql` in Supabase ausführen (vorher keine Bestenliste)
+- ✅ `supabase/schema.sql` in Supabase ausgeführt
 - ⬜ Mehrspieler mit mehreren echten Geräten testen
 - ⬜ Spielwerte nach echten Runden abstimmen (Gegnerstärke, Rundenlänge)
 

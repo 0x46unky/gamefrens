@@ -45,7 +45,7 @@ ohne Fremdbibliotheken, Supabase als Backend (nur über RPC-Funktionen), Deutsch
 - ✅ Revanche-Knopf für den Gastgeber, CHANGELOG mit vN wie Wrdfrens
 - ⬜ Einstellungen: Tastenbelegung, Auto-Wiederholung (DAS/ARR)
 - ⬜ Zuschauen mit großem Feld, Spielerfarben im Raum
-- ⬜ Veröffentlichen auf GitHub Pages (Repo anlegen)
+- ✅ Veröffentlicht auf GitHub Pages: https://0x46unky.github.io/gamefrens/Blockfrens/
 
 ## Offene Punkte / Risiken
 - **Schummeln**: Das Spiel läuft im Browser; der Server kann Ergebnisse nur auf Plausibilität

@@ -47,13 +47,14 @@ und ohne Fremdbibliotheken, Supabase als Backend (nur über RPC-Funktionen), Deu
 - Solo, Bestenliste Solo/Mehrspieler, Mehrspieler-Räume, Revanche, Zuschauer, eigene Töne
 - Bot-Simulation 1–8 Spieler: Stand beim Zuschauer stimmt nach jedem Schritt mit dem Gastgeber überein
 - ✅ `supabase/schema.sql` in Supabase ausgeführt
-- ⬜ Bestenliste im Browser testen
+- ✅ Bestenliste Solo in Betrieb (echte Einträge)
+- ⬜ Bestenliste Mehrspieler testen (noch keine Einträge)
 - ⬜ Mehrspieler mit mehreren echten Geräten testen (Verzögerung, Abbrüche)
 
 ### Phase 2 – Feinschliff
 - ⬜ Eigene Schlange beim Mitspieler sofort vorausberechnen (fühlt sich bei Verzögerung direkter an)
 - ⬜ Weiche Bewegung (Zwischenbilder zwischen den Schritten)
-- ⬜ Veröffentlichen auf GitHub Pages (Repo anlegen)
+- ✅ Veröffentlicht auf GitHub Pages: https://0x46unky.github.io/gamefrens/Snekfrens/
 
 ## Offene Punkte / Risiken
 - **Verzögerung**: Mitspieler lenken mit einer Netz-Laufzeit Verzögerung (meist 50–150 ms ≈ ein Schritt);
