@@ -1,6 +1,6 @@
 // Mehrspieler: Raum über Supabase Realtime, Lobby, Rundenstart.
 // Alle teilen sich EIN Feld. Deshalb rechnet nur der Gastgeber das Spiel: die anderen schicken ihm
-// ihren Lenkwert ("steer", bei jeder Änderung), er schickt alle 5 Schritte die neuen Punkte ("tick").
+// ihren Lenkwert mit dem Schritt, ab dem er gilt ("steer", bei jeder Änderung), er schickt alle 5 Schritte die neuen Punkte ("tick").
 // Jeder Teilnehmer hat eine zufällige Sitzungs-ID – die geheime Spieler-ID wird nie gesendet.
 const Versus = (() => {
   const HELLO_MS = 2000;        // "ich bin da" an alle
@@ -156,8 +156,7 @@ const Versus = (() => {
 
   function onSteer(p) {
     if (!p || !match || match.ended || p.m !== match.id || match.host !== me.id) return;
-    if (![-1, 0, 1].includes(p.v)) return;
-    emit('steer', { id: String(p.id), v: p.v });
+    emit('steer', p); // geprüft wird in Game.receive()
   }
 
   /** Gastgeber: Spielstand an alle. Der letzte Stand (mit Platzierungen) geht sicherheitshalber dreimal raus. */
@@ -171,10 +170,10 @@ const Versus = (() => {
     }
   }
 
-  /** Mitspieler: Lenkwert (-1/0/1) an den Gastgeber. */
-  function sendSteer(v) {
+  /** Mitspieler: Lenkwert v (-1/0/1) und die offenen Eingaben (Game.takeInput) an den Gastgeber. */
+  function sendSteer(v, input) {
     if (!channel || !match || match.ended) return;
-    channel.send('steer', { m: match.id, id: me.id, v });
+    channel.send('steer', { m: match.id, id: me.id, v, ...input });
   }
 
   /** Runde ist vorbei (vom Spiel aufgerufen). */

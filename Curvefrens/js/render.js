@@ -60,6 +60,34 @@ const Render = (() => {
     });
   }
 
+  /** Vorausberechnetes Stück ab dem letzten bestätigten Punkt; bei den anderen blasser, weil nur geschätzt. */
+  function predicted(ctx, sn, s, isMe) {
+    const p = sn.pred, n = p.px.length;
+    ctx.strokeStyle = CURVE_COLORS[sn.color];
+    ctx.lineWidth = RULES.line * s;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.globalAlpha = isMe ? 1 : 0.5;
+    ctx.beginPath();
+    let open = false, lx = sn.x * s, ly = sn.y * s;
+    for (let k = 0; k < n; k++) {
+      const f = (k + 1) / n; // Abweichung zur Spitze hin verteilt, damit die Linie nicht abreißt
+      const x = (p.px[k] + p.ox * f) * s, y = (p.py[k] + p.oy * f) * s;
+      if (p.pg[k]) open = false;
+      else {
+        if (!open) { ctx.moveTo(lx, ly); open = true; }
+        ctx.lineTo(x, y);
+      }
+      lx = x; ly = y;
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  /** Wo der Kopf zu sehen ist. */
+  const headOf = sn => (sn.pred && sn.pred.px.length
+    ? [sn.pred.x + sn.pred.ox, sn.pred.y + sn.pred.oy] : [sn.x, sn.y]);
+
   function circle(ctx, x, y, r) {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -121,7 +149,9 @@ const Render = (() => {
     // der eigene Kopf zuletzt, damit er oben liegt
     const order = [...game.snakes].sort((a, b) => (a.id === opt.me) - (b.id === opt.me));
     for (const sn of order) {
-      const x = sn.x * s, y = sn.y * s, col = CURVE_COLORS[sn.color];
+      if (sn.pred) predicted(ctx, sn, s, sn.id === opt.me);
+      const [x, y] = headOf(sn).map(v => v * s);
+      const col = CURVE_COLORS[sn.color];
       if (sn.alive) {
         ctx.shadowColor = col;
         ctx.shadowBlur = 10;
@@ -145,7 +175,7 @@ const Render = (() => {
 
     const mine = opt.me && game.snakes.find(sn => sn.id === opt.me && sn.alive);
     if (mine && opt.label) {
-      const x = mine.x * s, y = mine.y * s;
+      const [x, y] = headOf(mine).map(v => v * s);
       const pulse = 0.5 + 0.5 * Math.sin(now / 150);
       ctx.strokeStyle = `rgba(255,255,255,${0.4 + 0.5 * pulse})`;
       ctx.lineWidth = 2;

@@ -1,5 +1,6 @@
 // Spiellogik ohne DOM. Läuft solo im Browser des Spielers und im Mehrspieler nur beim Gastgeber.
-// Die anderen bekommen die neuen Punkte paketweise (takeOutbox → applyState) und spielen sie gleichmäßig ab.
+// Die anderen bekommen die neuen Punkte paketweise (takeOutbox → applyState). Mitspieler rechnen alle Linien von
+// dort bis zur eigenen, vorauslaufenden Zeit weiter (predict.js); Zuschauer spielen die Pakete gleichmäßig ab.
 const CURVE_COLORS = ['#7bd389', '#e8577e', '#f4b942', '#4d8ef0', '#a77bf3', '#f08a4b', '#2ec4b6', '#e6dcf7'];
 const MAX_PLAYERS = 8;
 const STEP_MS = 20;        // ein Rechenschritt (50 je Sekunde)
@@ -34,13 +35,15 @@ function mulberry32(seed) {
 }
 
 const q10 = v => Math.round(v * 10);
+const isSteer = v => v === -1 || v === 0 || v === 1;
 
 class Game {
   /**
-   * @param {{players: {id: string, name?: string}[], seed: number, onEvent?: Function, remote?: boolean}} opts
-   * remote: Mitspieler/Zuschauer – rechnet nicht selbst, sondern spielt die Pakete des Gastgebers ab.
+   * @param {{players: {id: string, name?: string}[], seed: number, onEvent?: Function, remote?: boolean, me?: string}} opts
+   * remote: Mitspieler/Zuschauer – rechnet nicht selbst, sondern bekommt die Pakete des Gastgebers.
+   * me: eigene ID beim Mitspieler; schaltet die Vorausberechnung ein (ohne: Zuschauer).
    */
-  constructor({ players, seed = 1, onEvent = null, remote = false }) {
+  constructor({ players, seed = 1, onEvent = null, remote = false, me = null }) {
     this.players = players.slice(0, MAX_PLAYERS);
     this.solo = this.players.length === 1;
     this.remote = remote;
@@ -63,7 +66,16 @@ class Game {
 
     this.snakes = [];
     this.players.forEach((p, i) => this.snakes.push(this.spawn(p, i)));
-    if (!remote) {
+    // Mitspieler: vorausberechnete Linien (s.pred) bis zum Schritt ptick
+    this.me = remote ? this.snake(me) || null : null;
+    this.predicting = !!this.me;
+    this.ptick = 0;
+    if (this.predicting) {
+      this.clock = new LeadClock();
+      this.log = new InputLog();
+      this.rebuild();
+    }
+    if (!remote || this.predicting) {
       // Belegung des Feldes je Einheit: Schritt, in dem sie gemalt wurde, und von wem
       this.stamp = new Int32Array(this.w * this.h);
       this.owner = new Uint8Array(this.w * this.h);
@@ -86,6 +98,7 @@ class Game {
       x, y, a, steer: 0, alive: true, diedTick: null, dist: 0,
       gap: 0, nextGap: this.gapDelay(),
       px: [x], py: [y], pg: [1],   // Spur: Punkte und ob die Strecke zum Punkt eine Lücke ist
+      slot: new InputSlot(), pred: null,
     };
   }
 
@@ -103,11 +116,14 @@ class Game {
 
   /** Gespielte Zeit in ms. */
   get time() { return this.tick * STEP_MS; }
+  /** Zeit für die Anzeige (beim Mitspieler die vorausberechnete). */
+  get shownTime() { return (this.predicting ? Math.max(this.tick, this.ptick) : this.tick) * STEP_MS; }
 
   /** Tempo-Faktor (1 … maxSpeed), steigt mit der Zeit. */
-  get speedFactor() {
+  get speedFactor() { return this.factorAt(this.tick); }
+  factorAt(tick) {
     const every = this.solo ? RULES.speedEveryMs.solo : RULES.speedEveryMs.multi;
-    return Math.min(RULES.maxSpeed, 1 + RULES.speedUp * Math.floor(this.time / every));
+    return Math.min(RULES.maxSpeed, 1 + RULES.speedUp * Math.floor(tick * STEP_MS / every));
   }
 
   snake(id) { return this.snakes.find(s => s.id === id); }
@@ -116,6 +132,23 @@ class Game {
   setSteer(id, v) {
     const s = this.snake(id);
     if (s) s.steer = v < 0 ? -1 : v > 0 ? 1 : 0;
+  }
+
+  /** Gastgeber: Nachricht eines Mitspielers (Eingaben mit Schritt; ältere Fassungen schicken nur v). */
+  receive(id, msg) {
+    const s = this.snake(id);
+    if (!s || this.remote) return;
+    if (Array.isArray(msg.i)) s.slot.receive(msg, this.tick, this.time + this.acc, isSteer);
+    else if (isSteer(msg.v)) this.setSteer(id, msg.v);
+  }
+
+  /** Mitspieler: selbst lenken – wirkt sofort in der Vorhersage und beim Gastgeber im selben Schritt. */
+  steerMe(v) {
+    if (this.predicting && this.me.alive) this.log.add(this.ptick + 1, v);
+  }
+  /** Mitspieler: fällige Nachricht an den Gastgeber oder null. */
+  takeInput() {
+    return this.predicting && this.me.alive && this.status === 'playing' ? this.log.take(this.clock) : null;
   }
 
   /** Spieler entfernen (z. B. Verbindung weg). Nur Gastgeber. */
@@ -141,6 +174,7 @@ class Game {
 
   update(dt) {
     if (this.status !== 'playing') return;
+    if (this.predicting) { this.predict(dt); return; }
     if (this.remote) { this.playback(dt); return; }
     this.acc += dt;
     if (this.acc > STEP_MS * 15) this.acc = STEP_MS; // nach Hängern nicht alles nachholen
@@ -157,31 +191,37 @@ class Game {
     if (after > before) this.emit({ type: 'speed', factor: after });
   }
 
+  /** Weg je Schritt. */
+  stepLength(tick) { return RULES.speed * this.factorAt(tick) * STEP_MS / 1000; }
+
+  /** Eine Linie einen Schritt bewegen, Lücken weiterzählen (Gastgeber und Vorhersage). */
+  move(s, tick, gapDelay) {
+    const d = this.stepLength(tick);
+    s.a += s.steer * RULES.turn * this.factorAt(tick) * STEP_MS / 1000;
+    s.x += Math.cos(s.a) * d;
+    s.y += Math.sin(s.a) * d;
+    if (s.gap > 0) s.gap--;
+    else if (--s.nextGap <= 0) {
+      s.gap = Math.ceil(RULES.gapLength / d);
+      s.nextGap = gapDelay();
+    }
+  }
+
   step() {
     this.advanceTick();
-    const f = this.speedFactor;
-    const d = RULES.speed * f * STEP_MS / 1000;
-    const turn = RULES.turn * f * STEP_MS / 1000;
+    const d = this.stepLength(this.tick);
     const r = RULES.line / 2;
     const alive = this.snakes.filter(s => s.alive);
 
-    // 1. Bewegen, Lücken weiterzählen
+    // 1. Fällige Eingaben der Mitspieler, dann bewegen
     for (const s of alive) {
-      s.a += s.steer * turn;
-      s.x += Math.cos(s.a) * d;
-      s.y += Math.sin(s.a) * d;
+      for (let e; (e = s.slot.next(this.tick));) s.steer = e.v;
+      this.move(s, this.tick, () => this.gapDelay());
       s.dist += d;
-      if (s.gap > 0) s.gap--;
-      else if (--s.nextGap <= 0) {
-        s.gap = Math.ceil(RULES.gapLength / d);
-        s.nextGap = this.gapDelay();
-      }
     }
 
     // 2. Zusammenstöße gegen alles, was bis zum letzten Schritt gemalt wurde.
-    //    Die eigene Spur der letzten Schritte zählt nicht (darauf sitzt der Kopf gerade).
-    const ignore = Math.ceil((RULES.line * 2.5) / d) + 1;
-    const dead = new Set(alive.filter(s => this.hits(s, r, ignore)));
+    const dead = new Set(alive.filter(s => this.hits(s, r, this.tick)));
 
     // 3. Spuren eintragen und für die Mitspieler festhalten
     const rec = this.snakes.map(() => '');
@@ -201,8 +241,12 @@ class Game {
     this.flush();
   }
 
-  /** Stößt der Kopf an (Wand oder Spur)? Geprüft werden drei Punkte am vorderen Kopfrand. */
-  hits(s, r, ignore) {
+  /**
+   * Stößt der Kopf an (Wand oder Spur)? Geprüft werden drei Punkte am vorderen Kopfrand.
+   * Die eigene Spur der letzten Schritte zählt nicht (darauf sitzt der Kopf gerade).
+   */
+  hits(s, r, tick) {
+    const ignore = Math.ceil((RULES.line * 2.5) / this.stepLength(tick)) + 1;
     for (const da of [0, -0.7, 0.7]) {
       const x = s.x + Math.cos(s.a + da) * r;
       const y = s.y + Math.sin(s.a + da) * r;
@@ -210,7 +254,7 @@ class Game {
       const k = (y | 0) * this.w + (x | 0);
       const st = this.stamp[k];
       if (!st) continue;
-      if (this.owner[k] === s.color && st > this.tick - ignore) continue;
+      if (this.owner[k] === s.color && st > tick - ignore) continue;
       return true;
     }
     return false;
@@ -252,9 +296,14 @@ class Game {
    * Gastgeber: alle seit dem letzten Paket gerechneten Schritte.
    * s = Schritte durch ";" getrennt, darin je Spieler "x:y[:Flags]" (Zehntel-Einheiten), leer = nichts.
    * Flags: g = Lücke, d = ausgeschieden.
+   * h = je Spieler "Winkel:Lücke:nächste Lücke:Lenkwert:angewendete Eingabe:Vorlauf" für die Vorausberechnung.
    */
   takeOutbox() {
-    const msg = { q: ++this.seq, t: this.tick, s: this.outbox.join(';') };
+    const msg = {
+      q: ++this.seq, t: this.tick, s: this.outbox.join(';'),
+      h: this.snakes.map(s => (s.alive
+        ? `${Math.round(s.a * 1e4)}:${s.gap}:${s.nextGap}:${s.steer}:${s.slot.ack}:${s.slot.takeAhead()}` : '')).join(','),
+    };
     this.outbox = [];
     if (this.status === 'over') msg.p = this.snakes.map(s => this.places[s.id]);
     return msg;
@@ -268,6 +317,77 @@ class Game {
     this.lastSeq = q;
     if (st.s) this.queue.push(...st.s.split(';').slice(0, 500));
     if (Array.isArray(st.p)) this.pendingPlaces = st.p;
+    if (!this.predicting) return;
+    if (typeof st.h === 'string') this.confirm(st);
+    else { // Gastgeber mit älterer Fassung: nur abspielen
+      this.predicting = false;
+      for (const s of this.snakes) s.pred = null;
+    }
+  }
+
+  // ---------- Vorausberechnung (Mitspieler) ----------
+  /** Neuer Stand: bestätigte Punkte übernehmen und von dort neu bis ptick rechnen. */
+  confirm(st) {
+    while (this.queue.length) this.consume(this.queue.shift());
+    this.tick = Math.max(0, parseInt(st.t, 10) || 0);
+    const parts = st.h.split(',');
+    let ahead = null;
+    this.snakes.forEach((s, i) => {
+      if (!parts[i] || !s.alive) return;
+      const [a, gap, nextGap, steer, ack, ah] = parts[i].split(':');
+      s.a = (parseInt(a, 10) || 0) / 1e4;
+      s.gap = parseInt(gap, 10) || 0;
+      s.nextGap = parseInt(nextGap, 10) || 1;
+      s.steer = Math.sign(parseInt(steer, 10) || 0);
+      if (s !== this.me) return;
+      this.log.ack(parseInt(ack, 10) || 0);
+      if (ah) ahead = parseInt(ah, 10) || 0;
+    });
+    this.clock.packet(this.time, ahead);
+    this.clock.spectate = !this.me.alive;
+    this.rebuild();
+    if (this.pendingPlaces) this.finish(this.pendingPlaces);
+    this.flush();
+  }
+
+  /** Alle Linien ab dem bestätigten Stand bis ptick rechnen; der Unterschied zur bisherigen Anzeige klingt ab. */
+  rebuild() {
+    this.ptick = Math.max(this.ptick, this.tick);
+    for (const s of this.snakes) {
+      const old = s.pred;
+      s.pred = null;
+      if (!s.alive) continue;
+      const p = {
+        color: s.color, x: s.x, y: s.y, a: s.a, gap: s.gap, nextGap: s.nextGap, steer: s.steer,
+        stuck: false, px: [], py: [], pg: [], ox: 0, oy: 0,
+      };
+      for (let k = this.tick + 1; k <= this.ptick; k++) this.predictStep(s, p, k);
+      if (old) {
+        const ox = old.x + old.ox - p.x, oy = old.y + old.oy - p.y;
+        if (Math.hypot(ox, oy) < 60) { p.ox = ox; p.oy = oy; }
+      }
+      s.pred = p;
+    }
+  }
+
+  predictStep(s, p, tick) {
+    if (s === this.me) for (const e of this.log.pending) if (e.t <= tick) p.steer = e.v;
+    if (p.stuck) return;
+    const { x, y } = p;
+    this.move(p, tick, () => Infinity);
+    // Vor Wänden und bekannten Spuren anhalten; ob die Linie ausscheidet, entscheidet der Gastgeber
+    if (this.stamp && this.hits(p, RULES.line / 2, tick)) { p.stuck = true; p.x = x; p.y = y; return; }
+    p.px.push(p.x); p.py.push(p.y); p.pg.push(p.gap > 0 ? 1 : 0);
+  }
+
+  predict(dt) {
+    const target = Math.floor(this.clock.advance(dt) / STEP_MS);
+    while (this.ptick < target) {
+      this.ptick++;
+      for (const s of this.snakes) if (s.pred) this.predictStep(s, s.pred, this.ptick);
+    }
+    const keep = Math.exp(-dt / 80);
+    for (const s of this.snakes) if (s.pred) { s.pred.ox *= keep; s.pred.oy *= keep; }
   }
 
   playback(dt) {
@@ -302,12 +422,14 @@ class Game {
       s.dist += Math.hypot(x - s.x, y - s.y);
       s.x = x; s.y = y;
       s.px.push(x); s.py.push(y); s.pg.push(fl.includes('g') ? 1 : 0);
+      if (this.stamp && !fl) this.paint(s, RULES.line / 2);
       if (fl.includes('d')) this.die(s);
     });
   }
 
   finish(places) {
     this.status = 'over';
+    for (const s of this.snakes) s.pred = null;
     this.places = {};
     const n = this.snakes.length;
     this.snakes.forEach((s, i) => { this.places[s.id] = Math.max(1, Math.min(n, parseInt(places[i], 10) || n)); });
