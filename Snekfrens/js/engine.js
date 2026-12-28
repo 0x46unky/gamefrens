@@ -1,5 +1,6 @@
 // Spiellogik ohne DOM. Läuft beim Solo-Spiel im Browser des Spielers und im Mehrspieler
-// nur beim Gastgeber; die anderen bekommen den Stand per encode()/applyState().
+// nur beim Gastgeber; die anderen bekommen den Stand per encode()/applyState(). Mitspieler rechnen ihre eigene
+// Schlange von dort bis zur eigenen, vorauslaufenden Zeit weiter (predict.js).
 const DIRS = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };
 const OPPOSITE = { U: 'D', D: 'U', L: 'R', R: 'L' };
 const SNAKE_COLORS = ['#7bd389', '#e8577e', '#f4b942', '#4d8ef0', '#a77bf3', '#f08a4b', '#2ec4b6', '#e6dcf7'];
@@ -37,8 +38,11 @@ function mulberry32(seed) {
 }
 
 class Game {
-  /** @param {{players: {id: string, name?: string}[], seed: number, onEvent?: Function}} opts */
-  constructor({ players, seed = 1, onEvent = null }) {
+  /**
+   * @param {{players: {id: string, name?: string}[], seed: number, onEvent?: Function, me?: string}} opts
+   * me: eigene ID beim Mitspieler; schaltet die Vorausberechnung der eigenen Schlange ein.
+   */
+  constructor({ players, seed = 1, onEvent = null, me = null }) {
     this.players = players.slice(0, MAX_SNAKES);
     this.solo = this.players.length === 1;
     [this.w, this.h] = fieldSize(this.players.length);
@@ -58,6 +62,17 @@ class Game {
     this.snakes = this.players.map((p, i) => this.spawnSnake(p, i));
     this.fillMice();
     this.events = [];
+    // Mitspieler: eigene Schlange bis zum Schritt ptick vorausberechnet (this.me.view)
+    this.me = (me && this.snake(me)) || null;
+    this.predicting = !!this.me;
+    this.ptick = 0;
+    this.simAt = [0];          // Spielzeit (ms) am Ende jedes Schritts
+    this.eatenAhead = 0;       // schon gemeldete, noch nicht bestätigte Mäuse
+    if (this.predicting) {
+      this.clock = new LeadClock();
+      this.log = new InputLog();
+      this.rebuild();
+    }
   }
 
   spawnSnake(p, i) {
@@ -80,6 +95,7 @@ class Game {
     return {
       id: p.id, name: p.name || '', color: i, body, dir, queue: [], grow: 0,
       alive: true, eaten: 0, diedTick: null,
+      slot: new InputSlot(), view: null,
     };
   }
 
@@ -91,13 +107,14 @@ class Game {
   }
 
   /** Aktuelle Schrittdauer in ms. */
-  get interval() {
+  get interval() { return this.intervalAt(this.simTime); }
+  intervalAt(simTime) {
     if (this.solo) {
       const r = RULES.solo;
       return Math.max(r.minMs, r.startMs - (this.level - 1) * r.msPerLevel);
     }
     const r = RULES.multi;
-    return Math.max(r.minMs, r.startMs - Math.floor(this.simTime / r.speedEveryMs) * r.msPerStep);
+    return Math.max(r.minMs, r.startMs - Math.floor(simTime / r.speedEveryMs) * r.msPerStep);
   }
 
   snake(id) { return this.snakes.find(s => s.id === id); }
@@ -110,6 +127,90 @@ class Game {
     if (d === last || d === OPPOSITE[last]) return false;
     s.queue.push(d);
     return true;
+  }
+
+  /** Gastgeber: Nachricht eines Mitspielers (Richtungen mit Schritt; ältere Fassungen schicken nur d). */
+  receive(id, msg) {
+    const s = this.snake(id);
+    if (!s || this.predicting) return;
+    if (Array.isArray(msg.i)) s.slot.receive(msg, this.tick, this.simTime + this.acc, d => typeof d === 'string' && /^[UDLR]$/.test(d));
+    else if (typeof msg.d === 'string') this.turn(id, msg.d);
+  }
+
+  // ---------- Vorausberechnung (Mitspieler) ----------
+  /** Mitspieler: selbst abbiegen – wirkt im nächsten eigenen Schritt und beim Gastgeber im selben. */
+  turnMe(d) {
+    if (!this.predicting || !this.me.alive || !DIRS[d]) return false;
+    const open = this.log.pending.filter(e => e.t > this.ptick);
+    const last = open.length ? open[open.length - 1].v : this.me.view.dir;
+    if (open.length >= 3 || d === last || d === OPPOSITE[last]) return false;
+    this.log.add(this.ptick + 1 + open.length, d);
+    return true;
+  }
+  /** Mitspieler: fällige Nachricht an den Gastgeber oder null. */
+  takeInput() {
+    return this.predicting && this.me.alive && this.status === 'playing' ? this.log.take(this.clock) : null;
+  }
+
+  /** Spielzeit am Ende eines Schritts. */
+  stepTime(tick) {
+    const list = this.simAt;
+    while (list.length <= tick) list.push(list[list.length - 1] + this.intervalAt(list[list.length - 1]));
+    return list[tick];
+  }
+
+  /** Eigene Schlange vom bestätigten Stand bis ptick rechnen. */
+  rebuild() {
+    const s = this.me;
+    this.ptick = Math.max(this.ptick, this.tick);
+    s.view = null;
+    if (!s.alive) return;
+    s.view = { body: s.body.slice(), dir: s.dir, grow: s.grow, stuck: false, n: 0, eaten: new Set() };
+    for (let k = this.tick + 1; k <= this.ptick; k++) this.predictStep(k);
+    this.eatenAhead = Math.min(this.eatenAhead, s.view.eaten.size);
+  }
+
+  predictStep(tick) {
+    const v = this.me.view, { w, h } = this;
+    if (!v || v.stuck) return;
+    // je Schritt gilt eine Richtung, genau wie beim Gastgeber
+    for (const e of this.log.pending) {
+      if (e.t > tick) break;
+      if (e.n <= v.n) continue;
+      v.n = e.n;
+      if (e.v !== v.dir && e.v !== OPPOSITE[v.dir]) { v.dir = e.v; break; }
+    }
+    const [dx, dy] = DIRS[v.dir];
+    const x = wrap(v.body[0][0] + dx, w), y = wrap(v.body[0][1] + dy, h);
+    const body = v.grow > 0 ? v.body : v.body.slice(0, -1);
+    const at = c => c[0] === x && c[1] === y;
+    // Vor Hindernissen anhalten; ob man ausscheidet, entscheidet der Gastgeber. Die Schwanzenden der anderen
+    // sind bis dahin weitergerückt.
+    if (body.some(at) || this.snakes.some(s => s !== this.me && s.alive
+      && s.body.slice(0, Math.max(1, s.body.length - (tick - this.tick))).some(at))) { v.stuck = true; return; }
+    if (v.grow > 0) v.grow--;
+    v.body = [[x, y], ...body];
+    const key = x + ',' + y;
+    if (!v.eaten.has(key) && this.mice.some(m => m.x === x && m.y === y)) {
+      v.eaten.add(key);
+      v.grow += RULES.multi.grow;
+      if (v.eaten.size > this.eatenAhead) { this.eatenAhead++; this.emit({ type: 'eat', id: this.me.id }); }
+    }
+  }
+
+  predict(dt) {
+    const time = this.clock.advance(dt);
+    while (this.stepTime(this.ptick + 1) <= time) {
+      this.ptick++;
+      this.predictStep(this.ptick);
+    }
+    this.flush();
+  }
+
+  /** Mäuse für die Anzeige: ohne die, die man selbst gerade gefressen hat. */
+  get shownMice() {
+    const v = this.me && this.me.view;
+    return v && v.eaten.size ? this.mice.filter(m => !v.eaten.has(m.x + ',' + m.y)) : this.mice;
   }
 
   /** Spieler entfernen (z. B. Verbindung weg). */
@@ -131,6 +232,7 @@ class Game {
 
   update(dt) {
     if (this.status !== 'playing') return;
+    if (this.predicting) { this.predict(dt); return; }
     this.time += dt;
     this.acc += dt;
     if (this.acc > this.interval * 3) this.acc = this.interval; // nach Hängern nicht nachholen
@@ -148,6 +250,9 @@ class Game {
 
     // 1. Richtung übernehmen
     for (const s of alive) {
+      for (let e; (e = s.slot.next(this.tick));) {
+        if (e.v !== s.dir && e.v !== OPPOSITE[s.dir]) { s.dir = e.v; break; }
+      }
       while (s.queue.length) {
         const d = s.queue.shift();
         if (d !== s.dir && d !== OPPOSITE[s.dir]) { s.dir = d; break; }
@@ -251,7 +356,10 @@ class Game {
   }
 
   // ---------- Übertragung (Mehrspieler) ----------
-  /** Kompakter Stand: je Schlange "x,y,Kette,Mäuse,lebt,Richtung"; Kette = Richtungen vom Kopf zum Schwanz. */
+  /**
+   * Kompakter Stand: je Schlange "x,y,Kette,Mäuse,lebt,Richtung,Wachsen,angewendete Eingabe,Vorlauf";
+   * Kette = Richtungen vom Kopf zum Schwanz. Die letzten drei braucht die Vorausberechnung.
+   */
   encode() {
     const snakes = this.snakes.map(s => {
       let chain = '';
@@ -260,7 +368,7 @@ class Game {
         const dy = wrapStep(s.body[i][1] - s.body[i - 1][1], this.h);
         chain += dx > 0 ? 'R' : dx < 0 ? 'L' : dy > 0 ? 'D' : 'U';
       }
-      return `${s.body[0][0]},${s.body[0][1]},${chain},${s.eaten},${s.alive ? 1 : 0},${s.dir}`;
+      return `${s.body[0][0]},${s.body[0][1]},${chain},${s.eaten},${s.alive ? 1 : 0},${s.dir},${s.grow},${s.slot.ack},${s.slot.takeAhead()}`;
     });
     const state = {
       t: this.tick,
@@ -278,10 +386,13 @@ class Game {
     const { w, h } = this;
     const int = (v, lo, hi) => Math.max(lo, Math.min(hi, parseInt(v, 10) || 0));
     this.tick = int(st.t, 0, 1e9);
+    let own = null;
     st.s.slice(0, this.snakes.length).forEach((str, i) => {
       const s = this.snakes[i];
       if (typeof str !== 'string') return;
-      const [xs, ys, chain = '', eaten, alive, dir] = str.split(',');
+      const [xs, ys, chain = '', eaten, alive, dir, grow, ack, ahead] = str.split(',');
+      if (s === this.me) own = { ack, ahead };
+      s.grow = int(grow, 0, 1000);
       const nowAlive = alive === '1';
       if (nowAlive) {
         const body = [[int(xs, 0, w - 1), int(ys, 0, h - 1)]];
@@ -295,7 +406,10 @@ class Game {
         if (DIRS[dir]) s.dir = dir;
       }
       const n = int(eaten, 0, 10000);
-      if (n > s.eaten) this.emit({ type: 'eat', id: s.id });
+      if (n > s.eaten) {
+        if (s === this.me && this.eatenAhead > 0) this.eatenAhead--; // schon bei der Vorhersage gemeldet
+        else this.emit({ type: 'eat', id: s.id });
+      }
       s.eaten = n;
       if (s.alive && !nowAlive) this.die(s);
     });
@@ -306,7 +420,18 @@ class Game {
     const target = int(st.c, 1, MAX_SNAKES);
     if (target > this.miceTarget) this.emit({ type: 'mice', count: target });
     this.miceTarget = target;
+    if (this.predicting && own) {
+      if (own.ack === undefined) { // Gastgeber mit älterer Fassung: nur anzeigen
+        this.predicting = false;
+        this.me.view = null;
+      } else {
+        this.log.ack(int(own.ack, 0, 1e9));
+        this.clock.packet(this.stepTime(this.tick), own.ahead ? int(own.ahead, -5000, 5000) : null);
+        this.rebuild();
+      }
+    }
     if (Array.isArray(st.p)) {
+      if (this.me) this.me.view = null;
       this.status = 'over';
       this.places = {};
       this.snakes.forEach((s, i) => { this.places[s.id] = int(st.p[i], 1, this.snakes.length); });

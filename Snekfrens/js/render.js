@@ -143,7 +143,7 @@ const Render = (() => {
     const ctx = canvas._ctx;
     ctx.drawImage(canvas._bg, 0, 0, w, h);
 
-    for (const m of game.mice) mouse(ctx, m, s);
+    for (const m of game.shownMice) mouse(ctx, m, s);
 
     const now = opt.now || performance.now();
     for (const c of opt.corpses || []) {
@@ -154,12 +154,13 @@ const Render = (() => {
     // die eigene Schlange zuletzt, damit sie oben liegt
     const order = [...game.snakes].sort((a, b) => (a.id === opt.me) - (b.id === opt.me));
     for (const sn of order) {
-      if (sn.alive) snake(ctx, sn.body, sn.dir, s, SNAKE_COLORS[sn.color]);
+      const v = sn.view || sn; // eigene Schlange beim Mitspieler: vorausberechnet
+      if (sn.alive) snake(ctx, v.body, v.dir, s, SNAKE_COLORS[sn.color]);
     }
 
     const mine = opt.me && game.snakes.find(sn => sn.id === opt.me && sn.alive);
     if (mine && opt.label) {
-      const [x, y] = mine.body[0];
+      const [x, y] = (mine.view || mine).body[0];
       const pulse = 0.5 + 0.5 * Math.sin(now / 150);
       ctx.strokeStyle = `rgba(255,255,255,${0.4 + 0.5 * pulse})`;
       ctx.lineWidth = 2;

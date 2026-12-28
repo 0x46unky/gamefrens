@@ -1,6 +1,6 @@
 // Mehrspieler: Raum über Supabase Realtime, Lobby, Rundenstart.
 // Anders als bei Blockfrens teilen sich alle EIN Feld. Deshalb rechnet nur der Gastgeber das
-// Spiel: die anderen schicken ihm Richtungswünsche ("turn"), er schickt jedem Schritt den Stand ("tick").
+// Spiel: die anderen schicken ihm Richtungswünsche mit dem Schritt, ab dem sie gelten ("turn"), er schickt jedem Schritt den Stand ("tick").
 // Jeder Teilnehmer hat eine zufällige Sitzungs-ID – die geheime Spieler-ID wird nie gesendet.
 const Versus = (() => {
   const HELLO_MS = 2000;        // "ich bin da" an alle
@@ -156,8 +156,7 @@ const Versus = (() => {
 
   function onTurn(p) {
     if (!p || !match || match.ended || p.m !== match.id || match.host !== me.id) return;
-    if (typeof p.d !== 'string' || !/^[UDLR]$/.test(p.d)) return;
-    emit('turn', { id: String(p.id), d: p.d });
+    emit('turn', p); // geprüft wird in Game.receive()
   }
 
   /** Gastgeber: Spielstand an alle. Der letzte Stand (mit Platzierungen) geht sicherheitshalber dreimal raus. */
@@ -171,10 +170,10 @@ const Versus = (() => {
     }
   }
 
-  /** Mitspieler: Richtungswunsch an den Gastgeber. */
-  function sendTurn(d) {
+  /** Mitspieler: Richtungswunsch d und die offenen Eingaben (Game.takeInput) an den Gastgeber. */
+  function sendTurn(d, input) {
     if (!channel || !match || match.ended) return;
-    channel.send('turn', { m: match.id, id: me.id, d });
+    channel.send('turn', { m: match.id, id: me.id, d, ...input });
   }
 
   /** Runde ist vorbei (vom Spiel aufgerufen). */

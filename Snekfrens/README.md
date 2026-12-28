@@ -7,6 +7,7 @@ Spieler-Code wie bei Wrdfrens und Blockfrens.
 ## Lokal starten
 Im Gamefrens-Ordner (eine Ebene höher): `python -m http.server 8000` und http://localhost:8000/Snekfrens/ öffnen
 (direkt per `file://` funktionieren Bestenliste und Mehrspieler nicht zuverlässig).
+Test: `node test/net.test.js` (Mehrspieler mit Laufzeit und Schwankung).
 
 ## Einrichtung
 1. `supabase/schema.sql` einmal im Supabase-Dashboard (SQL Editor) ausführen –

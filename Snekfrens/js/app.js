@@ -1,6 +1,6 @@
 // Oberfläche: verbindet Spiel, Zeichnen, Eingabe, Bestenliste und Mehrspieler.
 (() => {
-  const APP_VERSION = 12; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 13; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const LANG_KEY = 'snek.lang';
   const GUEST_NAME_KEY = 'snek.guestName';
   const LOCAL_KEY = 'snek.local';       // + .<spieler|guest>: { best, games, vsWins }
@@ -417,9 +417,10 @@
     corpses = [];
     myId = Versus.me.id;
     hosting = match.host === myId;
-    game = new Game({ players: match.players, seed: match.seed, onEvent });
+    game = new Game({ players: match.players, seed: match.seed, onEvent, me: hosting || match.spectator ? null : myId });
     mode = match.spectator ? 'watch' : 'countdown';
-    countdown = Versus.COUNTDOWN_MS;
+    // Mitspieler laufen dem Gastgeber etwas voraus (Vorausberechnung)
+    countdown = Versus.COUNTDOWN_MS - (game.predicting ? LeadClock.START_LEAD : 0);
     lastCount = 0;
     showOverlay(null);
     banner('');
@@ -431,14 +432,20 @@
 
   Versus.on('tick', state => {
     if (!game || hosting || game.status !== 'playing') return;
-    if ((state.t | 0) <= game.tick) return; // doppelt oder veraltet
+    if ((state.t | 0) <= game.tick && !state.p) return; // doppelt oder veraltet
     game.applyState(state);
     renderPlayers();
   });
 
-  Versus.on('turn', ({ id, d }) => {
-    if (hosting && game) game.turn(id, d);
+  Versus.on('turn', msg => {
+    if (hosting && game) game.receive(String(msg.id), msg);
   });
+
+  /** Mitspieler: offene Eingaben an den Gastgeber, falls welche fällig sind. */
+  function sendInput(d) {
+    const msg = game && game.takeInput();
+    if (msg) Versus.sendTurn(d, msg);
+  }
 
   Versus.on('gone', id => {
     if (hosting && game) game.kill(id);
@@ -468,8 +475,9 @@
       }
     }
     if (game && game.status === 'playing'
-        && (mode === 'solo' || (hosting && countdown <= 0 && (mode === 'vs' || mode === 'vsDead')))) {
+        && (mode === 'solo' || ((hosting || game.predicting) && countdown <= 0 && (mode === 'vs' || mode === 'vsDead')))) {
       game.update(dt);
+      if (game.predicting) sendInput();
     }
   });
 
@@ -484,8 +492,8 @@
       if (mode === 'solo' || hosting) {
         if (game.turn(myId, d)) Sound.play.turn();
       } else if (mode === 'vs' || mode === 'countdown') {
-        Versus.sendTurn(d);
-        Sound.play.turn();
+        if (!game.predicting) { Versus.sendTurn(d); Sound.play.turn(); }
+        else if (game.turnMe(d)) { sendInput(d); Sound.play.turn(); }
       }
     },
     pause: () => togglePause(),

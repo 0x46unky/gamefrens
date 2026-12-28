@@ -42,6 +42,13 @@ und ohne Fremdbibliotheken, Supabase als Backend (nur über RPC-Funktionen), Deu
 5. Mitspieler weg (7 s ohne Lebenszeichen) → seine Schlange scheidet aus.
    Gastgeber weg oder 4 s kein Stand → Runde abgebrochen, zurück zur Lobby.
 
+Vorausberechnung (`js/predict.js`, gleiche Datei in Curvefrens, Snekfrens und Spacefrens): Der Mitspieler läuft dem
+Gastgeber um die Laufzeit voraus und schickt jede Eingabe als `i: [[Nummer, Schritt, Wert], …]` (alle noch offenen) mit
+seiner Uhr `c`. Der Gastgeber wendet sie genau in diesem Schritt an und meldet die letzte angewendete Nummer und den
+gemessenen Vorlauf zurück; danach regelt der Mitspieler seinen Vorlauf (Ziel: 50 ms zu früh). Bei jedem Stand
+wird die eigene Schlange neu ab dem bestätigten Stand gerechnet; vor Hindernissen hält die Vorhersage an, ausscheiden lässt
+nur der Gastgeber. Die anderen Schlangen erscheinen im bestätigten Stand (etwa ein Schritt zurück).
+
 ## Phasen
 ### Phase 1 – Spiel und Mehrspieler ✅ (Logik und Darstellung lokal getestet)
 - Solo, Bestenliste Solo/Mehrspieler, Mehrspieler-Räume, Revanche, Zuschauer, eigene Töne
@@ -52,13 +59,13 @@ und ohne Fremdbibliotheken, Supabase als Backend (nur über RPC-Funktionen), Deu
 - ⬜ Mehrspieler mit mehreren echten Geräten testen (Verzögerung, Abbrüche)
 
 ### Phase 2 – Feinschliff
-- ⬜ Eigene Schlange beim Mitspieler sofort vorausberechnen (fühlt sich bei Verzögerung direkter an)
+- ✅ Eigene Schlange beim Mitspieler sofort vorausberechnen (v13); Node-Test `test/net.test.js` mit 20–200 ms Laufzeit, Browser-Test mit zwei Fenstern über Supabase Realtime
 - ⬜ Weiche Bewegung (Zwischenbilder zwischen den Schritten)
 - ✅ Veröffentlicht auf GitHub Pages: https://0x46unky.github.io/gamefrens/Snekfrens/
 
 ## Offene Punkte / Risiken
-- **Verzögerung**: Mitspieler lenken mit einer Netz-Laufzeit Verzögerung (meist 50–150 ms ≈ ein Schritt);
-  der Gastgeber hat keine. Für Freunde in Ordnung; sonst Phase 2.
+- **Verzögerung**: Eigene Eingaben wirken seit v13 sofort. Bei stark schwankender Leitung (über ~80 ms) kommen einzelne
+  Eingaben zu spät an; dann springt die eigene Figur kurz auf den Stand des Gastgebers.
 - **Realtime-Kontingent**: Pro Schritt geht ein Stand an alle (~8–12/s). Im Free-Tier zählt Supabase
   Nachrichten je Empfänger: Eine 8er-Runde von 3 Minuten sind etwa 13 000 Nachrichten
   (Kontingent: 2 Mio./Monat, 100/s). Mehrere große Runden gleichzeitig können die 100/s erreichen.
@@ -77,6 +84,7 @@ js/render.js        Zeichnen (Canvas)
 js/input.js         Tastatur, Wischen, Touch-Tasten
 js/online.js        Spieler + Bestenliste (Supabase RPC)
 js/sound.js         Töne per WebAudio
+js/predict.js       Vorausberechnung beim Mitspieler: Uhr mit Vorlauf, Eingaben mit Schritt
 js/realtime.js      Minimaler Supabase-Realtime-Client (WebSocket, Broadcast) – wie Blockfrens
 js/versus.js        Räume, Lobby, Gastgeber/Mitspieler-Nachrichten
 js/app.js           Verbindet alles
