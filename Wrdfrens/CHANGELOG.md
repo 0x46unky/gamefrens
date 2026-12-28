@@ -5,6 +5,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Wrdfrens vN“)
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v25** | Wortquellen und Lizenzen stehen jetzt auch im Spiel (unten auf der Seite aufklappbar), nicht nur im README | – |
 | **v24** | Statistik in der Kopfzeile auf dem Handy wieder etwas größer | – |
 | **v23** | Kopfzeile zeigt auch die aktuelle Serie (neben der längsten); Statistik auf dem Handy kleiner, damit sie in eine Zeile passt | – |
 | **v22** | Spieler-Knopf am Handy hochkant nur als Symbol 👤 (der Name steht im Spieler-Fenster). Texte im Spieler-Fenster in allen Spielen gleich: der Spieler-Code gilt in allen Gamefrens-Spielen | – |

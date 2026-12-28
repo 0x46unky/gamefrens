@@ -215,6 +215,10 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 1rem 0; }
 .privacy { font-size: .75rem; color: var(--muted); margin: 0 0 .8rem; line-height: 1.4; }
 
 .source-info { font-size: .75rem; color: var(--muted); margin: 0; text-align: center; }
+.credits { max-width: 30rem; line-height: 1.4; }
+.credits summary { cursor: pointer; }
+.credits p { margin: .4rem 0 0; }
+.credits a { color: inherit; }
 
 @media (max-width: 480px) {
   .topbar { padding: .45rem 1rem; row-gap: .75rem; }
