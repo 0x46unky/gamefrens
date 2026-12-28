@@ -23,6 +23,6 @@ assert.deepEqual(Bench.score(ms(1)), { single: 1000, multi: 4000, total: 2000, i
 assert.equal(Bench.score(ms(0.5)).single, 2000, 'halbe Zeit = doppelte Punkte');
 assert.equal(Bench.typical([90, 10, 11, 12, 300]), 11, 'Ausreißer zählen nicht');
 assert.equal(Bench.combined([{ times: [1, 1], total: 100 }, { times: [1, 1], total: 100 }]), 25, 'zwei Kerne, je 2 in 100 ms');
-assert.equal(Bench.noisy([[10, 10.5], [20, 19]]), false);
-assert.equal(Bench.noisy([[10, 15], [20, 26]]), true, 'starke Schwankung');
+assert.equal(Bench.spread([[10, 10], [20, 20]]), 0);
+assert.equal(Bench.spread([[10, 15], [30, 20]]), 50, 'Schwankung in Prozent, Reihenfolge egal');
 console.log('bestanden');

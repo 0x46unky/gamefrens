@@ -1,6 +1,6 @@
 // Verbindet alles: Start, Fortschritt, Ergebnis, letzte Läufe, Spieler und Bestenliste.
 (() => {
-  const APP_VERSION = 2;               // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 3;               // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const LANG_KEY = 'frens.lang', HISTORY_KEY = 'bench.history', BEST_KEY = 'bench.best', LABEL_KEY = 'bench.label';
   const $ = id => document.getElementById(id);
 
@@ -49,7 +49,10 @@
     for (const k of ['single', 'multi', 'int', 'float']) $('res-' + k).textContent = num(result[k]);
     $('res-multi-label').textContent = t('multiN', { n: result.threads });
     $('res-best').textContent = newBest ? t('bestNew') : t('bestOld', { n: num(best()) });
-    $('res-noisy').classList.toggle('hidden', !result.noisy);
+    // Handys wechseln ständig Takt und Kern, da ist mehr Schwankung normal
+    const phone = result.device === 'mobile';
+    $('res-noisy').classList.toggle('hidden', result.spread <= (phone ? 30 : 12));
+    $('res-noisy').textContent = t(phone ? 'noisyPhone' : 'noisyPc', { n: result.spread });
     $('form-submit').classList.toggle('hidden', !player || result.sent === true);
     $('submit-status').textContent = status ? t(status[0], status[1]) : player ? '' : t('needPlayer');
   }

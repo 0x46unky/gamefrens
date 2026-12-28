@@ -3,8 +3,8 @@ const Bench = (() => {
   const T = typeof Tests !== 'undefined' ? Tests : require('./tests.js');
   const WARM = 250, WINDOW = 1000, MIN_RUNS = 3, PAUSE = 120;
   // Ein Kern: alle Aufgaben zweimal mit Abstand, der bessere Durchgang zählt. Belegt ein anderes Programm gerade denselben
-  // Kern, trifft das sonst eine ganze Aufgabe. Weichen die Durchgänge stark ab, gilt die Messung als unruhig.
-  const PASSES = 2, PASS_WINDOW = 600, NOISY = 1.12;
+  // Kern, trifft das sonst eine ganze Aufgabe.
+  const PASSES = 2, PASS_WINDOW = 600;
 
   /** Zeit je Durchgang (ms) aus den Einzelzeiten: unteres Viertel, damit kurze Störungen durch andere Programme nicht zählen. */
   function typical(times) {
@@ -17,8 +17,8 @@ const Bench = (() => {
   }
   /** Referenz = 1000 Punkte; halbe Zeit = doppelte Punkte. */
   const points = (test, ms) => test.ref / ms * 1000;
-  /** Unruhig: im Mittel über alle Aufgaben liegen die beiden Durchgänge weiter als 12 % auseinander. pairs: [[ms, ms], …] */
-  const noisy = pairs => mean(pairs.map(p => Math.max(...p) / Math.min(...p))) > NOISY;
+  /** Schwankung: um wie viel Prozent die beiden Durchgänge im Mittel über alle Aufgaben auseinanderliegen. pairs: [[ms, ms], …] */
+  const spread = pairs => Math.round((mean(pairs.map(p => Math.max(...p) / Math.min(...p))) - 1) * 100);
   /** Geometrisches Mittel: jede Aufgabe zählt gleich viel, egal wie lang sie dauert. */
   const mean = list => Math.exp(list.reduce((s, x) => s + Math.log(x), 0) / list.length);
 
@@ -69,13 +69,13 @@ const Bench = (() => {
           onStep({ id: test.id, mode, state: 'done', ms: t, points: points(test, t), step: ++step, steps });
         }
       }
-      return { ms, threads, rev: T.REV, noisy: noisy(Object.values(tries)), ...score(ms) };
+      return { ms, threads, rev: T.REV, spread: spread(Object.values(tries)), ...score(ms) };
     }
 
     const done = Promise.race([all(), stopped]).finally(() => workers.forEach(w => w.terminate()));
     return { done, cancel: reason => fail(new Error(reason)) };
   }
 
-  return { start, score, points, typical, combined, mean, noisy };
+  return { start, score, points, typical, combined, mean, spread };
 })();
 if (typeof module !== 'undefined') module.exports = Bench;
