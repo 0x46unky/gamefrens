@@ -71,6 +71,9 @@ const Board = (() => {
     return view.pick(state, (e.clientX - r.left) * k, (e.clientY - r.top) * k);
   };
   const setHover = h => { if (h !== hover) { hover = h; redraw(); } };
+  // Was gezeigt wird (target), ist nicht immer schon ein Zug: Spiele mit Auswahl haben press und release.
+  const press = target => { if (view.press && canMove()) { view.press(state, target); redraw(); } };
+  const release = target => { if (canMove()) { commit(view.release ? view.release(state, target) : target); redraw(); } };
   const commit = m => { if (m !== null && canMove() && Games[view.id].legal(state, m)) onMove(m); };
 
   // Drücken zeigt den Zug, Schieben ändert ihn, Loslassen führt ihn aus, neben dem Brett loslassen bricht ab
@@ -78,7 +81,9 @@ const Board = (() => {
     if (!view || e.button) return;
     pressed = canMove();
     canvas.setPointerCapture(e.pointerId);
-    setHover(pick(e));
+    const target = pick(e);
+    setHover(target);
+    if (pressed) press(target);
   });
   canvas.addEventListener('pointermove', e => { if (view && (pressed || e.pointerType === 'mouse')) setHover(pick(e)); });
   canvas.addEventListener('pointerup', e => {
@@ -86,15 +91,15 @@ const Board = (() => {
     const m = pick(e), go = pressed;
     pressed = false;
     if (e.pointerType !== 'mouse') setHover(null);
-    if (go) commit(m);
+    if (go) release(m);
   });
   canvas.addEventListener('pointercancel', () => { pressed = false; setHover(null); });
   canvas.addEventListener('pointerleave', () => { if (!pressed) setHover(null); });
   document.addEventListener('keydown', e => {
     if (!view || !state || !canMove() || e.ctrlKey || e.altKey || e.metaKey) return;
     if (document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
-    if ((e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') && e.target.tagName !== 'BUTTON') {
-      if (hover !== null && !e.repeat) { commit(hover); e.preventDefault(); }
+    if ((e.key === 'Enter' || e.key === ' ' || (e.key === 'ArrowDown' && !view.release)) && e.target.tagName !== 'BUTTON') {
+      if (hover !== null && !e.repeat) { const at = hover; press(at); release(at); e.preventDefault(); }
       return;
     }
     const h = view.key(state, hover, e.key);
