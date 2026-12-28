@@ -5,6 +5,7 @@ und im Namen zugehöriger SQL-Dateien (`supabase/vN_….sql`).
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v6** | Mehrspieler: Drehen und Schub wirken beim Mitspieler sofort (vorher erst nach Laufzeit plus ~100 ms Puffer). Schiff, eigene Schüsse und Brocken werden mit denselben Regeln und demselben Zufall vorausberechnet, Treffer sind sofort zu sehen. Behoben: Endet die Runde durch Verbindungsabbruch des letzten Mitfliegers, bekommen alle das Ergebnis | – |
 | **v5** | Spieler-Knopf am Handy hochkant nur als Symbol 👤 (der Name steht im Spieler-Fenster). Texte im Spieler-Fenster in allen Spielen gleich: der Spieler-Code gilt in allen Gamefrens-Spielen | – |
 | **v4** | Ein Spielerprofil für ganz Gamefrens: alle Spiele lesen und schreiben denselben Eintrag im Browser. Anmelden, Abmelden und Spielerwechsel gelten sofort in allen Spielen; bestehende Profile werden beim ersten Öffnen automatisch übernommen | – |
 | **v3** | Spielerprofil aus allen Gamefrens-Spielen wird übernommen (auch aus Turbofrens und Ballerfrens): wer in einem Spiel einen Spielernamen hat, ist überall angemeldet | – |

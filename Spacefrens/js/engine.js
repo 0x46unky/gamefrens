@@ -1,7 +1,9 @@
 // Spiellogik ohne DOM. Läuft solo im Browser des Spielers und im Mehrspieler nur beim Gastgeber.
-// Die anderen bekommen alle 5 Schritte einen Stand (takeOutbox → applyState) und spielen ihn mit etwa
-// einem Paket Abstand gleichmäßig ab: Schiffe werden zwischen zwei Ständen verschoben, Brocken und
-// Geschosse fliegen geradeaus und werden aus Ort und Geschwindigkeit berechnet.
+// Die anderen bekommen alle 5 Schritte einen Stand (takeOutbox → applyState).
+// Mitspieler rechnen das ganze Spiel von dort mit denselben Regeln bis zur eigenen, vorauslaufenden Zeit weiter
+// (predict.js) – mit gleichem Zufall, deshalb zerfallen auch Brocken schon richtig.
+// Zuschauer spielen die Stände mit etwa einem Paket Abstand gleichmäßig ab: Schiffe werden zwischen zwei Ständen
+// verschoben, Brocken und Geschosse fliegen geradeaus und werden aus Ort und Geschwindigkeit berechnet.
 const SHIP_COLORS = ['#7bd389', '#e8577e', '#f4b942', '#4d8ef0', '#a77bf3', '#f08a4b', '#2ec4b6', '#e6dcf7'];
 const MAX_PLAYERS = 8;
 const STEP_MS = 20;        // ein Rechenschritt (50 je Sekunde)
@@ -40,12 +42,15 @@ const RULES = {
 /** Zufallszahlen mit Seed (mulberry32). */
 function mulberry32(seed) {
   let a = seed >>> 0;
-  return () => {
+  const next = () => {
     a = (a + 0x6D2B79F5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  next.get = () => a;            // Stand lesen/setzen (für die Vorausberechnung)
+  next.set = v => { a = v | 0; };
+  return next;
 }
 
 const q10 = v => Math.round(v * 10);
@@ -53,14 +58,16 @@ const wrap = (v, m) => ((v % m) + m) % m;
 /** Kürzester Abstand auf einem Ring der Länge m. */
 const dwrap = (d, m) => d - m * Math.round(d / m);
 const normAngle = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
+const isInput = v => Number.isInteger(v) && v >= 0 && v <= 5;
 const EVENT_TYPES = new Set(['boom', 'crash', 'wave', 'life', 'out']);
 
 class Game {
   /**
-   * @param {{players: {id: string, name?: string}[], seed: number, onEvent?: Function, remote?: boolean}} opts
-   * remote: Mitspieler/Zuschauer – rechnet nicht selbst, sondern spielt die Stände des Gastgebers ab.
+   * @param {{players: {id: string, name?: string}[], seed: number, onEvent?: Function, remote?: boolean, me?: string}} opts
+   * remote: Mitspieler/Zuschauer – der Gastgeber entscheidet, von ihm kommen die Stände.
+   * me: eigene ID beim Mitspieler; schaltet die Vorausberechnung ein (ohne: Zuschauer).
    */
-  constructor({ players, seed = 1, onEvent = null, remote = false }) {
+  constructor({ players, seed = 1, onEvent = null, remote = false, me = null }) {
     this.players = players.slice(0, MAX_PLAYERS);
     this.solo = this.players.length === 1;
     this.remote = remote;
@@ -89,6 +96,16 @@ class Game {
     this.goneAt = new Map();
 
     this.ships = this.players.map((p, i) => this.spawnShip(p, i));
+    // Mitspieler mit Vorausberechnung: letzter bestätigter Schritt, schon gezeigte Ereignisse
+    this.me = remote ? this.ship(me) || null : null;
+    this.predicting = !!this.me;
+    this.baseTick = 0;
+    this.shown = new Map();
+    this.bornAt = new Map();   // Geschoss → Schritt des Abschusses
+    if (this.predicting) {
+      this.clock = new LeadClock();
+      this.inputs = new InputLog();
+    }
     // Die erste Welle entsteht bei allen gleich (gleicher Seed) – so sieht man sie schon im Countdown.
     this.startWave();
   }
@@ -108,6 +125,7 @@ class Game {
       lives: RULES.lives, score: 0, nextLife: RULES.extraLifeEvery,
       dead: false, out: false, outTick: null, respawnAt: 0,
       shieldUntil: RULES.shieldSteps, fireCd: RULES.fireEvery,
+      slot: new InputSlot(), ox: 0, oy: 0, oa: 0,   // ox, oy, oa: abklingende Abweichung der Anzeige
     };
   }
 
@@ -118,10 +136,26 @@ class Game {
     for (const e of list) this.onEvent(e);
   }
 
-  /** Ereignis für die eigene Anzeige und für die Mitspieler. */
-  fx(type, x, y, arg) {
+  /** Ereignis für die eigene Anzeige und für die Mitspieler. id: Nummer des Brockens (bei boom). */
+  fx(type, x, y, arg, id = 0) {
+    if (this.predicting) {
+      // vorhergesagt: nur, was man sofort sehen soll; der Rest kommt mit der Bestätigung
+      if ((type === 'boom' || type === 'crash') && this.firstShown(type, this.tick, arg, id)) this.emit({ type, x, y, arg });
+      return;
+    }
     this.emit({ type, x, y, arg });
-    this.log.push(`${this.tick}:${type}:${Math.round(x)}:${Math.round(y)}:${arg}`);
+    this.log.push(`${this.tick}:${type}:${Math.round(x)}:${Math.round(y)}:${arg}` + (id ? ':' + id : ''));
+  }
+
+  /** Mitspieler: Ereignis noch nicht gezeigt? (vorhergesagt und bestätigt darf es nur einmal erscheinen) */
+  firstShown(type, tick, arg, id) {
+    if (type !== 'boom' && type !== 'crash') return true;
+    const key = type + (type === 'boom' ? id : arg);
+    const last = this.shown.get(key);
+    if (last !== undefined && Math.abs(tick - last) < 40) return false;
+    this.shown.set(key, tick);
+    if (this.shown.size > 500) for (const [k, t] of this.shown) if (t < tick - 100) this.shown.delete(k);
+    return true;
   }
 
   /** Gespielte Zeit in ms. */
@@ -149,6 +183,23 @@ class Game {
     s.thrust = code >= 3;
   }
 
+  /** Gastgeber: Nachricht eines Mitspielers (Eingaben mit Schritt; ältere Fassungen schicken nur v). */
+  receive(id, msg) {
+    const s = this.ship(id);
+    if (!s || this.remote) return;
+    if (Array.isArray(msg.i)) s.slot.receive(msg, this.tick, this.time + this.acc, isInput);
+    else this.setInput(id, msg.v);
+  }
+
+  /** Mitspieler: selbst steuern – wirkt sofort in der Vorhersage und beim Gastgeber im selben Schritt. */
+  steerMe(code) {
+    if (this.predicting && !this.me.out && isInput(code)) this.inputs.add(this.tick + 1, code);
+  }
+  /** Mitspieler: fällige Nachricht an den Gastgeber oder null. */
+  takeInput() {
+    return this.predicting && !this.me.out && this.status === 'playing' ? this.inputs.take(this.clock) : null;
+  }
+
   /** Spieler entfernen (z. B. Verbindung weg). Nur Gastgeber. */
   kill(id) {
     const s = this.ship(id);
@@ -159,12 +210,13 @@ class Game {
     s.outTick = this.tick;
     this.fx('out', s.x, s.y, s.color);
     this.checkEnd();
-    if (this.status === 'over') this.emit({ type: 'over' });
+    if (this.status === 'over') { this.emit({ type: 'step' }); this.emit({ type: 'over' }); }
     this.flush();
   }
 
   update(dt) {
     if (this.status !== 'playing') return;
+    if (this.predicting) { this.predict(dt); return; }
     if (this.remote) { this.playback(dt); return; }
     this.acc += dt;
     if (this.acc > STEP_MS * 15) this.acc = STEP_MS; // nach Hängern nicht alles nachholen
@@ -206,6 +258,8 @@ class Game {
   }
 
   fire(s) {
+    // Wohin die anderen beim Vorausrechnen zielen, ist unsicher: ihre Schüsse erst zeigen, wenn sie bestätigt sind
+    if (this.predicting && s !== this.me) { this.nextId++; return; }
     const c = Math.cos(s.a), sn = Math.sin(s.a);
     this.bullets.push({
       id: this.nextId++,
@@ -216,10 +270,26 @@ class Game {
   }
 
   step() {
+    this.simulate();
+    this.checkEnd();
+    this.emit({ type: 'step' });
+    if (this.status === 'over') this.emit({ type: 'over' });
+    this.flush();
+  }
+
+  /** Ein Rechenschritt (Gastgeber, solo und Vorausberechnung). */
+  simulate() {
     this.tick++;
     const { w, h } = this;
     const dt = STEP_S;
     const drag = Math.exp(-RULES.drag * dt);
+
+    // 0. Eingaben, die ab diesem Schritt gelten
+    if (this.predicting) {
+      for (const e of this.inputs.pending) if (e.t <= this.tick) this.setInput(this.me.id, e.v);
+    } else {
+      for (const s of this.ships) for (let e; (e = s.slot.next(this.tick));) this.setInput(s.id, e.v);
+    }
 
     // 1. Schiffe bewegen, Dauerfeuer
     for (const s of this.ships) {
@@ -281,6 +351,7 @@ class Game {
     // 4. Zusammenstoß: Schiff gegen Brocken (nicht während des Schutzschilds)
     for (const s of this.ships) {
       if (s.out || s.dead || this.tick < s.shieldUntil) continue;
+      if (this.predicting && s !== this.me) continue; // ob andere getroffen sind, meldet der Gastgeber
       for (const r of this.rocks) {
         const rr = r.r + RULES.shipR * 0.7;
         if (this.dist2(s.x, s.y, r.x, r.y) < rr * rr) {
@@ -297,11 +368,6 @@ class Game {
       if (!this.waveAt) this.waveAt = this.tick + RULES.waveDelaySteps;
       else if (this.tick >= this.waveAt) { this.waveAt = 0; this.startWave(); }
     }
-
-    this.checkEnd();
-    this.emit({ type: 'step' });
-    if (this.status === 'over') this.emit({ type: 'over' });
-    this.flush();
   }
 
   /** Punkte gutschreiben, alle 10 000 Punkte ein Extraleben. */
@@ -321,7 +387,7 @@ class Game {
   breakRock(r) {
     this.rocks = this.rocks.filter(o => o !== r);
     this.gone.push([r.id, this.tick]);
-    this.fx('boom', r.x, r.y, r.size);
+    this.fx('boom', r.x, r.y, r.size, r.id);
     if (r.size === 0) return;
     const dir = Math.atan2(r.vy, r.vx);
     for (const side of [-1, 1]) {
@@ -385,6 +451,8 @@ class Game {
    * s Schiffe (je Spieler "x:y:Winkel:Punkte:Leben[:Flags]", Flags d getroffen, o raus, i Schild, f Schub),
    * r Brocken / b Geschosse ("id:x:y:vx:vy:Größe|Farbe[:geboren]"), x entfernt ("id:Schritt"),
    * e Ereignisse ("Schritt:Art:x:y:Wert"), w Welle; im letzten Stand p die Plätze.
+   * h für die Vorausberechnung: Zufallsstand, nächste id, nächste Welle und je Schiff
+   * "vx:vy:Winkel:Eingabe:Feuerpause:Schild bis:zurück ab:angewendete Eingabe:Vorlauf".
    * Orte in Zehntel-Einheiten, Winkel in Hundertstel, Geschwindigkeit in Einheiten/s, ids zur Basis 36.
    */
   takeOutbox() {
@@ -403,6 +471,8 @@ class Game {
       b: this.bullets.map(o => body(o, o.c)).join(','),
       x: this.gone.map(([id, tk]) => id.toString(36) + ':' + tk).join(','),
       e: this.log.join(','),
+      h: [this.rng.get(), this.nextId, this.waveAt, ...this.ships.map(s => [q10(s.vx), q10(s.vy), Math.round(s.a * 1e4),
+        s.input, s.fireCd, s.shieldUntil, s.respawnAt, s.slot.ack, s.slot.takeAhead()].join(':'))].join(','),
     };
     this.log = [];
     this.gone = [];
@@ -415,12 +485,20 @@ class Game {
   applyState(st) {
     if (!st || typeof st.s !== 'string' || this.status !== 'playing') return;
     const snap = this.parse(st);
+    if (this.predicting) {
+      if (typeof st.h === 'string') { this.confirm(snap, st.h.split(',')); return; }
+      this.predicting = false; // Gastgeber mit älterer Fassung: nur abspielen
+      for (const s of this.ships) s.ox = s.oy = s.oa = 0;
+    }
     if (!this.buffering && snap.t <= this.rt) return; // zu spät, schon abgespielt
     // nach Schritt einsortieren (falls ein Paket ein anderes überholt hat); doppelte verwerfen
     const snaps = this.snaps;
     let i = snaps.length;
     while (i > 0 && snaps[i - 1].t > snap.t) i--;
-    if (i > 0 && snaps[i - 1].t === snap.t) return;
+    if (i > 0 && snaps[i - 1].t === snap.t) {
+      if (snap.places) snaps[i - 1].places = snap.places; // Ende ohne neuen Schritt (letzter Gegner weg)
+      return;
+    }
     snaps.splice(i, 0, snap);
     for (const [id, tk] of snap.gone) this.goneAt.set(id, tk);
     if (this.goneAt.size > 4000) this.goneAt.clear();
@@ -453,9 +531,9 @@ class Game {
     };
     const events = [];
     for (const e of list(st.e, 300)) {
-      const [tk, type, x, y, arg] = e.split(':');
+      const [tk, type, x, y, arg, id] = e.split(':');
       if (!EVENT_TYPES.has(type)) continue;
-      events.push({ tick: int(tk, 0, 1e7), type, x: int(x, 0, this.w), y: int(y, 0, this.h), arg: int(arg, 0, 1e6) });
+      events.push({ tick: int(tk, 0, 1e7), type, x: int(x, 0, this.w), y: int(y, 0, this.h), arg: int(arg, 0, 1e6), id: int(id, 0, 1e9) });
     }
     return {
       t: int(st.t, 0, 1e7), wave: int(st.w, 0, 1e5), ships,
@@ -466,6 +544,66 @@ class Game {
     };
   }
 
+  // ---------- Vorausberechnung (Mitspieler) ----------
+  /** Neuer Stand vom Gastgeber: laden und von dort bis zum schon gezeigten Schritt neu rechnen. */
+  confirm(snap, h) {
+    if (snap.t < this.baseTick || (snap.t === this.baseTick && !snap.places)) return;
+    const shownTick = Math.max(this.tick, snap.t);
+    const before = this.ships.map(s => ({ x: s.x + s.ox, y: s.y + s.oy, a: s.a + s.oa, gone: s.dead || s.out }));
+    const num = v => parseInt(v, 10) || 0;
+    this.baseTick = this.tick = snap.t;
+    this.wave = snap.wave;
+    this.rng.set(num(h[0]));
+    this.nextId = num(h[1]);
+    this.waveAt = num(h[2]);
+    let ahead = null;
+    this.ships.forEach((s, i) => {
+      const o = snap.ships[i];
+      const [vx, vy, a, input, fireCd, shield, respawn, ack, ah] = (h[3 + i] || '').split(':');
+      s.x = o.x; s.y = o.y; s.a = num(a) / 1e4; s.vx = num(vx) / 10; s.vy = num(vy) / 10;
+      s.score = o.score; s.lives = o.lives; s.dead = o.dead;
+      if (o.out && !s.out) s.outTick = snap.t;
+      s.out = o.out;
+      s.nextLife = (Math.floor(o.score / RULES.extraLifeEvery) + 1) * RULES.extraLifeEvery;
+      s.fireCd = num(fireCd); s.shieldUntil = num(shield); s.respawnAt = num(respawn);
+      this.setInput(s.id, num(input));
+      if (s !== this.me) return;
+      this.inputs.ack(num(ack));
+      if (ah) ahead = num(ah);
+    });
+    this.rocks = [...snap.rocks.values()].map(o => ({ ...o, size: o.k, r: RULES.rockR[o.k], born: 0 }));
+    this.bullets = [...snap.bullets.values()].map(o => {
+      if (!this.bornAt.has(o.id)) this.bornAt.set(o.id, o.born ?? snap.t - 10);
+      return { ...o, c: o.k, ttl: RULES.bulletLife - 1 - (snap.t - this.bornAt.get(o.id)) };
+    });
+    for (const id of this.bornAt.keys()) if (!snap.bullets.has(id)) this.bornAt.delete(id);
+    this.clock.packet(this.time, ahead);
+    this.clock.spectate = this.me.out;
+
+    // Bestätigte Ereignisse zuerst, damit die Vorhersage sie nicht wiederholt
+    for (const e of snap.events) if (this.firstShown(e.type, e.tick, e.arg, e.id)) this.emit(e);
+    if (snap.places) { this.finish(snap.places); this.flush(); return; }
+    while (this.tick < shownTick) this.simulate();
+    this.gone = [];
+    // Unterschied zur bisherigen Anzeige weich abklingen lassen
+    this.ships.forEach((s, i) => {
+      const b = before[i];
+      s.ox = dwrap(b.x - s.x, this.w); s.oy = dwrap(b.y - s.y, this.h); s.oa = normAngle(b.a - s.a);
+      if (b.gone || s.dead || s.out || Math.hypot(s.ox, s.oy) > 80) s.ox = s.oy = s.oa = 0;
+    });
+    this.flush();
+  }
+
+  predict(dt) {
+    const target = Math.floor(this.clock.advance(dt) / STEP_MS);
+    while (this.tick < target) this.simulate();
+    this.gone = [];
+    const keep = Math.exp(-dt / 90);
+    for (const s of this.ships) { s.ox *= keep; s.oy *= keep; s.oa *= keep; }
+    this.flush();
+  }
+
+  // ---------- Abspielen (Zuschauer) ----------
   playback(dt) {
     const snaps = this.snaps;
     if (!snaps.length) return;

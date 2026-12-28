@@ -53,6 +53,13 @@ und ohne Fremdbibliotheken, Supabase als Backend (nur über RPC-Funktionen), Deu
 5. Mitspieler weg (7 s ohne Lebenszeichen) → sein Schiff scheidet aus.
    Gastgeber weg oder 4 s kein Stand → Runde abgebrochen, zurück zur Lobby.
 
+Vorausberechnung (`js/predict.js`, gleiche Datei in Curvefrens, Snekfrens und Spacefrens): Der Mitspieler läuft dem
+Gastgeber um die Laufzeit voraus und schickt jede Eingabe als `i: [[Nummer, Schritt, Wert], …]` (alle noch offenen) mit
+seiner Uhr `c`. Der Gastgeber wendet sie genau in diesem Schritt an und meldet die letzte angewendete Nummer und den
+gemessenen Vorlauf zurück; danach regelt der Mitspieler seinen Vorlauf (Ziel: 50 ms zu früh). Bei jedem Stand
+wird das ganze Spiel ab dort neu gerechnet (`h` im `tick`: Zufallsstand, Geschwindigkeiten …); Abweichungen klingen weich ab.
+Schüsse und Zusammenstöße der anderen meldet nur der Gastgeber. Zuschauer spielen weiter gepuffert ab.
+
 ## Phasen
 ### Phase 1 – Spiel und Mehrspieler (lokal getestet)
 - ✅ Solo mit Punkten und Wellen, Bestenliste Solo/Mehrspieler, Mehrspieler-Räume, Revanche, Zuschauer, eigene Töne
@@ -66,14 +73,13 @@ und ohne Fremdbibliotheken, Supabase als Backend (nur über RPC-Funktionen), Deu
 - ✅ Veröffentlicht auf GitHub Pages: https://0x46unky.github.io/gamefrens/Spacefrens/
 
 ### Phase 2 – Feinschliff
-- ⬜ Eigenes Schiff beim Mitspieler sofort vorausberechnen (Drehen und Schub fühlen sich bei Verzögerung direkter an)
+- ✅ Eigenes Schiff beim Mitspieler sofort vorausberechnen (v6); Node-Test `test/net.test.js` mit 20–200 ms Laufzeit, Browser-Test mit zwei Fenstern über Supabase Realtime
 - ⬜ Spielwerte nach echten Runden abstimmen (Tempo, Wellengröße, Rundenlänge)
 - ⬜ Extras aus Brocken (z. B. kurz Dreifachschuss, Schild) – eigene Ideen, keine Kopie
 
 ## Offene Punkte / Risiken
-- **Verzögerung**: Mitspieler steuern mit Netz-Laufzeit plus ~100 ms Puffer, der Gastgeber ohne. Die Trägheit
-  der Schiffe überdeckt das etwas; trotzdem ist das Drehen spürbar verzögert. Für Freunde vermutlich in
-  Ordnung, sonst Phase 2.
+- **Verzögerung**: Eigene Eingaben wirken seit v6 sofort. Bei stark schwankender Leitung (über ~80 ms) kommen einzelne
+  Eingaben zu spät an; dann springt die eigene Figur kurz auf den Stand des Gastgebers.
 - **Realtime-Kontingent**: 10 Pakete/s an alle Empfänger. Eine 8er-Runde von 3 Minuten sind etwa
   12 600 Nachrichten (Kontingent: 2 Mio./Monat, 100/s). Mehrere große Runden gleichzeitig können die 100/s erreichen.
 - **Schummeln**: Der Gastgeber rechnet und könnte schummeln; jeder im Raum kann gefälschte Nachrichten
@@ -91,6 +97,7 @@ js/render.js        Zeichnen (Canvas, Sternenfeld auf eigener Ebene, Funken)
 js/input.js         Tastatur, Touch-Tasten, Drücken aufs Feld
 js/online.js        Spieler + Bestenliste (Supabase RPC)
 js/sound.js         Töne per WebAudio
+js/predict.js       Vorausberechnung beim Mitspieler: Uhr mit Vorlauf, Eingaben mit Schritt
 js/realtime.js      Minimaler Supabase-Realtime-Client (WebSocket, Broadcast) – wie Curvefrens
 js/versus.js        Räume, Lobby, Gastgeber/Mitspieler-Nachrichten
 js/app.js           Verbindet alles

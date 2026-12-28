@@ -230,8 +230,8 @@ const Render = (() => {
     const order = [...game.ships].sort((a, b) => (a.id === opt.me) - (b.id === opt.me));
     for (const sh of order) {
       if (sh.dead || sh.out) continue;
-      const view = { a: sh.a, color: sh.color, thrust: sh.thrust, shield: game.tick < sh.shieldUntil };
-      wrapped(sh.x * s, sh.y * s, RULES.shipR * s * 2, w, h, (x, y) => {
+      const view = { a: sh.a + sh.oa, color: sh.color, thrust: sh.thrust, shield: game.tick < sh.shieldUntil };
+      wrapped(wrap(sh.x + sh.ox, game.w) * s, wrap(sh.y + sh.oy, game.h) * s, RULES.shipR * s * 2, w, h, (x, y) => {
         ctx.save();
         ctx.translate(x, y);
         ship(ctx, view, s, now, sh.id === opt.me);
@@ -241,7 +241,7 @@ const Render = (() => {
 
     const mine = opt.me && game.ships.find(sh => sh.id === opt.me && !sh.dead && !sh.out);
     if (mine && opt.label) {
-      const x = mine.x * s, y = mine.y * s;
+      const x = wrap(mine.x + mine.ox, game.w) * s, y = wrap(mine.y + mine.oy, game.h) * s;
       const r = RULES.shipR * s;
       ctx.font = '700 13px system-ui, sans-serif';
       ctx.textAlign = 'center';

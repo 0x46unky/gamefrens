@@ -1,6 +1,6 @@
 // Mehrspieler: Raum über Supabase Realtime, Lobby, Rundenstart.
 // Alle teilen sich EIN Feld. Deshalb rechnet nur der Gastgeber das Spiel: die anderen schicken ihm
-// ihre Eingabe ("steer": Drehen und Schub als Zahl 0–5, bei jeder Änderung), er schickt alle 5 Schritte
+// ihre Eingabe ("steer": Drehen und Schub als Zahl 0–5 mit dem Schritt, ab dem sie gilt, bei jeder Änderung), er schickt alle 5 Schritte
 // den Spielstand ("tick").
 // Jeder Teilnehmer hat eine zufällige Sitzungs-ID – die geheime Spieler-ID wird nie gesendet.
 const Versus = (() => {
@@ -157,8 +157,7 @@ const Versus = (() => {
 
   function onSteer(p) {
     if (!p || !match || match.ended || p.m !== match.id || match.host !== me.id) return;
-    if (!Number.isInteger(p.v) || p.v < 0 || p.v > 5) return;
-    emit('steer', { id: String(p.id), v: p.v });
+    emit('steer', p); // geprüft wird in Game.receive()
   }
 
   /** Gastgeber: Spielstand an alle. Der letzte Stand (mit Platzierungen) geht sicherheitshalber dreimal raus. */
@@ -172,10 +171,10 @@ const Versus = (() => {
     }
   }
 
-  /** Mitspieler: Eingabe (0–5, siehe Game.setInput) an den Gastgeber. */
-  function sendSteer(v) {
+  /** Mitspieler: Eingabe v (0–5, siehe Game.setInput) und die offenen Eingaben (Game.takeInput) an den Gastgeber. */
+  function sendSteer(v, input) {
     if (!channel || !match || match.ended) return;
-    channel.send('steer', { m: match.id, id: me.id, v });
+    channel.send('steer', { m: match.id, id: me.id, v, ...input });
   }
 
   /** Runde ist vorbei (vom Spiel aufgerufen). */

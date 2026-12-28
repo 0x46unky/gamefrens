@@ -1,6 +1,6 @@
 // Oberfläche: verbindet Spiel, Zeichnen, Eingabe, Bestenliste und Mehrspieler.
 (() => {
-  const APP_VERSION = 5; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 6; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const LANG_KEY = 'space.lang';
   const GUEST_NAME_KEY = 'space.guestName';
   const LOCAL_KEY = 'space.local';      // + .<spieler|guest>: { best (Punkte), games, vsWins }
@@ -432,16 +432,17 @@
   Versus.on('start', match => {
     myId = Versus.me.id;
     hosting = match.host === myId;
-    game = new Game({ players: match.players, seed: match.seed, onEvent, remote: !hosting });
+    game = new Game({ players: match.players, seed: match.seed, onEvent, remote: !hosting, me: match.spectator ? null : myId });
     mode = match.spectator ? 'watch' : 'countdown';
-    countdown = Versus.COUNTDOWN_MS;
+    // Mitspieler laufen dem Gastgeber etwas voraus (Vorausberechnung)
+    countdown = Versus.COUNTDOWN_MS - (game.predicting ? LeadClock.START_LEAD : 0);
     lastCount = 0;
     showOverlay(null);
     banner('');
     // Steuern ist schon während des Countdowns möglich
     if (!match.spectator) {
       if (hosting) game.setInput(myId, Input.code);
-      else if (Input.code !== 1) Versus.sendSteer(Input.code);
+      else if (Input.code !== 1) { game.steerMe(Input.code); sendInput(); }
     }
     renderLobby();
     renderPlayers();
@@ -453,9 +454,15 @@
     game.applyState(state);
   });
 
-  Versus.on('steer', ({ id, v }) => {
-    if (hosting && game) game.setInput(id, v);
+  Versus.on('steer', msg => {
+    if (hosting && game) game.receive(String(msg.id), msg);
   });
+
+  /** Mitspieler: offene Eingaben an den Gastgeber, falls welche fällig sind. */
+  function sendInput() {
+    const msg = game && game.takeInput();
+    if (msg) Versus.sendSteer(Input.code, msg);
+  }
 
   Versus.on('gone', id => {
     if (hosting && game) game.kill(id);
@@ -490,6 +497,7 @@
       || (hosting && (mode === 'vs' || mode === 'vsDead'))
       || (game.remote && (mode === 'vs' || mode === 'vsDead' || mode === 'watch'));
     if (running) game.update(dt);
+    if (game.predicting) sendInput();
   });
 
   let playersAt = 0;
@@ -506,6 +514,7 @@
       if (mode === 'solo') game.setInput('me', v);
       else if (mode === 'vs' || mode === 'countdown') {
         if (hosting) game.setInput(myId, v);
+        else if (game.predicting) { game.steerMe(v); sendInput(); }
         else Versus.sendSteer(v);
       }
     },
