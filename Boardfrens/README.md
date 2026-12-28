@@ -8,7 +8,8 @@ Sammlung klassischer, gemeinfreier Brettspiele. Teil von [Gamefrens](../README.m
 | Mühle | fertig |
 | Reversi | fertig |
 | Dame | fertig, deutsche Regeln: Schlagzwang mit freier Wahl, Steine schlagen nur vorwärts, Dame springt beliebig weit und setzt direkt dahinter auf |
-| Schach, Ludo | geplant, in dieser Reihenfolge |
+| Schach | fertig, alle offiziellen Regeln; dreifache Wiederholung und 50 Züge beenden die Partie von selbst |
+| Ludo | geplant |
 
 Namen: Spielregeln sind frei, manche Namen sind Marken. Deshalb „Vier in einer Reihe“ statt „4 gewinnt“, „Reversi“ statt
 „Othello“, „Ludo“ statt „Mensch ärgere Dich nicht“. Bretter, Steine und Regeltexte sind eigene Entwürfe.
@@ -37,4 +38,4 @@ Eine Partie ist nur eine **Liste von Zügen**; der Stand entsteht durch Nachspie
 3. Beide Dateien in `index.html` eintragen, die Regeln zusätzlich in `js/ai-worker.js`.
 4. Texte `g_x`, `d_x`, `r_x` in `js/i18n.js`, Test in `test/`.
 
-Tests: `node test/four.test.js`, `node test/mill.test.js`, `node test/reversi.test.js`, `node test/draughts.test.js` (mit einer Zahl dahinter zusätzlich so viele Partien Schwer gegen Mittel).
+Tests: `node test/four.test.js`, `node test/mill.test.js`, `node test/reversi.test.js`, `node test/draughts.test.js`, `node test/chess.test.js` (mit einer Zahl dahinter zusätzlich so viele Partien Schwer gegen Mittel).

@@ -1,6 +1,6 @@
 // Oberfläche: Menü, Lobby und Ablauf einer Partie. Kennt keine Spielregeln (die stehen in js/games/).
 (() => {
-  const APP_VERSION = 4; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 5; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const COLORS = ['#7bd389', '#e8577e', '#f4b942', '#4d8ef0', '#a77bf3', '#f08a4b'];
   const SIDE = matchMedia('(orientation: landscape) and (max-height: 520px)'); // Handy quer: Brett links, Rest rechts
   const BOT_MS = 650;    // so lange "überlegt" der Computer mindestens

@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Boardfrens vN�
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v5** | Schach mit allen offiziellen Regeln (Rochade, En passant, Umwandlung mit Auswahl, Patt, Wiederholung, 50 Züge), eigenen Figuren mit Augen und Computergegner in drei Stärken; zu zweit oder online | – |
 | **v4** | Dame nach deutschen Regeln mit Schlagzwang, Mehrfachsprung und weit springender Dame; Computergegner in drei Stärken, zu zweit oder online. Wer die zweite Seite spielt, sieht das Brett gedreht. Behoben: Das Brett war am PC beim Start einer Partie etwas zu hoch | – |
 | **v3** | Reversi mit Zwischenstand, Vorschau der umgedrehten Steine und Aussetzen; Computergegner in drei Stärken, zu zweit oder online. Spielauswahl am Handy zweispaltig | – |
 | **v2** | Mühle: setzen, ziehen, springen, wegnehmen; Computergegner in drei Stärken, zu zweit oder online. Statuszeile sagt, was zu tun ist, und warum eine Partie zu Ende ist | – |
