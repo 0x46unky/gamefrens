@@ -14,8 +14,8 @@
     const g = root.Games[gameId], s = g.create();
     let cut = -1, before = -1;
     log.forEach((m, i) => {
-      // Mehrere Züge am Stück (z. B. Mehrfachsprung) gelten als einer
-      if (s.turn === seat && before !== seat) cut = i;
+      // Mehrere Züge am Stück (Mühle und Wegnehmen) gelten als einer, außer das Spiel sagt single (Reversi: der andere setzt aus)
+      if (s.turn === seat && (g.single || before !== seat)) cut = i;
       before = s.turn;
       g.apply(s, m);
     });

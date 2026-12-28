@@ -6,7 +6,8 @@ Sammlung klassischer, gemeinfreier Brettspiele. Teil von [Gamefrens](../README.m
 |---|---|
 | Vier in einer Reihe | fertig |
 | Mühle | fertig |
-| Reversi, Dame, Schach, Ludo | geplant, in dieser Reihenfolge |
+| Reversi | fertig |
+| Dame, Schach, Ludo | geplant, in dieser Reihenfolge |
 
 Namen: Spielregeln sind frei, manche Namen sind Marken. Deshalb „Vier in einer Reihe“ statt „4 gewinnt“, „Reversi“ statt
 „Othello“, „Ludo“ statt „Mensch ärgere Dich nicht“. Bretter, Steine und Regeltexte sind eigene Entwürfe.
@@ -29,8 +30,9 @@ Eine Partie ist nur eine **Liste von Zügen**; der Stand entsteht durch Nachspie
    und `result` (`null` oder `{ winner }`, `-1` = unentschieden).
 2. `js/games/x-view.js`: `Views.x = { width, height, reset, animate, draw, pick, key, say }`. Wählt man erst
    einen Stein und dann das Ziel, kommen `press` und `release` dazu (siehe `mill-view.js`), für Hinweise in der Statuszeile `hint`.
-   Darf eine Seite mehrmals handeln (Mühle: Stein wegnehmen), bleibt `turn` einfach gleich.
+   Darf eine Seite mehrmals handeln (Mühle: Stein wegnehmen), bleibt `turn` einfach gleich; muss
+   der andere aussetzen (Reversi), zusätzlich `passed` = sein Platz und `single: true`, damit die Rücknahme Züge einzeln zählt.
 3. Beide Dateien in `index.html` eintragen, die Regeln zusätzlich in `js/ai-worker.js`.
 4. Texte `g_x`, `d_x`, `r_x` in `js/i18n.js`, Test in `test/`.
 
-Tests: `node test/four.test.js`, `node test/mill.test.js` (mit einer Zahl dahinter zusätzlich so viele Partien Schwer gegen Mittel).
+Tests: `node test/four.test.js`, `node test/mill.test.js`, `node test/reversi.test.js` (mit einer Zahl dahinter zusätzlich so viele Partien Schwer gegen Mittel).

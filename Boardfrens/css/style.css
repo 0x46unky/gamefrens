@@ -66,7 +66,7 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; padd
 .panel .row-input, .panel .field { width: 100%; max-width: 16rem; margin: 0; text-align: left; font-size: .85rem; }
 .panel .room-code { font-family: ui-monospace, Consolas, monospace; font-size: 2.4rem; letter-spacing: .25em; margin-right: -.25em; color: var(--teal); }
 .small { font-size: .78rem; }
-.games { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .5rem; }
+.games { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .5rem; }
 .tile {
   background: var(--bg); color: var(--text); border: 2px solid var(--border); border-radius: 8px; padding: .6rem;
   display: flex; flex-direction: column; gap: .15rem; align-items: center; cursor: pointer;

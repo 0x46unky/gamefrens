@@ -1,6 +1,6 @@
 // Oberfläche: Menü, Lobby und Ablauf einer Partie. Kennt keine Spielregeln (die stehen in js/games/).
 (() => {
-  const APP_VERSION = 2; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 3; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const COLORS = ['#7bd389', '#e8577e', '#f4b942', '#4d8ef0', '#a77bf3', '#f08a4b'];
   const SIDE = matchMedia('(orientation: landscape) and (max-height: 520px)'); // Handy quer: Brett links, Rest rechts
   const BOT_MS = 650;    // so lange "überlegt" der Computer mindestens
@@ -88,7 +88,7 @@
     if (own && online()) Versus.update(log);
     const ms = Board.show(state, step);
     if (step !== null) {
-      Sound.play.stone(ms / 1000);
+      Sound.play.stone(Views[game.game].instant ? 0 : ms / 1000);
       $('sr').textContent = t('played', { name: game.players[mover].name, move: Views[game.game].say(step, t) });
     } else if (online() && log.length < old.length) notice(t('undone'));
     const g = game;
@@ -179,6 +179,10 @@
       const away = game.players.find(p => Versus.isAway(p.id));
       if (away) return t('away', { name: away.name });
     }
+    const pass = s.passed >= 0 ? (game.kind !== 'local' && s.passed === me ? t('passMe') : t('pass', { name: names[s.passed] })) + ' ' : '';
+    return pass + turnText(s, me, names);
+  }
+  function turnText(s, me, names) {
     if (game.players[s.turn].bot) return t('thinking');
     const hint = Views[game.game].hint && Views[game.game].hint(s, t);   // z. B. "Zieh einen Stein"
     if (hint && s.turn === me) return game.kind === 'local' ? `${names[me]}: ${hint}` : hint;
