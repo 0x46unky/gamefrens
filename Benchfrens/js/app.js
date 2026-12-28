@@ -1,6 +1,6 @@
 // Verbindet alles: Start, Fortschritt, Ergebnis, letzte Läufe, Spieler und Bestenliste.
 (() => {
-  const APP_VERSION = 3;               // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 4;               // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const LANG_KEY = 'frens.lang', HISTORY_KEY = 'bench.history', BEST_KEY = 'bench.best', LABEL_KEY = 'bench.label';
   const $ = id => document.getElementById(id);
 
@@ -211,11 +211,14 @@
       $('board-status').textContent = rows.length ? (player ? '' : t('boardGuest')) : t('boardEmpty');
       $('board-body').replaceChildren(...rows.map((r, i) => {
         const tr = el('tr', null, player && r.name === player.name ? 'me' : ''), who = el('td', r.name);
-        who.append(el('small', r.label), el('small', `${r.browser} · ${r.threads === 1 ? t('cores1') : t('coresN', { n: r.threads })}`));
-        // schmale Handys: Werte für einen und alle Kerne stehen unter den Punkten statt in eigenen Spalten
+        const system = `${r.browser} · ${r.threads === 1 ? t('cores1') : t('coresN', { n: r.threads })}`;
+        // schmale Handys: Gerät unter dem Namen, Werte für einen und alle Kerne unter den Punkten statt in eigenen Spalten
+        who.append(el('small', r.label, 'narrow'), el('small', system, 'narrow'));
+        const device = el('td', r.label, 'wide left');
+        device.append(el('small', system));
         const total = el('td', null, 'num');
         total.append(el('b', num(r.total)), el('small', `${t('oneCore')}: ${num(r.single)}`, 'narrow'), el('small', `${t('allCores')}: ${num(r.multi)}`, 'narrow'));
-        tr.append(el('td', i + 1), who, total, el('td', num(r.single), 'num wide'), el('td', num(r.multi), 'num wide'));
+        tr.append(el('td', i + 1), who, device, total, el('td', num(r.single), 'num wide'), el('td', num(r.multi), 'num wide'));
         return tr;
       }));
     } catch (err) {
