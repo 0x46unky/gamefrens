@@ -3,7 +3,7 @@ const Views = {};
 
 /** Spielsteine mit Augen, von allen Spielen nutzbar. Die Seiten unterscheiden sich auch ohne Farbe (Ring / Punkte). */
 const Stones = {
-  draw(ctx, x, y, r, side, color, { look = null, mood = 'calm', dim = false, last = false } = {}) {
+  draw(ctx, x, y, r, side, color, { look = null, mood = 'calm', dim = false, last = false, crown = false } = {}) {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(r, r);
@@ -31,6 +31,12 @@ const Stones = {
       ctx.stroke();
     }
     if (last) { ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 0.09; ctx.beginPath(); ctx.arc(0, 0, 0.93, 0, 7); ctx.stroke(); }
+    if (crown) {
+      ctx.fillStyle = '#f4b942'; ctx.strokeStyle = '#150d26'; ctx.lineWidth = 0.07; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      [[-0.5, -0.42], [-0.6, -0.98], [-0.27, -0.72], [0, -1.08], [0.27, -0.72], [0.6, -0.98], [0.5, -0.42]].forEach(([a, b]) => ctx.lineTo(a, b));
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
     ctx.restore();
   },
 };
@@ -107,10 +113,11 @@ const Board = (() => {
   });
 
   return {
-    /** Neue Partie. opts: { colors, canMove(), onMove(zug) } */
+    /** Neue Partie. opts: { colors, canMove(), onMove(zug), flip: Brett aus Sicht von Platz 1 } */
     open(gameId, s, opts) {
       view = Views[gameId];
       view.id = gameId;
+      view.flip = !!opts.flip;
       view.reset();
       state = s;
       hover = null;

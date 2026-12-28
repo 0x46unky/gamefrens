@@ -1,6 +1,6 @@
 // Oberfläche: Menü, Lobby und Ablauf einer Partie. Kennt keine Spielregeln (die stehen in js/games/).
 (() => {
-  const APP_VERSION = 3; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 4; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const COLORS = ['#7bd389', '#e8577e', '#f4b942', '#4d8ef0', '#a77bf3', '#f08a4b'];
   const SIDE = matchMedia('(orientation: landscape) and (max-height: 520px)'); // Handy quer: Brett links, Rest rechts
   const BOT_MS = 650;    // so lange "überlegt" der Computer mindestens
@@ -58,9 +58,9 @@
     askSeat = -1;
     mode = 'play';
     showView();
-    Board.open(game.game, game.state, { colors: COLORS, canMove, onMove: m => { Sound.unlock(); setLog([...game.log, m], true); } });
-    layout();
+    Board.open(game.game, game.state, { colors: COLORS, flip: game.kind !== 'local' && mySeat() === 1, canMove, onMove: m => { Sound.unlock(); setLog([...game.log, m], true); } });
     render();
+    layout();   // erst danach messen: Namen, Status und Knöpfe brauchen Platz
     botTurn();
   }
 
