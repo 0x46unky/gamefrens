@@ -111,6 +111,33 @@ const Engine = (() => {
     if (map.nav) for (const n of map.nav.moving) { const b = map.boxes[n.mv]; for (let k = 0; k < 3; k++) n.p[k] = n.base[k] + b.c[k] - b.c0[k]; }
   }
 
+  /**
+   * Mehrspieler: fn(stelle) rechnet mit beweglichen Plattformen zu anderen Zeitpunkten (stelle(t, dt)); danach stehen
+   * sie wieder wie vorher. Für die Vorausberechnung fremder Bälle, deren Stand etwas älter ist.
+   */
+  function atOtherTimes(g, fn) {
+    const movers = g.map.movers;
+    const saved = movers.map(b => [b.delta.slice(), b.vel.slice(), b.s]);
+    fn((t, dt) => {
+      for (const b of movers) {
+        const old = b.c.slice();
+        placeBox(b, moverS(b.move, t));
+        for (let k = 0; k < 3; k++) { b.delta[k] = b.c[k] - old[k]; b.vel[k] = dt > 0 ? b.delta[k] / dt : 0; }
+      }
+    });
+    movers.forEach((b, i) => { placeBox(b, saved[i][2]); b.delta = saved[i][0]; b.vel = saved[i][1]; });
+  }
+
+  /** Plattform-Uhr sofort umstellen (nur bei großem Rückstand); eigene Fahrgäste kommen mit. */
+  function setClock(g, t) {
+    g.clock = t;
+    setMovers(g.map, t, 0);
+    for (const b of g.balls) {
+      const box = b.ctrl !== 'remote' && b.groundBox != null ? g.map.boxes[b.groundBox] : null;
+      if (box && box.move) for (let k = 0; k < 3; k++) b.p[k] += box.delta[k];
+    }
+  }
+
   /** Kugel gegen Quader: { n: Normale vom Quader zur Kugel, d: Eindringtiefe } oder null. */
   function sphereBox(px, py, pz, r, b) {
     if (px + r < b.min[0] || px - r > b.max[0] || py + r < b.min[1] || py - r > b.max[1] || pz + r < b.min[2] || pz - r > b.max[2]) return null;
@@ -319,7 +346,7 @@ const Engine = (() => {
     const g = {
       map, random, time: 0, phase: 'count', countdown: RULES.countdown, duration, mode,
       gates: map.def.gates || [], firstFinish: null,
-      balls: [], shots: [], events: [], nextShot: 1, step: 0, authority,
+      balls: [], shots: [], events: [], nextShot: 1, step: 0, authority, clock: 0, clockRate: 0,
     };
     const order = map.spawns.map((_, i) => i);
     // Kampf: Startpunkte jede Runde neu verteilen (eigener Zufall aus dem Seed, damit alle im Mehrspieler dieselbe
@@ -960,10 +987,12 @@ const Engine = (() => {
   function tick(g, inputs) {
     const dt = RULES.dt;
     g.step++;
-    g.clock = (g.clock || 0) + dt;
+    // Plattform-Uhr; clockRate: Mitspieler gleichen sich dem Gastgeber an (siehe net.js), sonst 0
+    const clockDt = dt * (1 + g.clockRate);
+    g.clock += clockDt;
     if (g.map.movers.length) setMovers(g.map, g.clock, dt);
     if (g.phase === 'count') {
-      g.countdown -= dt;
+      g.countdown -= clockDt;      // so starten auch alle gleichzeitig
       if (g.countdown <= 0) { g.phase = 'play'; emit(g, { t: 'go' }); }
     } else if (g.phase === 'play') {
       g.time += dt;
@@ -991,7 +1020,7 @@ const Engine = (() => {
 
   let MAPS_REF = typeof MAPS !== 'undefined' ? MAPS : null;
   return {
-    RULES, BOT_SKILL, COLORS, create, update, tick, blend, simBall, ranking, toGo, addShot, removeShot, applyHit, scoreFall,
+    RULES, BOT_SKILL, COLORS, create, update, tick, blend, simBall, ranking, toGo, addShot, removeShot, applyHit, scoreFall, atOtherTimes, setClock,
     buildMap, raycast, groundAt, lineClear, findPath, nearestNode, sphereBox,
     _setMaps(m) { MAPS_REF = m; },
   };

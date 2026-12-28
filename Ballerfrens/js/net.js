@@ -7,6 +7,8 @@
 // Laufzeit ergibt sich aus Zeitstempeln: Jedes Paket trägt die Sendezeit ("t") und gibt die zuletzt empfangenen
 // Zeitstempel der anderen mit Haltedauer zurück ("e") – so kennt jeder die Hin-und-zurück-Zeit, ohne zusätzliche
 // Nachrichten. Sprünge zwischen Vorhersage und neuem Stand werden als Versatz weich abgebaut (kein Nachlauf).
+// Bewegliche Plattformen: Der Gastgeber schickt seine Plattform-Uhr mit ("k"); die Mitspieler rechnen die Laufzeit
+// dazu und lassen ihre Uhr etwas schneller oder langsamer laufen, bis sie übereinstimmt.
 const Net = (() => {
   const SEND_HZ = 12;
   const SCORE_EVERY = 4;       // Punkte mit jedem 4. "bots"-Paket (3×/s)
@@ -30,6 +32,21 @@ const Net = (() => {
     const bots = () => g.balls.filter(b => b.bot);
     const mine = b => b && b.ctrl !== 'remote';
     let final = false;
+    let hostOff = null;          // Plattform-Uhr des Gastgebers minus eigene Uhrzeit (s)
+    let localAt = null;          // eigene Uhrzeit (ms) zum Stand von plat()
+    const plat = () => g.clock + (g.acc || 0);
+    /** Eigene Plattform-Uhr zu einem Zeitpunkt (ms). */
+    const platAt = t => plat() + (localAt != null ? (t - localAt) / 1000 : 0);
+
+    /** Mitspieler: Plattform-Uhr an den Gastgeber angleichen (vor jedem Bild; dt = Dauer des Bildes). */
+    function syncClock(dt, now) {
+      if (hostOff == null || isHost) return;
+      const diff = now / 1000 + hostOff - (plat() + dt);
+      if (Math.abs(diff) > 3) { Engine.setClock(g, Math.max(0, g.clock + diff)); g.clockRate = 0; return; }
+      // im Spiel kaum merklich, im Countdown und bei großem Rückstand zügig
+      const max = g.phase === 'count' ? 0.5 : Math.min(0.5, 0.08 + Math.max(0, Math.abs(diff) - 0.08) * 1.5);
+      g.clockRate = Math.max(-max, Math.min(max, diff * 3));
+    }
 
     /** Nach jedem Bild: Ereignisse der eigenen Bälle weitergeben. */
     function afterStep(events) {
@@ -65,6 +82,7 @@ const Net = (() => {
     function stamp(msg) {
       const now = clock();
       msg.t = Math.round(now);
+      if (isHost) msg.k = Math.round(plat() * 1000);
       const e = {};
       let any = false;
       for (const id in peers) {
@@ -142,16 +160,21 @@ const Net = (() => {
       const first = !b.net;
       const f = num(a[6]);
       // Vorausberechnung ab dem empfangenen Stand, so weit wie die Nachricht unterwegs war
+      const lead = Math.min(MAX_LEAD, Math.max(0, sentAt != null ? (now - sentAt) / 1000 : 0));
       const sim = { p: p.slice(), v: v.slice(), face: f, spin: [0, 0, 0], bot: b.bot, stun: 0, jumpBuf: 0,
         charge: a.length >= 15 ? Math.min(1, Math.max(0, num(a[14]))) : 0, ground: false, gn: [0, 1, 0], groundBox: null, coyote: 0 };
       const inp = a.length >= 15 ? { mx: num(a[12]), mz: num(a[13]) } : null;
-      const gr = Engine.groundAt(g.map, p[0], p[1] + 0.2, p[2], 0.85);
-      if (gr && p[1] - gr.y - Engine.RULES.radius < 0.1 && v[1] < 1) {
-        sim.ground = true; sim.coyote = Engine.RULES.coyote; sim.groundBox = gr.box ? gr.box.i : null;
-      }
-      const lead = Math.min(MAX_LEAD, Math.max(0, sentAt != null ? (now - sentAt) / 1000 : 0));
-      b.net = { p, v, f, at: now, sim, inp, t: 0, acc: 0, off: b.net ? b.net.off : [0, 0, 0] };
-      advance(b.net, lead);
+      // c: Plattform-Uhr zum Stand – gerechnet wird mit den Plattformen, wie sie zu diesem Zeitpunkt standen
+      b.net = { p, v, f, at: now, sim, inp, t: 0, acc: 0, c: platAt(now) - lead, off: b.net ? b.net.off : [0, 0, 0] };
+      withMovers(place => {
+        if (place) place(b.net.c, 0);
+        const gr = Engine.groundAt(g.map, p[0], p[1] + 0.2, p[2], 0.85);
+        const rise = gr && gr.box && gr.box.move ? 3 : 0;      // auf einem Aufzug steigt der Ball mit
+        if (gr && p[1] - gr.y - Engine.RULES.radius < 0.1 && v[1] < 1 + rise) {
+          sim.ground = true; sim.coyote = Engine.RULES.coyote; sim.groundBox = gr.box ? gr.box.i : null;
+        }
+        advance(b.net, lead, place);
+      });
       if (first || wasOut || Math.hypot(sim.p[0] - b.p[0], sim.p[1] - b.p[1], sim.p[2] - b.p[2]) > 4) {
         b.p = sim.p.slice(); b.face = sim.face; b.net.off = [0, 0, 0];
       } else {
@@ -161,12 +184,16 @@ const Net = (() => {
       b.v = sim.v.slice();
     }
 
+    /** fn(place) mit frei stellbaren Plattformen; ohne bewegliche Plattformen place = null. */
+    const withMovers = fn => (g.map.movers.length ? Engine.atOtherTimes(g, fn) : fn(null));
+
     /** Vorhersage um t Sekunden weiterrechnen (feste Schritte, höchstens MAX_LEAD nach dem Stand). */
-    function advance(n, t) {
+    function advance(n, t, place) {
       const dt = Engine.RULES.dt;
       n.acc += Math.min(t, MAX_LEAD - n.t);
       while (n.acc >= dt) {
-        n.acc -= dt; n.t += dt;
+        n.acc -= dt; n.t += dt; n.c += dt;
+        if (place) place(n.c, dt);
         if (n.inp) Engine.simBall(g, n.sim, n.inp, dt);
         else {
           // alte Gegenstelle ohne Joystick-Richtung: geradeaus weiter
@@ -189,6 +216,10 @@ const Net = (() => {
         if (b && b.ctrl === 'remote') setRemote(b, d.s, now, sentAt);
       } else if (event === 'bots') {
         if (from !== hostId || isHost) return;
+        if (Number.isFinite(d.k) && sentAt != null) {
+          const off = (d.k - sentAt) / 1000;
+          hostOff = hostOff == null || Math.abs(off - hostOff) > 0.5 ? off : hostOff + (off - hostOff) * 0.2;
+        }
         if (Array.isArray(d.c)) bots().forEach((b, i) => setRemote(b, d.c[i], now, sentAt));
         const hb = byId(hostId);
         if (d.h && hb && hb.ctrl === 'remote') setRemote(hb, d.h, now, sentAt);
@@ -221,12 +252,19 @@ const Net = (() => {
     }
 
     /** Fremde Bälle jedes Bild: Vorhersage weiterrechnen, Versatz abbauen. */
-    function smooth(dt) {
+    function smooth(dt, now = clock()) {
+      syncClock(dt, now);
+      localAt = now;               // nach diesem Bild steht die Plattform-Uhr auf now
       const k = Math.exp(-OFF_DECAY * dt);
-      for (const b of g.balls) {
-        if (b.ctrl !== 'remote' || !b.net || b.gone) continue;
+      const remote = g.balls.filter(b => b.ctrl === 'remote' && b.net && !b.gone);
+      if (remote.length) withMovers(place => {
+        for (const b of remote) {
+          if (place) place(b.net.c, 0);   // Ausgangsstellung, damit der erste Versatz stimmt
+          advance(b.net, dt, place);
+        }
+      });
+      for (const b of remote) {
         const n = b.net;
-        advance(n, dt);
         for (let i = 0; i < 3; i++) { n.off[i] *= k; b.p[i] = n.sim.p[i] + n.off[i]; }
         b.v = n.sim.v.slice();
         let df = (n.sim.face - b.face) % (Math.PI * 2);

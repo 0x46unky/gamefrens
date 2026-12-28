@@ -18,7 +18,7 @@ reines JavaScript ohne Build und ohne Fremdbibliotheken, Deutsch/Englisch. Neu: 
 | Vollbild/Hochkant | Wie Turbofrens: Spielstart am Handy schaltet Vollbild, sperrt Querformat und hält den Bildschirm an; ⛶ schaltet von Hand. Hochkant gibt es nur Menü, Lobby und Ergebnis – im Spiel erscheint „quer halten“ (solo pausiert) | Spielen nur quer; Einstellungen und Spielauswahl bequem in jeder Lage |
 | Schwung & Empfindlichkeit | Voller Ausschlag in Fahrtrichtung lädt in 2,5 s „Schwung“ auf (Rollwiderstand bis −40 % → ≈ 14 m/s); Lenken gegen die Fahrt greift bis 2,4× so stark. Joystick-Stufe 1–5 (seit v29, vorher 80–250 %): voller Ausschlag bei 100/90/80/70/60 % des Kreisradius, Standard Stufe 3 | Wer durchzieht, wird belohnt; hohes Tempo muss sich trotzdem bremsen lassen. Wie die Neigung bei Turbofrens einstellbar |
 | Augen | Kugel hat eine eigene Drehlage (nur Darstellung), rollt ohne Rutschen mit; langsam/im Stand richtet sie sich auf, Blick = Schussrichtung | Rollen sichtbar machen, ohne die Zielanzeige im Stand zu verlieren |
-| Bewegliche Plattformen | Quader mit `move` (Weg ± Achse, Periode, Phase) pendeln mit kurzem Halt an den Enden; Bälle auf ihnen fahren mit und nehmen beim Absprung das Tempo mit. Uhr = Spielschritte seit Rundenbeginn (bei jedem gleich, im Mehrspieler um die Netzverzögerung versetzt) | Fähren, Aufzüge und Schiebeplatten bringen Timing ins Spiel, ohne neue Steuerung |
+| Bewegliche Plattformen | Quader mit `move` (Weg ± Achse, Periode, Phase) pendeln mit kurzem Halt an den Enden; Bälle auf ihnen fahren mit und nehmen beim Absprung das Tempo mit. Uhr = Spielschritte seit Rundenbeginn (im Mehrspieler laufend an den Gastgeber angeglichen) | Fähren, Aufzüge und Schiebeplatten bringen Timing ins Spiel, ohne neue Steuerung |
 | Wegenetz mit Bewegung | Punkte auf beweglichen Plattformen wandern mit; Kanten zu festen Flächen gibt es nur an den Wegenden – dort warten die Computer-Bälle, bis die Plattform da ist | Bots schaffen alle Strecken, ohne Sonderregeln je Karte |
 | Streckenbaukasten | `MAPS.course(…)` baut Strecken Abschnitt für Abschnitt (Plattform, Lücke, Steine, Rampe, Kurve, Balken, Hürden, Sprungfeld, Fähre, Aufzug, Schiebeplatte, Tor, Ziel) | neue Strecken in wenigen Zeilen, Abstände passen zur Sprungweite |
 | Kartenauswahl | Eigene Ansicht wie die Streckenwahl bei Turbofrens: Karten mit Vorschau (Schrägansicht auf Canvas 2D), Merkmalen, Bestwert; hochkant untereinander, quer nebeneinander zum Wischen | Übersicht bei vielen Karten |
@@ -116,7 +116,7 @@ beliebiger Lage über `segBox` (Gieren/Nicken aus der Richtung, Rollen aus der g
    (jx/jz = Joystick in Weltrichtung). Jedes Paket trägt die Sendezeit `t` und als Echo `e` die zuletzt empfangenen Zeitstempel
    der anderen mit Haltedauer → Hin-und-zurück-Zeit ohne Zusatznachrichten. Empfänger rechnen fremde Bälle mit `Engine.simBall`
    ab dem Stand um die Laufzeit voraus (höchstens 0,4 s) und bauen den Sprung zur Anzeige als Versatz ab (10/s).
-4. `bots` (Gastgeber, 12×/s): Computer-Bälle `c`, eigener Ball `h`, 3×/s Punkte `s`; am Ende dreimal mit `fin`.
+4. `bots` (Gastgeber, 12×/s): Computer-Bälle `c`, eigener Ball `h`, 3×/s Punkte `s`; am Ende dreimal mit `fin`. Dazu die Plattform-Uhr `k` (ms seit Beginn des Countdowns): Mitspieler lassen ihre Uhr bis zu 1,5× so schnell bzw. halb so schnell laufen, bis sie passt; ab 3 s Abstand wird sie direkt gestellt.
 5. `shot` (wer den Ball rechnet): neuer Schuss mit Startpunkt und Tempo; die anderen holen ~60 ms Laufzeit nach.
 6. `hit` (Gastgeber): Treffer mit Richtung und neuem Wumms – nur beim Besitzer des getroffenen Balls wirkt der Stoß.
 7. `fall` (wer den Ball rechnet): Absturz mit dem letzten Treffer; der Gastgeber zählt die Punkte.
@@ -170,7 +170,7 @@ beliebiger Lage über `segBox` (Gieren/Nicken aus der Richtung, Rollen aus der g
     Korkenzieher, Fallschacht); v49: Bergwerk als 30. Strecke. Veränderte Kopien können offizielle Strecken ersetzen – dann die Bausteine zurück in maps.js
     übertragen (Start-/Zielgröße von Hand) und die Fassung (`rev`) der Strecke erhöhen
 8l. ✅ Mehrspieler-Vorhersage mit Joystick-Richtung und Laufzeit (v25): Gastgeber sieht Mitspieler im Mittel 0,24 m statt 0,92 m daneben
-8g. ⬜ Uhr der beweglichen Plattformen im Mehrspieler an den Gastgeber angleichen (heute um die Netzverzögerung versetzt)
+8g. ✅ Uhr der beweglichen Plattformen im Mehrspieler an den Gastgeber angleichen (v59); Node-Test `test/clock.test.js`
 9. ⬜ Spielwerte nach echten Runden abstimmen
 
 ## Geist-Format (`js/ghost.js`, Version 1)
@@ -203,6 +203,7 @@ js/custom.js     Eigene Strecken: Format, Aufbau, Speichern im Browser, Teilen p
 editor/          Strecken-Editor (index.html, editor.js, editor.css)
 test/engine.test.js  Node-Test der Spiellogik
 test/net.test.js     Node-Test des Mehrspieler-Abgleichs mit Verzögerung
+test/clock.test.js   Node-Test der Plattform-Uhr im Mehrspieler (Verzögerung, versetzter Start, Hänger, Fahrgäste)
 test/ghost.test.js   Node-Test des Geists (Aufzeichnung gegen echte Fahrt)
 test/extreme.test.js Node-Test der Extrem-Strecken (Testpilot mit und ohne Anlauf/Hüpfen)
 test/custom.test.js  Node-Test der eigenen Strecken (Begrenzung, 150 Zufallsstrecken, Code, Fassung, Computer-Bälle)

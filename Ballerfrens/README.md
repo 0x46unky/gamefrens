@@ -8,7 +8,7 @@ WebGL, ohne Bibliotheken. Deutsch/Englisch.
 
 ## Lokal starten
 Im Gamefrens-Ordner (eine Ebene höher): `python -m http.server 8000` und http://localhost:8000/Ballerfrens/ öffnen.
-Tests: `node test/engine.test.js` (Spiellogik), `node test/net.test.js` (Mehrspieler mit Verzögerung), `node test/ghost.test.js` (Geist), `node test/extreme.test.js` (Extrem-Strecken), `node test/custom.test.js` (eigene Strecken).
+Tests: `node test/engine.test.js` (Spiellogik), `node test/net.test.js` (Mehrspieler mit Verzögerung), `node test/clock.test.js` (Plattform-Uhr im Mehrspieler), `node test/ghost.test.js` (Geist), `node test/extreme.test.js` (Extrem-Strecken), `node test/custom.test.js` (eigene Strecken).
 
 ## Steuerung
 - **Handy:** Menü, Lobby und Einstellungen gehen hochkant; gespielt wird quer. Beim Start schaltet das Spiel auf
