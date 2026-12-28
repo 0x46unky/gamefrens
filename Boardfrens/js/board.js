@@ -1,0 +1,127 @@
+// Brett auf dem Canvas: Größe, Zeiger, Tastatur, Bewegungen. Was darauf zu sehen ist, weiß nur Views[spiel].
+const Views = {};
+
+/** Spielsteine mit Augen, von allen Spielen nutzbar. Die Seiten unterscheiden sich auch ohne Farbe (Ring / Punkte). */
+const Stones = {
+  draw(ctx, x, y, r, side, color, { look = null, mood = 'calm', dim = false, last = false } = {}) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(r, r);
+    if (dim) ctx.globalAlpha = 0.45;
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(21,13,38,.38)';
+    ctx.fillStyle = 'rgba(21,13,38,.38)';
+    ctx.lineWidth = 0.09;
+    if (side === 0) { ctx.beginPath(); ctx.arc(0, 0, 0.8, 0, 7); ctx.stroke(); }
+    else for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; ctx.beginPath(); ctx.arc(Math.cos(a) * 0.82, Math.sin(a) * 0.82, 0.075, 0, 7); ctx.fill(); }
+    // Augen schauen zum letzten Zug oder zum Stein in der Hand
+    let dx = 0, dy = 0;
+    if (look) { const lx = look.x - x, ly = look.y - y, d = Math.hypot(lx, ly); if (d > 0.01) { dx = lx / d * 0.1; dy = ly / d * 0.1; } }
+    for (const e of [-0.27, 0.27]) {
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(e, -0.12, 0.23, 0, 7); ctx.fill();
+      ctx.fillStyle = '#150d26';
+      ctx.beginPath(); ctx.arc(e + dx, -0.12 + dy, 0.115, 0, 7); ctx.fill();
+    }
+    if (mood !== 'calm') {
+      ctx.strokeStyle = '#150d26'; ctx.lineWidth = 0.09; ctx.lineCap = 'round';
+      ctx.beginPath();
+      if (mood === 'happy') ctx.arc(0, 0.2, 0.3, 0.3, Math.PI - 0.3); else ctx.arc(0, 0.62, 0.24, Math.PI + 0.5, -0.5);
+      ctx.stroke();
+    }
+    if (last) { ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 0.09; ctx.beginPath(); ctx.arc(0, 0, 0.93, 0, 7); ctx.stroke(); }
+    ctx.restore();
+  },
+};
+
+const Board = (() => {
+  const canvas = document.getElementById('board');
+  const ctx = canvas.getContext('2d');
+  let view = null, state = null, colors = [], canMove = () => false, onMove = () => {};
+  let hover = null, scale = 1, queued = false, pressed = false;
+
+  function redraw() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(now => {
+      queued = false;
+      if (!view || !state) return;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      const mine = canMove();
+      if (view.draw(ctx, state, { now, hover: mine ? hover : null, mine, colors })) redraw();
+    });
+  }
+
+  function resize(w, h) {
+    if (!view) return;
+    const s = Math.max(20, Math.min(w / view.width, h / view.height)), dpr = Math.min(3, window.devicePixelRatio || 1);
+    canvas.style.width = Math.floor(s * view.width) + 'px';
+    canvas.style.height = Math.floor(s * view.height) + 'px';
+    canvas.width = Math.floor(s * view.width * dpr);
+    canvas.height = Math.floor(s * view.height * dpr);
+    scale = canvas.width / view.width;
+    redraw();
+  }
+
+  const pick = e => {
+    const r = canvas.getBoundingClientRect(), k = view.width / r.width;
+    return view.pick(state, (e.clientX - r.left) * k, (e.clientY - r.top) * k);
+  };
+  const setHover = h => { if (h !== hover) { hover = h; redraw(); } };
+  const commit = m => { if (m !== null && canMove() && Games[view.id].legal(state, m)) onMove(m); };
+
+  // Drücken zeigt den Zug, Schieben ändert ihn, Loslassen führt ihn aus, neben dem Brett loslassen bricht ab
+  canvas.addEventListener('pointerdown', e => {
+    if (!view || e.button) return;
+    pressed = canMove();
+    canvas.setPointerCapture(e.pointerId);
+    setHover(pick(e));
+  });
+  canvas.addEventListener('pointermove', e => { if (view && (pressed || e.pointerType === 'mouse')) setHover(pick(e)); });
+  canvas.addEventListener('pointerup', e => {
+    if (!view) return;
+    const m = pick(e), go = pressed;
+    pressed = false;
+    if (e.pointerType !== 'mouse') setHover(null);
+    if (go) commit(m);
+  });
+  canvas.addEventListener('pointercancel', () => { pressed = false; setHover(null); });
+  canvas.addEventListener('pointerleave', () => { if (!pressed) setHover(null); });
+  document.addEventListener('keydown', e => {
+    if (!view || !state || !canMove() || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if ((e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') && e.target.tagName !== 'BUTTON') {
+      if (hover !== null && !e.repeat) { commit(hover); e.preventDefault(); }
+      return;
+    }
+    const h = view.key(state, hover, e.key);
+    if (h !== undefined) { setHover(h); e.preventDefault(); }
+  });
+
+  return {
+    /** Neue Partie. opts: { colors, canMove(), onMove(zug) } */
+    open(gameId, s, opts) {
+      view = Views[gameId];
+      view.id = gameId;
+      view.reset();
+      state = s;
+      hover = null;
+      pressed = false;
+      ({ colors, canMove, onMove } = opts);
+      redraw();
+    },
+    /** Neuer Stand; mit move wird dieser Zug bewegt gezeigt. Gibt die Dauer in ms zurück. */
+    show(s, move = null) {
+      state = s;
+      if (move === null) view.reset();
+      const ms = move === null ? 0 : view.animate(s, move, performance.now());
+      redraw();
+      return ms;
+    },
+    close() { view = state = null; },
+    resize, redraw,
+  };
+})();
