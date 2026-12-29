@@ -1,6 +1,7 @@
-// Käsekästchen (5 × 5 Kästchen): Regeln und Computergegner. Läuft im Browser, im Worker und in Node.
+// Käsekästchen (5 × 5 Kästchen) für 2–4 Spieler: Regeln und Computergegner. Läuft im Browser, im Worker und in Node.
 // Zug = Nummer der Linie: erst alle waagerechten (Reihe * W + Spalte), dann alle senkrechten (Reihe * (W + 1) + Spalte).
-// Wer ein Kästchen schließt, bleibt am Zug. 25 Kästchen sind ungerade, darum gibt es kein Unentschieden.
+// Wer ein Kästchen schließt, bleibt am Zug. Zu zweit gibt es bei 25 Kästchen immer einen Sieger, sonst kann die Spitze geteilt sein.
+// Dazu nur online: 'b' + Platz = Spieler ist weg, der Computer übernimmt; 'h' + Platz = er ist wieder da.
 (root => {
   const W = 5, H = 5;
 
@@ -18,7 +19,13 @@
 
   // ---------- Regeln ----------
   /** lines und boxes: -1 frei, sonst Platz. closed: mit dem letzten Zug geschlossene Kästchen. */
-  const create = () => ({ lines: Array(MAIN.lines).fill(-1), boxes: Array(MAIN.boxes).fill(-1), turn: 0, last: null, closed: [], result: null });
+  function create(table) {
+    const seats = table ? table.seats : [{}, {}];
+    return {
+      n: seats.length, bots: seats.map(x => x.bot | 0), human: seats.map(x => !!x.anchor),
+      lines: Array(MAIN.lines).fill(-1), boxes: Array(MAIN.boxes).fill(-1), turn: 0, last: null, closed: [], result: null,
+    };
+  }
   const legal = (s, m) => !s.result && Number.isInteger(m) && m >= 0 && m < MAIN.lines && s.lines[m] < 0;
   const moves = s => (s.result ? [] : s.lines.flatMap((p, m) => (p < 0 ? [m] : [])));
   const count = (s, p) => s.boxes.reduce((n, x) => n + (x === p), 0);
@@ -27,18 +34,27 @@
 
   /** Zug ausführen (verändert s). false, wenn er nicht erlaubt ist. */
   function apply(s, m) {
+    if (typeof m === 'string' && /^[bh][0-3]$/.test(m)) {
+      const p = +m[1], bot = m[0] === 'b';
+      if (s.result || !s.human[p] || !!s.bots[p] === bot) return false;   // nur Plätze von Menschen in Online-Partien
+      s.bots[p] = bot ? 2 : 0;
+      return true;
+    }
     if (!legal(s, m)) return false;
     s.closed = closes(s, m);
     s.lines[m] = s.turn;
     s.last = m;
     for (const b of s.closed) s.boxes[b] = s.turn;
-    if (!s.boxes.includes(-1)) s.result = { winner: count(s, 0) > count(s, 1) ? 0 : 1 };
-    else if (!s.closed.length) s.turn = 1 - s.turn;
+    if (!s.boxes.includes(-1)) {
+      const all = s.bots.map((_, p) => count(s, p)), most = Math.max(...all), top = all.flatMap((c, p) => (c === most ? [p] : []));
+      s.result = top.length > 1 ? { winner: -1, top } : { winner: top[0] };
+    } else if (!s.closed.length) s.turn = (s.turn + 1) % s.n;
     return true;
   }
 
   // ---------- Computergegner ----------
-  // Rechnet nur mit Linien und Zahl der Seiten je Kästchen; Werte sind "eigene minus gegnerische" noch kommende Kästchen.
+  // Rechnet nur mit Linien und Zahl der Seiten je Kästchen. Die vollständige Suche gilt für zwei Spieler (Wert: "eigene minus
+  // gegnerische" noch kommende Kästchen), das Überschlagen vieler Partien für jede Tischgröße.
   // Kette = Kästchen mit zwei Seiten, die über offene Linien zusammenhängen: Wer sie öffnet, verschenkt sie ganz.
   const BITS = 18;
 
@@ -188,36 +204,50 @@
       return { move, value, nodes };
     }
 
-    /** Eine Partie überschlagen: nehmen, was da ist, zufällig sichere Linien, dann die Ketten der Länge nach. Wert für den am Zug. */
-    function playout(random) {
-      const undo = [], go = l => { const n = put(l); undo.push(l, n); return n; };
-      let sign = 1, v = 0;
-      const grab = () => { for (let b = 0; b < L.boxes; b++) while (sides[b] === 3) { let c = b; while (c >= 0 && sides[c] === 3) { const l = openLine(c, -1), d = other(l, c); v += sign * go(l); c = d; } } };
+    /**
+     * Eine Partie überschlagen: nehmen, was da ist, zufällig sichere Linien, dann die Ketten der Länge nach.
+     * Ergebnis: noch kommende Kästchen je Spieler, gezählt ab dem, der am Zug ist.
+     */
+    function playout(n, random) {
+      const undo = [], got = Array(n).fill(0), go = l => { const k = put(l); undo.push(l, k); return k; };
+      let p = 0;
+      const grab = () => { for (let b = 0; b < L.boxes; b++) while (sides[b] === 3) { let c = b; while (c >= 0 && sides[c] === 3) { const l = openLine(c, -1), d = other(l, c); got[p] += go(l); c = d; } } };
       grab();
-      const free = [];
+      const free = [], order = [];
       for (let l = 0; l < L.lines; l++) if (!on[l] && safe(l)) free.push(l);
-      for (const l of shuffle(free, random)) if (safe(l)) { go(l); sign = -sign; }
-      const order = [], keep = v, dir = sign;
+      for (const l of shuffle(free, random)) if (safe(l)) { go(l); p = (p + 1) % n; }
+      const opener = p, count = got.slice();
       while (left) { const c = chains()[0]; order.push(c); go(c.l); grab(); }
-      let rest = 0;                               // von hinten: Wert für den, der die nächste Kette öffnen muss
+      // Von hinten: rest[k] = Kästchen für den k-ten nach dem, der die nächste Kette öffnen muss
+      let rest = Array(n).fill(0);
       for (let i = order.length - 1; i >= 0; i--) {
-        const { n, loop } = order[i];
-        rest = -Math.max(n + rest, n > 2 ? n - (loop ? 8 : 4) - rest : -Infinity);
+        const { n: size, loop } = order[i], gift = loop ? 4 : 2;
+        const all = rest.map((_, k) => rest[(k + n - 1) % n]);      // der Nächste nimmt alles und muss selbst öffnen
+        all[1] += size;
+        if (size > 2) {                                             // oder er lässt den Schluss dem Übernächsten
+          const part = rest.map((_, k) => rest[(k + 2 * n - 2) % n]);
+          part[1] += size - gift;
+          part[2 % n] += gift;
+          rest = part[1] > all[1] ? part : all;
+        } else rest = all;
       }
       for (let i = undo.length - 2; i >= 0; i -= 2) take(undo[i], undo[i + 1]);
-      return keep + dir * rest;
+      return count.map((v, k) => v + rest[(k - opener + n) % n]);
     }
-    /** Zug mit den besten Aussichten aus vielen überschlagenen Partien; lead = bisheriger Vorsprung. */
-    function sample(ms, lead, random) {
-      const until = Date.now() + ms;
+    /** Zug mit den besten Aussichten aus vielen überschlagenen Partien; have = Kästchen bisher, gezählt ab dem am Zug. */
+    function sample(ms, have, random) {
+      const until = Date.now() + ms, n = have.length;
       let list = options().map(l => ({ l, sum: 0, n: 0 }));
       while (list.length > 1 && Date.now() < until) {
         const stage = Math.max(1, (until - Date.now()) / Math.ceil(Math.log2(list.length) + 1)), t = Date.now() + stage;
         do {
           for (const e of list) {
-            const n = put(e.l), r = playout(random), v = lead + (n ? n + r : -r);
-            take(e.l, n);
-            e.sum += (v > 0 ? 1 : 0) + v * 0.01;
+            const c = put(e.l), next = c ? 0 : 1, r = playout(n, random);
+            take(e.l, c);
+            let rival = 0;
+            for (let k = 1; k < n; k++) rival = Math.max(rival, have[k] + r[(k - next + n) % n]);
+            const lead = have[0] + c + r[(n - next) % n] - rival;
+            e.sum += (lead > 0 ? 1 : lead ? 0 : 0.4) + lead * 0.01;
             e.n++;
           }
         } while (Date.now() < t);
@@ -232,15 +262,15 @@
     return a;
   }
 
-  /** Zug des Computers. level 1 = leicht, 2 = mittel, 3 = schwer. */
-  function think(s, level, random = Math.random) {
+  /** Zug des Computers. level 1 = leicht, 2 = mittel, 3 = schwer. pace < 1 rechnet kürzer (für Tests). */
+  function think(s, level, random = Math.random, pace = 1) {
     const all = moves(s), any = list => list[Math.floor(random() * list.length)], x = solver(MAIN, s.lines.map(p => p >= 0));
     const safe = all.filter(x.safe);
     if (level >= 3) {
       const opts = x.options();
       if (opts.length === 1) return opts[0];
-      const exact = safe.length <= 22 ? x.solve(450, random) : null;
-      return exact ? exact.move : x.sample(350, count(s, s.turn) - count(s, 1 - s.turn), random);
+      const exact = s.n === 2 && safe.length <= 22 ? x.solve(450 * pace, random) : null;
+      return exact ? exact.move : x.sample((s.n > 2 ? 500 : 350) * pace, s.bots.map((_, i) => count(s, (s.turn + i) % s.n)), random);
     }
     // Mittel nimmt jedes Kästchen, meidet Geschenke und opfert die kürzeste Kette; Leicht passt oft nicht auf
     if (random() < (level === 2 ? 0.04 : 0.35)) return any(all);
@@ -249,5 +279,5 @@
   }
 
   root.Games = root.Games || {};
-  root.Games.boxes = { id: 'boxes', seats: 2, single: true, W, H, ACROSS: MAIN.across, create, legal, moves, apply, count, closes, think, layout, solver };
+  root.Games.boxes = { id: 'boxes', seats: 4, single: true, W, H, ACROSS: MAIN.across, create, legal, moves, apply, count, closes, think, layout, solver };
 })(typeof self !== 'undefined' ? self : globalThis);

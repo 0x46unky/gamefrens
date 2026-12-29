@@ -1,6 +1,6 @@
 // Oberfläche: Menü, Lobby und Ablauf einer Partie. Kennt keine Spielregeln (die stehen in js/games/).
 (() => {
-  const APP_VERSION = 7; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 8; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const COLORS = ['#7bd389', '#e8577e', '#f4b942', '#4d8ef0', '#a77bf3', '#f08a4b'];
   const SIDE = matchMedia('(orientation: landscape) and (max-height: 520px)'); // Handy quer: Brett links, Rest rechts
   const BOT_MS = 650;    // so lange "überlegt" der Computer mindestens
@@ -151,15 +151,16 @@
   function finish() {
     if (game.counted) return;
     game.counted = true;
-    const { winner } = game.state.result;
-    const me = mySeat();
+    const { winner, top } = game.state.result;   // top: Plätze, die sich die Spitze teilen
+    const me = mySeat(), out = winner < 0 && game.kind !== 'local' && me >= 0 && !!top && !top.includes(me);
     if (winner >= 0) wins[game.players[winner].id] = (wins[game.players[winner].id] || 0) + 1;
-    if (winner < 0) Sound.play.draw();
+    if (out) Sound.play.lose();
+    else if (winner < 0) Sound.play.draw();
     else if (game.kind === 'local' || me < 0 || winner === me) Sound.play.win();
     else Sound.play.lose();
     if (game.kind === 'bot') {
       const all = store.get('stats', {}), key = game.game + game.level, s = all[key] || { w: 0, l: 0, d: 0 };
-      s[winner < 0 ? 'd' : winner === me ? 'w' : 'l']++;
+      s[out ? 'l' : winner < 0 ? 'd' : winner === me ? 'w' : 'l']++;
       all[key] = s;
       store.set('stats', all);
     }
@@ -172,10 +173,12 @@
       if (Versus.ask()) { asked = true; render(); }
       return;
     }
-    const log = game.kind === 'local' ? game.log.slice(0, -1) : Core.undoFor(game.game, game.log, mySeat());
+    const log = game.kind === 'local' ? game.log.slice(0, -1) : Core.undoFor(game.game, game.log, mySeat(), game.table);
     if (log && game.log.length) setLog(log);
   }
-  const canUndo = seat => !!game && !game.state.result && seat >= 0 && !!Core.undoFor(game.game, game.log, seat);
+  /** Online nur zu zweit: In größerer Runde träfe es auch die, die nicht gefragt wurden. */
+  const mayUndo = () => !Games[game.game].noUndo && (!online() || (game.players.length === 2 && !game.players.some((p, i) => botAt(i))));
+  const canUndo = seat => !!game && !game.state.result && seat >= 0 && mayUndo() && !!Core.undoFor(game.game, game.log, seat, game.table);
 
   // ---------- Anzeige ----------
   function showView() {
@@ -210,6 +213,7 @@
     if (s.result) {
       if (!game.counted) return '\u00a0';   // letzter Stein fällt noch
       const why = s.result.why ? ' ' + t('why_' + s.result.why) : '';
+      if (s.result.top) return t('shared', { names: s.result.top.map(i => names[i]).join(' + ') });
       if (s.result.winner < 0) return t('draw') + why;
       if (game.kind !== 'local' && me === s.result.winner) return t('youWin') + why;
       return t(game.kind === 'local' || me < 0 ? 'wins' : 'youLose', { name: names[s.result.winner] }) + why;
@@ -240,7 +244,7 @@
     bar.classList.toggle('many', game.players.length > 2);
     bar.replaceChildren(...game.players.map((p, i) => {
       const el = document.createElement('div');
-      el.className = 'seat' + (!s.result && s.turn === i ? ' turn' : '') + (over && s.result.winner === i ? ' won' : '');
+      el.className = 'seat' + (!s.result && s.turn === i ? ' turn' : '') + (over && (s.result.winner === i || (s.result.top && s.result.top.includes(i))) ? ' won' : '');
       el.style.setProperty('--c', COLORS[i]);
       const dot = document.createElement('span'); dot.className = 'dot side' + i;
       const name = document.createElement('span'); name.className = 'pname'; name.textContent = p.name;
@@ -254,7 +258,7 @@
     const host = online() && Versus.isHost();
     $('ask-box').classList.toggle('hidden', askSeat < 0);
     if (askSeat >= 0) $('ask-text').textContent = t('wantsUndo', { name: game.players[askSeat].name });
-    $('btn-undo').classList.toggle('hidden', over || me < 0 || !!Games[game.game].noUndo);
+    $('btn-undo').classList.toggle('hidden', over || me < 0 || !mayUndo());
     $('btn-undo').textContent = t(!online() ? 'undo' : asked ? 'asked' : 'askUndo');
     $('btn-undo').disabled = asked || (game.kind === 'local' ? !game.log.length || !!s.result : !canUndo(me));
     $('btn-rematch').classList.toggle('hidden', !over || (online() && !host));
@@ -401,7 +405,7 @@
   on('btn-leave', toMenu);
   on('btn-undo', undo);
   on('btn-allow', () => {
-    const log = askSeat >= 0 && Core.undoFor(game.game, game.log, askSeat);
+    const log = askSeat >= 0 && canUndo(askSeat) && Core.undoFor(game.game, game.log, askSeat, game.table);
     if (log) setLog(log, true);
   });
   on('btn-refuse', () => { askSeat = -1; Versus.deny(); render(); });

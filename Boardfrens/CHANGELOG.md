@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Boardfrens vN�
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v8** | Käsekästchen für 2–4 Spieler: gegen bis zu drei Computer, zusammen an einem Gerät oder online; freie Plätze spielt auf Wunsch der Computer, und er vertritt, wer online ausfällt. Bei Gleichstand an der Spitze gibt es einen geteilten Sieg. Um Rücknahme bitten geht online nur zu zweit | – |
 | **v7** | Käsekästchen auf 5 × 5 Kästchen: Linien ziehen, Kästchen schließen, mit Zwischenstand und Vorschau; Computergegner in drei Stärken, zu zweit oder online | – |
 | **v6** | Ludo für 2–4 Spieler: gegen bis zu drei Computer, zusammen an einem Gerät oder online. Freie Plätze spielt auf Wunsch der Computer; wer online ausfällt, wird vertreten, bis er wieder da ist. Würfe sind online nachprüfbar und nicht wählbar. Lange Partien senden nur noch neue Züge | – |
 | **v5** | Schach mit allen offiziellen Regeln (Rochade, En passant, Umwandlung mit Auswahl, Patt, Wiederholung, 50 Züge), eigenen Figuren mit Augen und Computergegner in drei Stärken; zu zweit oder online | – |

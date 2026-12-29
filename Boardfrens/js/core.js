@@ -13,15 +13,16 @@
   }
 
   /** Zugliste, nachdem Spieler seat seinen letzten Zug (und alles danach) zurückgenommen hat; null, wenn es nicht geht. */
-  function undoFor(gameId, log, seat) {
+  function undoFor(gameId, log, seat, table) {
     const g = root.Games[gameId];
     if (g.noUndo) return null;                 // Würfelspiele: was gefallen ist, liegt
-    const s = g.create();
+    const s = g.create(table);
     let cut = -1, before = -1;
     log.forEach((m, i) => {
       // Mehrere Züge am Stück (Mühle und Wegnehmen) gelten als einer, außer das Spiel sagt single (Reversi: der andere setzt aus)
-      if (s.turn === seat && (g.single || before !== seat)) cut = i;
-      before = s.turn;
+      const swap = /^[bh]/.test(m);            // Computer springt ein oder geht: kein Zug
+      if (!swap && s.turn === seat && (g.single || before !== seat)) cut = i;
+      if (!swap) before = s.turn;
       g.apply(s, m);
     });
     return cut < 0 ? null : log.slice(0, cut);

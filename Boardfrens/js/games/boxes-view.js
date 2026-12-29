@@ -15,8 +15,8 @@
     pace: 420,
 
     reset() { anim = null; },
-    animate(s, m, now) { anim = { t0: now, ms: DRAW + (s.closed.length ? POP : 0) }; return anim.ms; },
-    sound(m, s, play) { play.line(); if (s.closed.length) play.box(s.closed.length, DRAW / 1000); },
+    animate(s, m, now) { if (typeof m === 'string') return 0; anim = { t0: now, ms: DRAW + (s.closed.length ? POP : 0) }; return anim.ms; },
+    sound(m, s, play) { if (typeof m === 'string') return; play.line(); if (s.closed.length) play.box(s.closed.length, DRAW / 1000); },
 
     draw(ctx, s, ui) {
       const t = anim ? Math.max(0, ui.now - anim.t0) : Infinity;
@@ -30,10 +30,11 @@
 
       // Zwischenstand
       ctx.font = '700 0.42px system-ui, sans-serif'; ctx.textBaseline = 'middle';
-      for (const p of [0, 1]) {
-        Stones.draw(ctx, p ? this.width - 0.32 : 0.32, 0.34, 0.26, p, ui.colors[p]);
-        ctx.fillStyle = '#f1ecfa'; ctx.textAlign = p ? 'right' : 'left';
-        ctx.fillText(G.count(s, p), p ? this.width - 0.72 : 0.72, 0.36);
+      for (let p = 0; p < s.n; p++) {
+        const right = s.n === 2 && p === 1, x = right ? this.width - 0.32 : 0.32 + p * this.width / s.n;
+        Stones.draw(ctx, x, 0.34, 0.26, p, ui.colors[p]);
+        ctx.fillStyle = '#f1ecfa'; ctx.textAlign = right ? 'right' : 'left';
+        ctx.fillText(G.count(s, p), x + (right ? -0.4 : 0.4), 0.36);
       }
 
       // Geschlossene Kästchen
@@ -49,7 +50,7 @@
         ctx.fillStyle = 'rgba(21,13,38,.5)';
         for (const [a, c, r] of HOLES) { ctx.beginPath(); ctx.arc(a - 0.5, c - 0.5, r, 0, 7); ctx.fill(); }
         ctx.restore();
-        Stones.draw(ctx, x + 0.5, y + 0.5, 0.28 * k * (1 + 0.35 * Math.sin(k * Math.PI)), p, ui.colors[p], { look, mood: res ? (res.winner === p ? 'happy' : 'sad') : 'calm' });
+        Stones.draw(ctx, x + 0.5, y + 0.5, 0.28 * k * (1 + 0.35 * Math.sin(k * Math.PI)), p, ui.colors[p], { look, mood: res ? (res.winner === p || (res.top && res.top.includes(p)) ? 'happy' : 'sad') : 'calm' });
       });
       // Vorschau: diese Kästchen würden geschlossen
       if (h !== null) { ctx.fillStyle = 'rgba(46,196,182,.25)'; for (const b of G.closes(s, h)) { const { x, y } = box(b); ctx.fillRect(x, y, 1, 1); } }
@@ -93,6 +94,7 @@
     },
     hint: (s, t) => t(s.closed.length ? 'lineAgain' : 'drawLine'),
     say(m, t, s) {
+      if (typeof m === 'string') return '';
       const flat = m < G.ACROSS, k = flat ? m : m - G.ACROSS, n = flat ? G.W : G.W + 1;
       return t(flat ? 'say_across' : 'say_down', { r: Math.floor(k / n) + 1, c: k % n + 1 }) + (s.closed.length ? ', ' + t('say_box', { n: s.closed.length }) : '');
     },
