@@ -1,6 +1,6 @@
 // Oberfläche: Menü, Lobby und Ablauf einer Partie. Kennt keine Spielregeln (die stehen in js/games/).
 (() => {
-  const APP_VERSION = 6; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 7; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const COLORS = ['#7bd389', '#e8577e', '#f4b942', '#4d8ef0', '#a77bf3', '#f08a4b'];
   const SIDE = matchMedia('(orientation: landscape) and (max-height: 520px)'); // Handy quer: Brett links, Rest rechts
   const BOT_MS = 650;    // so lange "überlegt" der Computer mindestens
@@ -111,7 +111,7 @@
     const g = game;
     game.landAt = view.defer ? performance.now() + ms : 0;
     if (state.result) setTimeout(() => { if (game === g && g.state === state) finish(); }, ms + 150);
-    else if (step !== null && online() && !view.sound && canMove()) Sound.play.turn();
+    else if (step !== null && online() && !view.defer && canMove()) Sound.play.turn();
     // Würfelspiele: erst wenn der Würfel liegt, verraten, wie es weitergeht
     if (view.defer && ms) setTimeout(() => { if (game === g && g.state === state) { render(); Board.redraw(); } }, ms + 10); else render();
     botTurn();

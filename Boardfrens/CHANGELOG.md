@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Boardfrens vN�
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v7** | Käsekästchen auf 5 × 5 Kästchen: Linien ziehen, Kästchen schließen, mit Zwischenstand und Vorschau; Computergegner in drei Stärken, zu zweit oder online | – |
 | **v6** | Ludo für 2–4 Spieler: gegen bis zu drei Computer, zusammen an einem Gerät oder online. Freie Plätze spielt auf Wunsch der Computer; wer online ausfällt, wird vertreten, bis er wieder da ist. Würfe sind online nachprüfbar und nicht wählbar. Lange Partien senden nur noch neue Züge | – |
 | **v5** | Schach mit allen offiziellen Regeln (Rochade, En passant, Umwandlung mit Auswahl, Patt, Wiederholung, 50 Züge), eigenen Figuren mit Augen und Computergegner in drei Stärken; zu zweit oder online | – |
 | **v4** | Dame nach deutschen Regeln mit Schlagzwang, Mehrfachsprung und weit springender Dame; Computergegner in drei Stärken, zu zweit oder online. Wer die zweite Seite spielt, sieht das Brett gedreht. Behoben: Das Brett war am PC beim Start einer Partie etwas zu hoch | – |

@@ -10,6 +10,7 @@ Sammlung klassischer, gemeinfreier Brettspiele. Teil von [Gamefrens](../README.m
 | Dame | fertig, deutsche Regeln: Schlagzwang mit freier Wahl, Steine schlagen nur vorwärts, Dame springt beliebig weit und setzt direkt dahinter auf |
 | Schach | fertig, alle offiziellen Regeln; dreifache Wiederholung und 50 Züge beenden die Partie von selbst |
 | Ludo | fertig, 2–4 Spieler, freie Plätze spielt der Computer |
+| Käsekästchen | fertig, 5 × 5 Kästchen für zwei; ungerade Zahl, darum nie unentschieden |
 
 Namen: Spielregeln sind frei, manche Namen sind Marken. Deshalb „Vier in einer Reihe“ statt „4 gewinnt“, „Reversi“ statt
 „Othello“, „Ludo“ statt „Mensch ärgere Dich nicht“. Bretter, Steine und Regeltexte sind eigene Entwürfe.
@@ -45,4 +46,4 @@ Eine Partie ist nur eine **Liste von Zügen**; der Stand entsteht durch Nachspie
    Spiele für mehr als zwei oder mit Würfel: `seats` > 2, `create(table)` mit der Tischbesetzung, `noUndo`; Vorlage ist `ludo.js`.
 4. Texte `g_x`, `d_x`, `r_x` in `js/i18n.js`, Test in `test/`.
 
-Tests: `node test/four.test.js`, `node test/mill.test.js`, `node test/reversi.test.js`, `node test/draughts.test.js`, `node test/chess.test.js`, `node test/ludo.test.js` (die ersten fünf mit einer Zahl dahinter zusätzlich so viele Partien Schwer gegen Mittel).
+Tests: `node test/four.test.js`, `node test/mill.test.js`, `node test/reversi.test.js`, `node test/draughts.test.js`, `node test/chess.test.js`, `node test/ludo.test.js`, `node test/boxes.test.js` (alle außer Ludo mit einer Zahl dahinter zusätzlich so viele Partien Schwer gegen Mittel).
