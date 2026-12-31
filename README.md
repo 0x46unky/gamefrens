@@ -43,9 +43,10 @@ Spiel angemeldet ist, wird in den anderen automatisch übernommen (Schlüssel `r
 `fren.player`, `snek.player`, `jump.player`, `bomb.player` … – die alten Namen bleiben, damit niemand seinen Spieler verliert).
 
 ## Globale Bestenliste
-Der Pokal in der Titelzeile des Menüs zeigt die Summe aller Punkte je Spieler über alle Spiele und Geräte
-(Funktion `frens_leaderboard`, siehe [supabase/schema.sql](supabase/schema.sql)). Zeiten, Siege, Wrdfrens und Benchfrens
-zählen nicht mit.
+Der Pokal in der Titelzeile des Menüs zeigt die Summe je Spieler über alle Spiele und Geräte. Weil die Punkte der
+Spiele nicht vergleichbar sind, werden sie umgerechnet (Richtwert: 25 Punkte je Minute guten Spiels). Alle Regeln
+und Richtwerte stehen oben in [supabase/schema.sql](supabase/schema.sql); neue Spiele dort ergänzen und die Kurzfassung
+`boardRules` in `index.html` anpassen. Benchfrens zählt nicht mit.
 
 ## Versionen
 Jedes Spiel zählt seine Versionen selbst (vN, siehe CHANGELOG im Spielordner). Git-Tags tragen den

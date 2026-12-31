@@ -63,6 +63,9 @@
     .board-status { color: var(--muted); margin: .8rem 0 0; }
     .board-status:empty { display: none; }
     .board-note { font-size: .75rem; color: var(--muted); margin: .8rem 0 0; line-height: 1.4; }
+    .board-note summary { cursor: pointer; color: var(--text); }
+    .board-note ul { margin: .5rem 0 0; padding-left: 1.1rem; }
+    .board-note li { margin-bottom: .3rem; }
     .privacy { font-size: .75rem; color: var(--muted); margin: 0 0 .8rem; line-height: 1.4; }
     .lang-switch { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
     .lang-switch button { background: transparent; color: var(--muted); border: 0; padding: .35rem .6rem;
@@ -91,6 +94,10 @@
     @media (max-width: 520px) {
       .topbar { padding: .6rem .8rem; gap: .5rem; }
       .actions { gap: .45rem; }
+      #dlg-board { padding: 1.2rem .9rem; }
+      .board-table th, .board-table td { padding: .4rem .25rem; }
+      .board-table th { font-size: .62rem; }
+      .board-table td:nth-child(2) { max-width: 6.5rem; }
       .logo { font-size: 1.25rem; letter-spacing: .08em; }
     }
     /* Handy hochkant: Spieler-Knopf nur als Symbol (der Name steht im Spieler-Fenster) */
@@ -150,6 +157,10 @@
     </table>
     <p id="board-status" class="board-status" role="status"></p>
     <p class="board-note" data-i18n="boardNote"></p>
+    <details class="board-note">
+      <summary data-i18n="boardHow">How points work</summary>
+      <ul id="board-rules"></ul>
+    </details>
   </dialog>
   <header class="topbar">
     <h1 class="logo">Gamefrens</h1>
@@ -532,8 +543,16 @@
           privacy: 'Datenschutz: Für Spieler werden nur der gewählte Name und die Spielergebnisse gespeichert (Supabase, Frankfurt). Gäste spielen nur im Browser. Kein Tracking, keine Werbung.',
           errName: 'Der Name muss 2–20 Zeichen lang sein.', errTaken: 'Dieser Name ist schon vergeben.', errCode: 'Unbekannter Spieler-Code.',
           errNetwork: 'Keine Verbindung zur Bestenliste. Bitte später erneut versuchen.', welcome: 'Willkommen, ',
-          globalBoard: 'Globale Bestenliste', points: 'Punkte', rounds: 'Runden', boardLoading: 'Lädt …', boardEmpty: 'Noch keine Punkte.',
-          boardNote: 'Alle Punkte aus allen Runden zusammengezählt, egal auf welchem Gerät. Spiele ohne Punkte (Zeiten, Siege) und Benchfrens zählen nicht mit.',
+          globalBoard: 'Globale Bestenliste', points: 'Punkte', rounds: 'Wertungen', boardLoading: 'Lädt …', boardEmpty: 'Noch keine Punkte.',
+          boardNote: 'Alle Spiele zusammen, egal auf welchem Gerät. Damit kein Spiel alles bestimmt, werden die Ergebnisse in Gamefrens-Punkte umgerechnet. Benchfrens zählt nicht mit.',
+          boardHow: 'So wird gezählt',
+          boardRules: [
+            'Solo-Runden: je besser das Ergebnis, desto mehr, etwa 25 Punkte je Minute guten Spiels, höchstens 250 je Runde.',
+            'Wrdfrens: gelöst im 1. bis 6. Versuch 100, 60, 45, 35, 25 oder 15 Punkte.',
+            'Mehrspieler-Sieg: 50 Punkte, für jeden weiteren Gegner 10 mehr (nicht in Boardfrens, Ballerfrens und Turbofrens).',
+            'Je Spiel zählen am Tag die ersten 10 Runden mit Punkten voll, weitere zu einem Fünftel.',
+            'Rennen, Arenen und Lieder: nur dein bestes Ergebnis zählt, einmal je Strecke, Arena oder Lied und Stufe, meist 50 bis 100 Punkte.',
+          ],
         },
         en: {
           intro: 'Small games for you and your friends. One player code works in all of them.',
@@ -565,8 +584,16 @@
           privacy: 'Privacy: For players, only the chosen name and game results are stored (Supabase, Frankfurt). Guests play entirely in the browser. No tracking, no ads.',
           errName: 'Name must be 2–20 characters.', errTaken: 'This name is already taken.', errCode: 'Unknown player code.',
           errNetwork: 'No connection to the leaderboard. Please try again later.', welcome: 'Welcome, ',
-          globalBoard: 'Global leaderboard', points: 'Points', rounds: 'Rounds', boardLoading: 'Loading …', boardEmpty: 'No points yet.',
-          boardNote: 'All points from all rounds added up, on any device. Games without points (times, wins) and Benchfrens do not count.',
+          globalBoard: 'Global leaderboard', points: 'Points', rounds: 'Results', boardLoading: 'Loading …', boardEmpty: 'No points yet.',
+          boardNote: 'All games combined, on any device. Results are converted to Gamefrens points so that no single game decides everything. Benchfrens does not count.',
+          boardHow: 'How points work',
+          boardRules: [
+            'Solo rounds: the better the result, the more you get, about 25 points per minute of good play, at most 250 per round.',
+            'Wrdfrens: solved on try 1 to 6 gives 100, 60, 45, 35, 25 or 15 points.',
+            'Multiplayer win: 50 points, plus 10 for each additional opponent (not in Boardfrens, Ballerfrens and Turbofrens).',
+            'Per game and day, the first 10 scoring rounds count in full, further ones count one fifth.',
+            'Races, arenas and songs: only your best result counts, once per track, arena or song and difficulty, usually 50 to 100 points.',
+          ],
         },
       };
       const LANG_KEY = 'frens.lang';
@@ -579,6 +606,11 @@
         document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = TEXT[lang][el.dataset.i18n]; });
         document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = TEXT[lang][el.dataset.i18nPlaceholder]; });
         document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = TEXT[lang][el.dataset.i18nTitle]; });
+        document.getElementById('board-rules').replaceChildren(...TEXT[lang].boardRules.map(x => {
+          const li = document.createElement('li');
+          li.textContent = x;
+          return li;
+        }));
         document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
       };
       document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
