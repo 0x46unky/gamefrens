@@ -1,6 +1,6 @@
 // Verbindet alles: Menü, Countdown, Spielschleife, Kamera, Anzeigen, Ergebnis.
 (() => {
-  const APP_VERSION = 59; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 60; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const $ = id => document.getElementById(id);
   const LANG_KEY = 'frens.lang';
   const BEST_KEY = 'baller.best';
@@ -592,7 +592,7 @@
     Sound.play.over(); Music.finish();
     resultShown = true;
     setWatching(false);
-    if (mode === 'mp') Versus.endMatch();
+    if (mode === 'mp') { Versus.endMatch(); reportMatch(game, Versus.match, ME); }
     renderResult();
     const me = myBall();
     if (mode === 'solo' && game.mode === 'race') {
@@ -652,8 +652,23 @@
     }, 700);
   }
 
+  /** Mehrspieler-Ergebnis für die globale Bestenliste – erst, wenn der Endstand des Gastgebers sicher da ist. */
+  function reportMatch(g, match, id) {
+    if (!match || match.spectator) return;
+    setTimeout(() => {
+      const rank = shownRanking(g), place = rank.findIndex(b => b.id === id) + 1, b = rank[place - 1], next = rank[1];
+      if (!b) return;
+      if (place === 1) {
+        // kein Sieger: niemand im Ziel bzw. Gleichstand an der Spitze
+        if (g.mode === 'race' ? b.finish == null : next && next.score === b.score && next.kos === b.kos && next.falls === b.falls) return;
+      }
+      Matches.record('baller', Online.getPlayer(), match.id, place, g.balls.length);
+    }, 2500);
+  }
+
+  const shownRanking = g => Engine.ranking(g).filter(b => !b.gone || b.score || b.kos);
   function renderResult() {
-    const rank = Engine.ranking(game).filter(b => !b.gone || b.score || b.kos);
+    const rank = shownRanking(game);
     const me = myBall();
     const list = $('over-list');
     list.innerHTML = '';

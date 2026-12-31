@@ -80,7 +80,7 @@ die Spieler kommen aus `public.players` (Wrdfrens). Der Server prüft Werte nur 
 ## Datenschutz
 Einstellungen bleiben im Browser. Wer bei der Bestenliste mitmacht, sendet Name, Solo-Bestwerte und die Bestfahrten
 (Geister: Positionen der eigenen Kugel) an Supabase (Frankfurt), hochgeladene Strecken mit Namen und Bausteinen ebenfalls; ohne Anmeldung bleiben die Bestwerte im Browser. In Räumen gehen nur der gewählte Name, eine zufällige
-Sitzungs-ID und der Spielstand an die Mitspieler (Supabase Realtime, Frankfurt); gespeichert wird nichts. Kein Tracking, keine Werbung,
+Sitzungs-ID und der Spielstand an die Mitspieler (Supabase Realtime, Frankfurt); gespeichert wird bei angemeldeten Spielern nur Platz und Teilnehmerzahl für die globale Bestenliste. Kein Tracking, keine Werbung,
 keine externen Schriften.
 
 Plan und nächste Schritte: [PLAN.md](PLAN.md).
