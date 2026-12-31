@@ -1,6 +1,6 @@
 // Verbindet Spiel, Darstellung, Steuerung, Töne und Mehrspieler.
 const App = (() => {
-  const APP_VERSION = 32;
+  const APP_VERSION = 33;
   const $ = id => document.getElementById(id);
   const DT = Engine.DT;
   const t_ = I18n.t;
@@ -974,9 +974,22 @@ const App = (() => {
       saveBest();
       setTimeout(() => showResult(), 1600);
     } else {
+      reportMatch(race, me, Versus.match);
       // Mehrspieler: zuschauen, solange andere noch fahren (Zwischenstand über 🏁)
       setTimeout(() => { if (kind !== 'mp' || resultFinal) return; showResult(); setWatching(specCands().length > 0); }, 1600);
     }
+  }
+
+  /**
+   * Mehrspieler-Ergebnis für die globale Bestenliste. Wer nach mir ankommt, ändert meinen Platz nicht mehr – deshalb
+   * nicht aufs Rennende warten (der Sieger verlässt den Raum oft vorher), nur auf Zielzeiten, die noch unterwegs sind.
+   */
+  function reportMatch(r, c, match) {
+    if (!match) return;
+    setTimeout(() => {
+      const place = c.finished ? Engine.rank(r).indexOf(c) + 1 : r.cars.length;
+      Matches.record('turbo', Online.getPlayer(), match.id, place, r.cars.length);
+    }, 2500);
   }
 
   // ---------- Zuschauen ----------

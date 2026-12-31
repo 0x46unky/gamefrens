@@ -65,6 +65,6 @@ Test der Spiellogik: `node test/engine.test.js`.
 
 ## Datenschutz
 In Räumen gehen nur Name und Fahrdaten an die Mitspieler. Wer bei der Bestenliste mitmacht, sendet Name, Bestzeiten und
-die beste Zeitfahrt (Geist: Positionen des eigenen Gleiters) an Supabase. Kein Tracking, keine Werbung, keine externen Schriften.
+die beste Zeitfahrt (Geist: Positionen des eigenen Gleiters) an Supabase, nach Mehrspieler-Rennen auch Platz und Teilnehmerzahl für die globale Bestenliste. Kein Tracking, keine Werbung, keine externen Schriften.
 
 Plan und nächste Schritte: [PLAN.md](PLAN.md).

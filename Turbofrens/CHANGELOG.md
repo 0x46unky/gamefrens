@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Turbofrens vN�
 
 | Version | Neu |
 |---|---|
+| **v33** | Siege in Online-Räumen zählen für die globale Bestenliste im Gamefrens-Menü (50 Punkte, für jeden weiteren Gegner 10 mehr). Nur angemeldete Spieler; ohne Netz wird das Ergebnis nachgemeldet. Gewertet wird kurz nach der eigenen Zieldurchfahrt | `supabase/schema.sql` im Hauptordner: Tabelle `frens_matches`, Funktion `frens_record_match` |
 | **v32** | Bestzeiten über alle Geräte (weiterhin ohne Trennung nach Gerät): angemeldet holt das Spiel beim Start und nach dem Anmelden die eigenen Bestzeiten vom Server; das Menü zeigt die beste Runde und das beste Zeitfahren auch von anderen Geräten. Bestzeiten aus dem Browser, die dem Server fehlen (z. B. als Gast gefahren), werden bei jedem Start nachgemeldet statt nur einmal. „Zurücksetzen“ blendet auch die bis dahin gefahrenen Server-Zeiten der Strecke aus | `supabase/schema.sql`: neue Funktion `turbo_my_best` – eingespielt |
 | **v31** | Spieler-Knopf am Handy hochkant nur als Symbol 👤 (der Name steht im Spieler-Fenster). Texte im Spieler-Fenster in allen Spielen gleich: der Spieler-Code gilt in allen Gamefrens-Spielen | – |
 | **v30** | Spieler-Fenster wie in Snekfrens und den anderen Spielen: 👤 öffnet dasselbe Fenster (Spieler anlegen, mit Code anmelden, Code kopieren, abmelden – gilt für alle Gamefrens-Spiele) statt der eigenen Spieler-Ansicht aus v29. In der Bestenliste steht für Gäste nur noch der Hinweis zum Anlegen | – |
