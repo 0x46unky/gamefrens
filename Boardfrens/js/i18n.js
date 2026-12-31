@@ -47,7 +47,7 @@ const I18N = {
     playerCodeHint: 'Keep this code to play on another device. It works in all Gamefrens games.',
     copy: 'Copy', copied: 'Copied!', logout: 'Sign out (play as guest)', newPlayer: 'New player', namePlaceholder: 'Your name', create: 'Create',
     haveCode: 'Already have a player code (from any Gamefrens game)?', codePlaceholder: 'Player code', login: 'Sign in', playAsGuest: 'Play as guest',
-    privacy: 'Privacy: Only the chosen name of a player is stored (Supabase, Frankfurt). Results stay in the browser; in online rooms the name and moves are sent to the others in the room and not stored. No tracking, no ads.',
+    privacy: 'Privacy: For players, only the chosen name and the results of online games are stored (Supabase, Frankfurt). Other results stay in the browser; in online rooms the name and moves are sent to the others in the room and not stored. No tracking, no ads.',
     errName: 'Name must be 2–20 characters.', errTaken: 'This name is already taken.', errCode: 'Unknown player code.', errNetwork: 'No connection. Please try again later.',
   },
   de: {
@@ -97,7 +97,7 @@ const I18N = {
     playerCodeHint: 'Bewahre diesen Code auf, um auf einem anderen Gerät zu spielen. Er gilt in allen Gamefrens-Spielen.',
     copy: 'Kopieren', copied: 'Kopiert!', logout: 'Abmelden (als Gast spielen)', newPlayer: 'Neuer Spieler', namePlaceholder: 'Dein Name', create: 'Anlegen',
     haveCode: 'Du hast schon einen Spieler-Code (aus einem Gamefrens-Spiel)?', codePlaceholder: 'Spieler-Code', login: 'Anmelden', playAsGuest: 'Als Gast spielen',
-    privacy: 'Datenschutz: Von Spielern wird nur der gewählte Name gespeichert (Supabase, Frankfurt). Ergebnisse bleiben im Browser; in Online-Räumen gehen Name und Züge an die anderen im Raum und werden nicht gespeichert. Kein Tracking, keine Werbung.',
+    privacy: 'Datenschutz: Von Spielern werden nur der gewählte Name und die Ergebnisse der Online-Partien gespeichert (Supabase, Frankfurt). Andere Ergebnisse bleiben im Browser; in Online-Räumen gehen Name und Züge an die anderen im Raum und werden nicht gespeichert. Kein Tracking, keine Werbung.',
     errName: 'Der Name muss 2–20 Zeichen lang sein.', errTaken: 'Dieser Name ist schon vergeben.', errCode: 'Unbekannter Spieler-Code.', errNetwork: 'Keine Verbindung. Bitte später erneut versuchen.',
   },
 };

@@ -19,8 +19,40 @@
 --    Turbofrens    Zeitfahren 50 + bis zu 50, beste Runde 20 + bis zu 20 fürs Tempo.
 --    Downhillfrens 100 im Ziel, je Sturz 10 weniger, mindestens 50.
 --    Drumfrens     Trefferquote in % × 1 / 1,5 / 2 (leicht / mittel / schwer).
--- Nicht dabei: Benchfrens (Messwert des Geräts). Boardfrens sowie der Mehrspieler von Ballerfrens und Turbofrens
--- speichern keine Ergebnisse.
+-- Nicht dabei: Benchfrens (Messwert des Geräts).
+
+-- Mehrspieler-Ergebnisse der Spiele ohne eigene Tabelle (gemeldet über shared/matches.js).
+-- place: 1 = gewonnen. Boardfrens meldet sonst immer 2 (nicht gewonnen) und Unentschieden gar nicht.
+create table if not exists public.frens_matches (
+  player_id  uuid not null references public.players (id) on delete cascade,
+  game       text not null check (game in ('board', 'baller', 'turbo')),
+  match_id   uuid not null,
+  place      smallint not null check (place between 1 and 8),
+  players    smallint not null check (players between 2 and 8 and place <= players),
+  created_at timestamptz not null default now(),
+  primary key (player_id, match_id)
+);
+alter table public.frens_matches enable row level security;
+revoke all on public.frens_matches from anon, authenticated;
+
+-- Eintragen: je Spieler und Partie einmal, je Spiel höchstens eines alle 10 s.
+create or replace function public.frens_record_match(p_player uuid, p_game text, p_match uuid, p_place int, p_players int)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not exists (select 1 from public.players where id = p_player) then
+    raise exception 'unknown_player' using errcode = 'P0001';
+  end if;
+  if exists (select 1 from public.frens_matches
+             where player_id = p_player and game = p_game and created_at > now() - interval '10 seconds') then
+    raise exception 'too_fast' using errcode = 'P0001';
+  end if;
+  insert into public.frens_matches (player_id, game, match_id, place, players)
+  values (p_player, p_game, p_match, p_place, p_players)
+  on conflict do nothing;
+end;
+$$;
 
 -- Einzelne Wertungen. Nur intern: player_id ist der geheime Spieler-Code!
 create or replace function public.frens_points()
@@ -46,6 +78,7 @@ as $$
     union all select player_id, 'tank',    created_at, place, players from public.tank_matches
     union all select player_id, 'billard', created_at, place, players from public.billard_matches
     union all select player_id, 'curve',   created_at, place, players from public.curve_matches
+    union all select player_id, game,      created_at, place, players from public.frens_matches
   ),
   rounds (player_id, game, at, points) as (
               select player_id, game, at, least(round(points::numeric), 250) from solo
@@ -112,3 +145,5 @@ $$;
 revoke execute on function public.frens_points()         from public, anon, authenticated;
 revoke execute on function public.frens_leaderboard(int) from public;
 grant  execute on function public.frens_leaderboard(int) to anon;
+revoke execute on function public.frens_record_match(uuid, text, uuid, int, int) from public;
+grant  execute on function public.frens_record_match(uuid, text, uuid, int, int) to anon;

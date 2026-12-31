@@ -4,6 +4,7 @@ Kennung jeder Version: **vN**. Sie steht unten auf der Seite („Boardfrens vN�
 
 | Version | Neu | SQL-Update |
 |---|---|---|
+| **v9** | Siege in Online-Räumen zählen für die globale Bestenliste im Gamefrens-Menü (50 Punkte, für jeden weiteren Gegner 10 mehr). Nur angemeldete Spieler; ohne Netz wird das Ergebnis nachgemeldet. Ein geteilter Sieg zählt als Sieg, Unentschieden und abgebrochene Partien zählen nicht | `supabase/schema.sql` im Hauptordner: Tabelle `frens_matches`, Funktion `frens_record_match` |
 | **v8** | Käsekästchen für 2–4 Spieler: gegen bis zu drei Computer, zusammen an einem Gerät oder online; freie Plätze spielt auf Wunsch der Computer, und er vertritt, wer online ausfällt. Bei Gleichstand an der Spitze gibt es einen geteilten Sieg. Um Rücknahme bitten geht online nur zu zweit | – |
 | **v7** | Käsekästchen auf 5 × 5 Kästchen: Linien ziehen, Kästchen schließen, mit Zwischenstand und Vorschau; Computergegner in drei Stärken, zu zweit oder online | – |
 | **v6** | Ludo für 2–4 Spieler: gegen bis zu drei Computer, zusammen an einem Gerät oder online. Freie Plätze spielt auf Wunsch der Computer; wer online ausfällt, wird vertreten, bis er wieder da ist. Würfe sind online nachprüfbar und nicht wählbar. Lange Partien senden nur noch neue Züge | – |

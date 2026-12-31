@@ -1,6 +1,6 @@
 // Oberfläche: Menü, Lobby und Ablauf einer Partie. Kennt keine Spielregeln (die stehen in js/games/).
 (() => {
-  const APP_VERSION = 8; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
+  const APP_VERSION = 9; // bei jeder Veröffentlichung erhöhen (auch ?v= in index.html)
   const COLORS = ['#7bd389', '#e8577e', '#f4b942', '#4d8ef0', '#a77bf3', '#f08a4b'];
   const SIDE = matchMedia('(orientation: landscape) and (max-height: 520px)'); // Handy quer: Brett links, Rest rechts
   const BOT_MS = 650;    // so lange "überlegt" der Computer mindestens
@@ -147,6 +147,15 @@
     botTurn();                                 // vielleicht sind jetzt wir für die Computer zuständig
   }
 
+  /** Online-Ergebnis für die globale Bestenliste: 1 = gewonnen (auch geteilt), 2 = nicht. Unentschieden wird nicht gemeldet. */
+  function reportMatch(me) {
+    const { result, bots } = game.state, m = Versus.match;
+    if (!online() || !m || me < 0 || (bots && bots[me])) return;    // vom Computer vertreten: nicht der eigene Sieg
+    if (result.winner < 0 && !result.top) return;
+    const won = result.winner === me || (!!result.top && result.top.includes(me));
+    Matches.record('board', Online.getPlayer(), m.id, won ? 1 : 2, game.players.length);
+  }
+
   /** Partie ist aus und der letzte Stein liegt: zählen, Ton. */
   function finish() {
     if (game.counted) return;
@@ -164,6 +173,7 @@
       all[key] = s;
       store.set('stats', all);
     }
+    reportMatch(me);
     render();
   }
 

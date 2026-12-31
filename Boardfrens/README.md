@@ -24,6 +24,7 @@ Namen: Spielregeln sind frei, manche Namen sind Marken. Deshalb „Vier in einer
 | `js/ai-worker.js` | Computergegner im Hintergrund |
 | `js/versus.js`, `js/realtime.js` | Online-Raum über Supabase Realtime (Broadcast, keine eigenen Tabellen) |
 | `js/online.js` | gemeinsamer Gamefrens-Spieler |
+| `../shared/matches.js` | Online-Ergebnisse für die globale Bestenliste melden (auch Ballerfrens und Turbofrens) |
 | `js/app.js` | Menü, Lobby, Ablauf |
 
 ## Würfeln ohne Schummeln
