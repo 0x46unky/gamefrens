@@ -53,6 +53,16 @@
     .error { color: #ff8a8a; min-height: 1.2em; margin: 0; font-size: .85rem; }
     dialog hr { border: 0; border-top: 1px solid var(--border); margin: .6rem 0; }
     #player-code { font-family: ui-monospace, Consolas, monospace; font-size: .8rem; }
+    .board-btn { width: 2.2rem; height: 2.2rem; flex: none; padding: 0; }
+    .board-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    .board-table th, .board-table td { padding: .4rem .35rem; text-align: right; }
+    .board-table th:nth-child(2), .board-table td:nth-child(2) { text-align: left; }
+    .board-table th { font-size: .7rem; color: var(--muted); text-transform: uppercase; border-bottom: 1px solid var(--border); }
+    .board-table td:nth-child(2) { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .board-table tr.me td { color: var(--accent); font-weight: 700; }
+    .board-status { color: var(--muted); margin: .8rem 0 0; }
+    .board-status:empty { display: none; }
+    .board-note { font-size: .75rem; color: var(--muted); margin: .8rem 0 0; line-height: 1.4; }
     .privacy { font-size: .75rem; color: var(--muted); margin: 0 0 .8rem; line-height: 1.4; }
     .lang-switch { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
     .lang-switch button { background: transparent; color: var(--muted); border: 0; padding: .35rem .6rem;
@@ -79,7 +89,9 @@
     .tag.multi { color: var(--accent-ink); background: var(--teal); }
     footer { color: var(--muted); font-size: .8rem; text-align: center; padding: 0 1rem 2rem; line-height: 1.6; }
     @media (max-width: 520px) {
-      .topbar { padding: .6rem .8rem; }
+      .topbar { padding: .6rem .8rem; gap: .5rem; }
+      .actions { gap: .45rem; }
+      .logo { font-size: 1.25rem; letter-spacing: .08em; }
     }
     /* Handy hochkant: Spieler-Knopf nur als Symbol (der Name steht im Spieler-Fenster) */
     @media (orientation: portrait) and (max-width: 600px) {
@@ -128,9 +140,21 @@
     <p class="privacy" data-i18n="privacy"></p>
     <form method="dialog"><button class="link" data-i18n="playAsGuest">Play as guest</button></form>
   </dialog>
+  <!-- Globale Bestenliste (supabase/schema.sql) -->
+  <dialog id="dlg-board">
+    <form method="dialog" class="dlg-close"><button class="icon-btn" aria-label="Close">✕</button></form>
+    <h2 data-i18n="globalBoard">Global leaderboard</h2>
+    <table class="board-table">
+      <thead><tr><th>#</th><th data-i18n="player">Player</th><th data-i18n="points">Points</th><th data-i18n="rounds">Rounds</th></tr></thead>
+      <tbody id="board-body"></tbody>
+    </table>
+    <p id="board-status" class="board-status" role="status"></p>
+    <p class="board-note" data-i18n="boardNote"></p>
+  </dialog>
   <header class="topbar">
     <h1 class="logo">Gamefrens</h1>
     <div class="actions">
+      <button type="button" id="btn-board" class="icon-btn board-btn" data-i18n-title="globalBoard" title="Global leaderboard">🏆</button>
       <button type="button" id="player" class="player">👤 <span id="player-name"></span></button>
       <div class="lang-switch" role="group" aria-label="Sprache / Language">
         <button type="button" data-lang="de">DE</button>
@@ -508,6 +532,8 @@
           privacy: 'Datenschutz: Für Spieler werden nur der gewählte Name und die Spielergebnisse gespeichert (Supabase, Frankfurt). Gäste spielen nur im Browser. Kein Tracking, keine Werbung.',
           errName: 'Der Name muss 2–20 Zeichen lang sein.', errTaken: 'Dieser Name ist schon vergeben.', errCode: 'Unbekannter Spieler-Code.',
           errNetwork: 'Keine Verbindung zur Bestenliste. Bitte später erneut versuchen.', welcome: 'Willkommen, ',
+          globalBoard: 'Globale Bestenliste', points: 'Punkte', rounds: 'Runden', boardLoading: 'Lädt …', boardEmpty: 'Noch keine Punkte.',
+          boardNote: 'Alle Punkte aus allen Runden zusammengezählt, egal auf welchem Gerät. Spiele ohne Punkte (Zeiten, Siege) und Benchfrens zählen nicht mit.',
         },
         en: {
           intro: 'Small games for you and your friends. One player code works in all of them.',
@@ -539,6 +565,8 @@
           privacy: 'Privacy: For players, only the chosen name and game results are stored (Supabase, Frankfurt). Guests play entirely in the browser. No tracking, no ads.',
           errName: 'Name must be 2–20 characters.', errTaken: 'This name is already taken.', errCode: 'Unknown player code.',
           errNetwork: 'No connection to the leaderboard. Please try again later.', welcome: 'Welcome, ',
+          globalBoard: 'Global leaderboard', points: 'Points', rounds: 'Rounds', boardLoading: 'Loading …', boardEmpty: 'No points yet.',
+          boardNote: 'All points from all rounds added up, on any device. Games without points (times, wins) and Benchfrens do not count.',
         },
       };
       const LANG_KEY = 'frens.lang';
@@ -626,6 +654,38 @@
         catch (_) { $('player-code').select(); }
         setTimeout(() => { $('btn-copy-code').textContent = T('copy'); }, 1500);
       });
+
+      // ---------- Globale Bestenliste ----------
+      let boardLoad = 0;   // nur die jüngste Anfrage füllt die Tabelle
+      const loadBoard = async () => {
+        const load = ++boardLoad;
+        const body = $('board-body');
+        const status = $('board-status');
+        body.replaceChildren();
+        status.textContent = T('boardLoading');
+        try {
+          const rows = await rpc('frens_leaderboard', {});
+          if (load !== boardLoad) return;
+          const me = getPlayer();
+          const fmt = n => Number(n).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB');
+          status.textContent = rows.length ? '' : T('boardEmpty');
+          rows.forEach((r, i) => {
+            const tr = document.createElement('tr');
+            if (me && r.name === me.name) tr.className = 'me';
+            for (const v of [i + 1, r.name, fmt(r.points), fmt(r.games)]) {
+              const td = document.createElement('td');
+              td.textContent = v;
+              tr.appendChild(td);
+            }
+            body.appendChild(tr);
+          });
+        } catch (ex) {
+          console.warn('Gamefrens: leaderboard failed', ex);
+          if (load === boardLoad) status.textContent = T('errNetwork');
+        }
+      };
+      $('btn-board').addEventListener('click', () => { $('dlg-board').showModal(); loadBoard(); });
+
       // in einem anderen Tab (in einem Spiel) an- oder abgemeldet
       window.addEventListener('storage', e => { if (e.key === FRENS_KEY) renderPlayer(); });
       document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', renderPlayer));

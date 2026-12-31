@@ -42,6 +42,11 @@ Alle Spiele liegen unter derselben Adresse und teilen sich damit den Speicher im
 Spiel angemeldet ist, wird in den anderen automatisch übernommen (Schlüssel `ratne.player`,
 `fren.player`, `snek.player`, `jump.player`, `bomb.player` … – die alten Namen bleiben, damit niemand seinen Spieler verliert).
 
+## Globale Bestenliste
+Der Pokal in der Titelzeile des Menüs zeigt die Summe aller Punkte je Spieler über alle Spiele und Geräte
+(Funktion `frens_leaderboard`, siehe [supabase/schema.sql](supabase/schema.sql)). Zeiten, Siege, Wrdfrens und Benchfrens
+zählen nicht mit.
+
 ## Versionen
 Jedes Spiel zählt seine Versionen selbst (vN, siehe CHANGELOG im Spielordner). Git-Tags tragen den
 Spielnamen davor, z. B. `snekfrens-v5` oder `wrdfrens-v11`. Die Historie der früheren
